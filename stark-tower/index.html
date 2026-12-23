@@ -41,7 +41,7 @@
 <body>
 <div id="scene"></div>
 <div id="hud">
-  <div id="title"><h1>史塔克大樓 STARK TOWER</h1><p>Rosé × Pika 研究工作空間 · 十五位 Agent 與小鎮即時動態</p></div>
+  <div id="title"><h1>史塔克大樓 STARK TOWER</h1><p>Rosé × Pika 研究工作空間 · 十五位 Agent 與小鎮城市即時動態</p><p id="weatherHud">☀️ 白天 · 晴</p></div>
   <button id="meetingBtn">📣 召集全員會議</button>
 </div>
 <div id="floors"></div>
@@ -57,16 +57,18 @@ const W=34, D=17, FH=4.8, FLOORS=6;
 const floorY=i=>i*FH;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x050b18);
-scene.fog=new THREE.Fog(0x050b18,130,300);
-const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,650);
+scene.fog=new THREE.Fog(0x050b18,240,620);
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,1200);
 camera.position.set(33,25,61);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.getElementById('scene').appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.target.set(3,13,0);
-controls.enableDamping=true; controls.maxPolarAngle=Math.PI*.66;controls.minPolarAngle=0; controls.minDistance=14; controls.maxDistance=235;
+controls.enableDamping=true; controls.maxPolarAngle=Math.PI*.66;controls.minPolarAngle=0; controls.minDistance=14; controls.maxDistance=460;
 
 scene.add(new THREE.AmbientLight(0xd6ecff,1.55));
 scene.add(new THREE.HemisphereLight(0xbfe3ff,0x1c2b45,1.1));
@@ -111,8 +113,9 @@ const ground=new THREE.Mesh(new THREE.CircleGeometry(70,40),mat(0x081426));groun
 {const n=700,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*260;pos[i*3+1]=Math.random()*110-4;pos[i*3+2]=-60-Math.random()*90}
  const st=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xcfe8ff,size:.55}));
  st.geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));scene.add(st);}
-// elevator shaft
+// two elevator shafts (left + right) so rides never crowd
 box(2.6,FH*6,2.6,0x7dd3fc,15.4,FH*3,6.4,scene,{transparent:true,opacity:.1,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.35});
+box(2.6,FH*6,2.6,0x7dd3fc,-15.4,FH*3,6.4,scene,{transparent:true,opacity:.1,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.35});
 
 
 
@@ -244,115 +247,116 @@ function drawReport(){
 }
 drawReport();setInterval(drawReport,3200);
 
-/* ---------- glass elevator: everyone changes floors ONLY by elevator ---------- */
-const ELEV={floor:0,y:.18,state:'idle',queue:[],passengers:[],targetFloor:0,timer:0,doors:[]};
-const cabGroup=new THREE.Group();scene.add(cabGroup);
-(function buildElevator(){
-  // glass shaft frame + per-floor doors and indicators
+/* ---------- two glass elevators: everyone changes floors ONLY by elevator ---------- */
+const ELEVS=[];
+function makeElevator(x,tag){
+  const E={x,tag,floor:0,y:.18,state:'idle',queue:[],passengers:[],targetFloor:0,timer:0,doors:[],cab:new THREE.Group()};
+  scene.add(E.cab);
+  const sx=x>0?1:-1, doorX=x-sx*1.32;
   for(let f=0;f<6;f++){
     const y=floorY(f)+.18;
-    box(.18,FH,.18,0x7dd3fc,14.05,y+FH/2-.18,5.15,scene,{emissive:0x38bdf8,emissiveIntensity:.9});
-    box(.18,FH,.18,0x7dd3fc,14.05,y+FH/2-.18,7.65,scene,{emissive:0x38bdf8,emissiveIntensity:.9});
-    box(.16,.5,2.7,0x1e4a73,14.05,y+3.35,6.4,scene,{metalness:.5});
-    const dL=box(.12,3.1,1.18,0x9fd8ff,14.08,y+1.55,5.82,scene,{transparent:true,opacity:.55,emissive:0x38bdf8,emissiveIntensity:.35,metalness:.4});
-    const dR=box(.12,3.1,1.18,0x9fd8ff,14.08,y+1.55,6.98,scene,{transparent:true,opacity:.55,emissive:0x38bdf8,emissiveIntensity:.35,metalness:.4});
-    ELEV.doors.push({dL,dR,open:0});
-    const ind=label('電梯 '+(f+1)+'F','#7dd3fc',.72);ind.position.set(13.2,y+3.85,6.4);scene.add(ind);
-    sph(.13,0x22c55e,13.95,y+3.35,6.4,scene,{emissive:0x22c55e,emissiveIntensity:1.6});
+    box(.18,FH,.18,0x7dd3fc,doorX,y+FH/2-.18,5.15,scene,{emissive:0x38bdf8,emissiveIntensity:.9});
+    box(.18,FH,.18,0x7dd3fc,doorX,y+FH/2-.18,7.65,scene,{emissive:0x38bdf8,emissiveIntensity:.9});
+    box(.16,.5,2.7,0x1e4a73,doorX,y+3.35,6.4,scene,{metalness:.5});
+    const dL=box(.12,3.1,1.18,0x9fd8ff,doorX,y+1.55,5.82,scene,{transparent:true,opacity:.55,emissive:0x38bdf8,emissiveIntensity:.35,metalness:.4});
+    const dR=box(.12,3.1,1.18,0x9fd8ff,doorX,y+1.55,6.98,scene,{transparent:true,opacity:.55,emissive:0x38bdf8,emissiveIntensity:.35,metalness:.4});
+    E.doors.push({dL,dR,open:0});
+    const ind=label('電梯'+tag+' '+(f+1)+'F','#7dd3fc',.72);ind.position.set(x-sx*2.2,y+3.85,6.4);scene.add(ind);
+    sph(.13,0x22c55e,doorX-sx*.1,y+3.35,6.4,scene,{emissive:0x22c55e,emissiveIntensity:1.6});
   }
-  // cab: glass box, frame, roof light, floor display
-  const glass=box(2.3,3.1,2.3,0xa5e3ff,0,1.55,0,cabGroup,{transparent:true,opacity:.22,emissive:0x38bdf8,emissiveIntensity:.3,metalness:.3});
-  box(2.5,.22,2.5,0xf59e0b,0,3.22,0,cabGroup,{emissive:0xf59e0b,emissiveIntensity:.7,metalness:.5});
-  box(2.5,.2,2.5,0x334155,0,.02,0,cabGroup,{metalness:.6});
-  [[-1.18,-1.18],[1.18,-1.18],[-1.18,1.18],[1.18,1.18]].forEach(([x,z])=>
-    box(.16,3.2,.16,0xf59e0b,x,1.6,z,cabGroup,{emissive:0xf59e0b,emissiveIntensity:.55,metalness:.6}));
-  box(1.7,.12,1.7,0xfff2c4,0,3.05,0,cabGroup,{emissive:0xffe9a8,emissiveIntensity:1.4});
-  ELEV.display=label('電梯','#ffd76a',.85);ELEV.display.position.set(-1.45,2.7,0);cabGroup.add(ELEV.display);
-  cabGroup.position.set(15.4,.18,6.4);
-})();
+  box(2.3,3.1,2.3,0xa5e3ff,0,1.55,0,E.cab,{transparent:true,opacity:.22,emissive:0x38bdf8,emissiveIntensity:.3,metalness:.3});
+  box(2.5,.22,2.5,0xf59e0b,0,3.22,0,E.cab,{emissive:0xf59e0b,emissiveIntensity:.7,metalness:.5});
+  box(2.5,.2,2.5,0x334155,0,.02,0,E.cab,{metalness:.6});
+  [[-1.18,-1.18],[1.18,-1.18],[-1.18,1.18],[1.18,1.18]].forEach(([cx,cz])=>
+    box(.16,3.2,.16,0xf59e0b,cx,1.6,cz,E.cab,{emissive:0xf59e0b,emissiveIntensity:.55,metalness:.6}));
+  box(1.7,.12,1.7,0xfff2c4,0,3.05,0,E.cab,{emissive:0xffe9a8,emissiveIntensity:1.4});
+  const disp=label('電梯'+tag,'#ffd76a',.85);disp.position.set(-sx*1.45,2.7,0);E.cab.add(disp);
+  E.cab.position.set(x,.18,6.4);
+  ELEVS.push(E);return E;
+}
+makeElevator(15.4,'A');makeElevator(-15.4,'B');
 function floorOfY(y){return Math.max(0,Math.min(5,Math.round((y-.18)/FH)));}
 function cancelRide(a){
-  ELEV.queue=ELEV.queue.filter(q=>q.a!==a);
-  const i=ELEV.passengers.indexOf(a);
-  if(i>=0){ELEV.passengers.splice(i,1);a.riding=false;
-    a.g.position.set(13.2,floorY(ELEV.floor)+.18,6.4);}
+  ELEVS.forEach(E=>{
+    E.queue=E.queue.filter(q=>q.a!==a);
+    const i=E.passengers.indexOf(a);
+    if(i>=0){E.passengers.splice(i,1);a.riding=false;
+      a.g.position.set(E.x-(E.x>0?2.2:-2.2),floorY(E.floor)+.18,6.4);}
+  });
   a.liftReq=null;
 }
 function requestElevator(a,toFloor){
   if(a.liftReq)return;
-  a.liftReq={a,from:floorOfY(a.g.position.y),to:toFloor};
-  ELEV.queue.push(a.liftReq);
-  a.activity='等電梯中';
+  // split riders across the two elevators by agent index: meeting goes 8 / 7
+  const E=ELEVS[AGENTS.indexOf(a)%2];
+  a.liftReq={a,from:floorOfY(a.g.position.y),to:toFloor,elev:E};
+  E.queue.push(a.liftReq);
+  a.activity='等電梯'+E.tag+'中';
 }
-function updateElevator(dt){
-  const cabY=floorY(ELEV.floor)+.18;
-  // door animation: open when boarding/exiting at this floor
-  ELEV.doors.forEach((d,f)=>{
-    const want=(f===ELEV.floor&&(ELEV.state==='boarding'||ELEV.state==='exiting'))?1:0;
-    d.open+=(want-d.open)*Math.min(1,dt*5);
-    d.dL.position.z=5.82-d.open*.95;d.dR.position.z=6.98+d.open*.95;
-  });
-  if(ELEV.state==='idle'){
-    if(ELEV.queue.length){
-      ELEV.targetFloor=ELEV.queue[0].from;
-      ELEV.state=ELEV.targetFloor===ELEV.floor?'boarding':'toPickup';
-      ELEV.timer=1.1;
-      if(ELEV.state==='boarding')boardPassengers();
-    }
-  }else if(ELEV.state==='toPickup'||ELEV.state==='moving'){
-    const destY=floorY(ELEV.targetFloor)+.18;
-    const dy=destY-ELEV.y,step=8.5*dt;
-    if(Math.abs(dy)<=step){ELEV.y=destY;ELEV.floor=ELEV.targetFloor;
-      if(ELEV.state==='toPickup'){ELEV.state='boarding';ELEV.timer=1.2;boardPassengers();}
-      else{ELEV.state='exiting';ELEV.timer=1.2;exitPassengers();}
-    }else ELEV.y+=Math.sign(dy)*step;
-  }else if(ELEV.state==='boarding'||ELEV.state==='exiting'){
-    ELEV.timer-=dt;
-    if(ELEV.timer<=0){
-      if(ELEV.state==='boarding'){
-        if(ELEV.passengers.length){
-          // go to nearest passenger destination first
-          ELEV.targetFloor=ELEV.passengers.map(a=>a.liftReq.to)
-            .sort((x,y)=>Math.abs(x-ELEV.floor)-Math.abs(y-ELEV.floor))[0];
-          ELEV.state='moving';
-        }else ELEV.state='idle';
-      }else{
-        if(ELEV.queue.some(q=>q.from===ELEV.floor)&&ELEV.passengers.length<6){ELEV.state='boarding';ELEV.timer=1.2;boardPassengers();}
-        else if(ELEV.passengers.length){
-          ELEV.targetFloor=ELEV.passengers.map(a=>a.liftReq.to)
-            .sort((x,y)=>Math.abs(x-ELEV.floor)-Math.abs(y-ELEV.floor))[0];
-          ELEV.state='moving';
-        }else ELEV.state='idle';
-      }
-    }
-  }
-  cabGroup.position.y=ELEV.y;
-  ELEV.passengers.forEach((a,i)=>{
-    const off=[[-.55,-.55],[.55,-.55],[-.55,.55],[.55,.55],[0,-.6],[0,.6]][i%6];
-    a.g.position.set(15.4+off[0],ELEV.y,6.4+off[1]);
-    a.g.rotation.y=-Math.PI/2;
-  });
-}
-function boardPassengers(){
-  let boarded=0;
-  ELEV.queue=ELEV.queue.filter(q=>{
-    if(q.from===ELEV.floor&&ELEV.passengers.length<6){
-      q.a.riding=true;q.a.activity='搭電梯中 → '+(q.to+1)+'F';
-      ELEV.passengers.push(q.a);boarded++;return false;
+function boardPassengers(E){
+  E.queue=E.queue.filter(q=>{
+    if(q.from===E.floor&&E.passengers.length<6){
+      q.a.riding=true;q.a.activity='搭電梯'+E.tag+'中 → '+(q.to+1)+'F';
+      E.passengers.push(q.a);return false;
     }
     return true;
   });
 }
-function exitPassengers(){
-  ELEV.passengers=ELEV.passengers.filter(a=>{
-    if(a.liftReq&&a.liftReq.to===ELEV.floor){
+function exitPassengers(E){
+  E.passengers=E.passengers.filter(a=>{
+    if(a.liftReq&&a.liftReq.to===E.floor){
       a.riding=false;a.liftReq=null;a.liftDone=true;
-      a.g.position.set(13.2,floorY(ELEV.floor)+.18,6.4);
+      a.g.position.set(E.x-(E.x>0?2.2:-2.2),floorY(E.floor)+.18,6.4);
       return false;
     }
     return true;
   });
 }
+function nearestDest(E){
+  return E.passengers.map(a=>a.liftReq.to)
+    .sort((x,y)=>Math.abs(x-E.floor)-Math.abs(y-E.floor))[0];
+}
+function updateOneElevator(E,dt){
+  E.doors.forEach((d,f)=>{
+    const want=(f===E.floor&&(E.state==='boarding'||E.state==='exiting'))?1:0;
+    d.open+=(want-d.open)*Math.min(1,dt*5);
+    d.dL.position.z=5.82-d.open*.95;d.dR.position.z=6.98+d.open*.95;
+  });
+  if(E.state==='idle'){
+    if(E.queue.length){
+      E.targetFloor=E.queue[0].from;
+      E.state=E.targetFloor===E.floor?'boarding':'toPickup';
+      E.timer=1.0;
+      if(E.state==='boarding')boardPassengers(E);
+    }
+  }else if(E.state==='toPickup'||E.state==='moving'){
+    const destY=floorY(E.targetFloor)+.18;
+    const dy=destY-E.y,step=9.5*dt;
+    if(Math.abs(dy)<=step){E.y=destY;E.floor=E.targetFloor;
+      if(E.state==='toPickup'){E.state='boarding';E.timer=1.1;boardPassengers(E);}
+      else{E.state='exiting';E.timer=1.1;exitPassengers(E);}
+    }else E.y+=Math.sign(dy)*step;
+  }else if(E.state==='boarding'||E.state==='exiting'){
+    E.timer-=dt;
+    if(E.timer<=0){
+      if(E.state==='boarding'){
+        if(E.passengers.length){E.targetFloor=nearestDest(E);E.state='moving';}
+        else E.state='idle';
+      }else{
+        if(E.queue.some(q=>q.from===E.floor)&&E.passengers.length<6){E.state='boarding';E.timer=1.1;boardPassengers(E);}
+        else if(E.passengers.length){E.targetFloor=nearestDest(E);E.state='moving';}
+        else E.state='idle';
+      }
+    }
+  }
+  E.cab.position.y=E.y;
+  E.passengers.forEach((a,i)=>{
+    const off=[[-.55,-.55],[.55,-.55],[-.55,.55],[.55,.55],[0,-.6],[0,.6]][i%6];
+    a.g.position.set(E.x+off[0],E.y,6.4+off[1]);
+    a.g.rotation.y=E.x>0?-Math.PI/2:Math.PI/2;
+  });
+}
+function updateElevator(dt){ELEVS.forEach(E=>updateOneElevator(E,dt));}
 
 /* ---------- fifteen agents ---------- */
 const AGENTS=[
@@ -378,13 +382,15 @@ AGENTS.forEach(a=>{deskSlots[a.floor]=(deskSlots[a.floor]||0)+1;a.slot=deskSlots
 const floorCount={};AGENTS.forEach(a=>floorCount[a.floor]=(floorCount[a.floor]||0)+1);
 AGENTS.forEach(a=>{
   const n=floorCount[a.floor];
-  a.desk=new THREE.Vector3(n===1?0:-11+a.slot*(22/Math.max(n-1,1)),floorY(a.floor)+.18,-5.6);
+  // desk on the LEFT side: agent sits facing left (-x), so from the
+  // front view we see their side profile typing, never their back
+  a.desk=new THREE.Vector3(n===1?0:-11+a.slot*(22/Math.max(n-1,1)),floorY(a.floor)+.18,-4.2);
   const y=a.desk.y;
-  box(2.3,.14,1.15,0x5b3a1e,a.desk.x,y+1.02,a.desk.z+.55);
-  box(.14,1,.14,0x3f2a14,a.desk.x-1,y+.5,a.desk.z+.55);box(.14,1,.14,0x3f2a14,a.desk.x+1,y+.5,a.desk.z+.55);
-  box(1.25,.85,.09,0x0ea5e9,a.desk.x,y+1.62,a.desk.z+.28,scene,{emissive:0x0284c7,emissiveIntensity:.75});
-  box(1.15,.07,.42,0x1f2937,a.desk.x,y+1.12,a.desk.z+.78);
-  cyl(.5,.5,.18,a.color,a.desk.x,y+.72,a.desk.z+1.55);
+  box(1.15,.14,2.3,0x5b3a1e,a.desk.x-1.15,y+1.02,a.desk.z);
+  box(.14,1,.14,0x3f2a14,a.desk.x-1.15,y+.5,a.desk.z-1);box(.14,1,.14,0x3f2a14,a.desk.x-1.15,y+.5,a.desk.z+1);
+  box(.09,.85,1.25,0x0ea5e9,a.desk.x-1.62,y+1.62,a.desk.z,scene,{emissive:0x0284c7,emissiveIntensity:.75});
+  box(.42,.07,1.15,0x1f2937,a.desk.x-1.05,y+1.12,a.desk.z);
+  cyl(.5,.5,.18,a.color,a.desk.x,y+.72,a.desk.z);
 });
 
 function buildAgent(a){
@@ -488,7 +494,7 @@ function buildAgent(a){
     cyl(.24,.26,.9,0x22c55e,-.85,.95,0,g);cyl(.24,.26,.9,0x22c55e,.85,.95,0,g);
     box(.95,.3,.8,0x7e22ce,0,.62,0,g);} // torn purple pants
   const lb=label(a.name,'#ffffff',.92);lb.position.set(0,3.05,0);g.add(lb);
-  g.position.copy(a.desk).add(new THREE.Vector3(0,0,1.55));
+  g.position.copy(a.desk);g.rotation.y=-Math.PI/2; // seated facing left, side profile to camera
   scene.add(g);
   return {g,armL,armR,body};
 }
@@ -516,9 +522,10 @@ function goTo(a,dest,speedMul=1){
   }
   if(fromF!==toF||Math.abs(cur.y-dest.y)>2.4){
     // walk to elevator lobby on this floor, ride the elevator, then walk out
-    pts.push(new THREE.Vector3(12.3+(idx%3)*.95,floorY(fromF)+.18,4.4+Math.floor(idx/3)*.95));
+    const side=idx%2?-1:1;
+    pts.push(new THREE.Vector3(side*(11.6+(idx%3)*.8),floorY(fromF)+.18,4.6+Math.floor((idx%6)/3)*1.1));
     pts.push({lift:toF});
-    pts.push(new THREE.Vector3(12.6,floorY(toF)+.18,6.4));
+    pts.push(new THREE.Vector3(side*12.6,floorY(toF)+.18,6.4));
   }
   pts.push(dest.clone());
   a.queue=pts;a.speedMul=speedMul;
@@ -603,12 +610,12 @@ document.getElementById('meetingBtn').addEventListener('click',()=>setMeeting(!m
 let camGoal=null;
 function focusFloor(f){
   document.querySelectorAll('#floors button').forEach((b,i)=>b.classList.toggle('on',i===f+2));
-  if(f===-2)camGoal={pos:new THREE.Vector3(66,54,104),tgt:new THREE.Vector3(0,3,8)};
+  if(f===-2)camGoal={pos:new THREE.Vector3(0,168,252),tgt:new THREE.Vector3(0,2,6)};
   else if(f<0)camGoal={pos:new THREE.Vector3(33,25,61),tgt:new THREE.Vector3(3,13,0)};
   else{const y=floorY(f)+1.6;camGoal={pos:new THREE.Vector3(13,y+5.5,34),tgt:new THREE.Vector3(0,y,0)};}
 }
 const floorsEl=document.getElementById('floors');
-['全鎮','全棟','1F','2F','3F','4F','5F','6F 會議'].forEach((t,i)=>{
+['全城市','全棟','1F','2F','3F','4F','5F','6F 會議'].forEach((t,i)=>{
   const b=document.createElement('button');b.textContent=t;if(i===1)b.classList.add('on');
   b.addEventListener('click',()=>focusFloor(i-2));floorsEl.appendChild(b);
 });
@@ -905,7 +912,7 @@ function signPlane(text,bg,fg,w=7,h=1.6){
     const cols=[0xef4444,0xfacc15,0x22c55e],mats=[];
     cols.forEach((c,i)=>{const m=new THREE.MeshStandardMaterial({color:0x222222,emissive:c,emissiveIntensity:.08});
       const s=new THREE.Mesh(new THREE.SphereGeometry(.21,14,10),m);s.position.set(3.1,5.05-i*.5,.3);g.add(s);mats.push(m);});
-    TOWN.lights.push(mats);
+    TOWN.lights.push({mats,ew:Math.abs(Math.sin(rotY))<.5});
   }
   trafficLight(-37.5,18.5,0);trafficLight(37.5,29.5,Math.PI);
   trafficLight(-37.5,-29.5,0);trafficLight(37.5,-18.5,Math.PI);
@@ -930,19 +937,9 @@ function signPlane(text,bg,fg,w=7,h=1.6){
     const aw=tBox(w-1.2,.16,2.1,awning,x,3.25,z-d/2-1.05);aw.rotation.x=.32;
     windows(x,4.6,z-d/2-.06,w,Math.max(0,Math.floor((h-5)/2.5)),Math.max(2,Math.floor(w/2.4)));
   }
-  // south commercial street (front, facing tower)
-  shop(-24,40,15,9,11,0x7c4a2d,'衣服店 FASHION','#7f1d3d','#ffd7e8',0xec4899);
-  shop(-7,40,14,11,11,0x31556e,'餐廳 RESTAURANT','#7c2d12','#ffe4b5',0xf97316);
-  shop(9,40,14,8,11,0x3f6212,'商店 STORE','#14532d','#d9f99d',0x22c55e);
-  shop(24,40,13,12,11,0x4c3a69,'咖啡館 CAFÉ','#312e81','#ddd6fe',0x8b5cf6);
-  shop(-40,41,12,7,10,0x6b4e2e,'麵包店 BAKERY','#713f12','#fef3c7',0xf59e0b);
-  shop(40,41,12,10,10,0x275e63,'書店 BOOKS','#164e63','#cffafe',0x06b6d4);
-  // restaurant outdoor tables + umbrellas
-  [-11,-7,-3].forEach(x=>{tCyl(.85,.85,.12,0xf8fafc,x,.85,32.6);tCyl(.08,.08,.85,0x475569,x,.42,32.6);
-    const u=tCyl(.15,1.7,.55,0xef4444,x,2.35,32.6);tCyl(.06,.06,1.6,0x475569,x,1.6,32.6);});
-  // clothing racks outside fashion store
-  [-28,-24,-20].forEach((x,i)=>{tBox(2.6,.12,.12,0x94a3b8,x,1.75,33.4);
-    [-.9,-.3,.3,.9].forEach((dx,j)=>tBox(.48,1.25,.1,[0xef4444,0x3b82f6,0xfacc15,0xec4899][(i+j)%4],x+dx,1.05,33.4));});
+  // FRONT (south, facing the camera) is an open activity plaza - no houses
+  // or shops blocking the view; homes and shops live behind the tower.
+  // (plaza furniture is built by the city expansion module)
 
   // west: shopping mall
   (function mall(){
@@ -972,7 +969,7 @@ function signPlane(text,bg,fg,w=7,h=1.6){
     tCyl(.14,.14,3.4,0x475569,x-10.5,1.7,z+7.6);
   })();
   function parkedCar(x,z,color,rotY=0){
-    const g=buildCar(color);g.position.set(x,.48,z);g.rotation.y=rotY;town.add(g);return g;
+    const g=buildCar(color,false);g.position.set(x,.48,z);g.rotation.y=rotY;town.add(g);return g;
   }
   (function parking(){
     const x=54,z=-14;
@@ -1005,16 +1002,17 @@ function signPlane(text,bg,fg,w=7,h=1.6){
   house(-24,-41,0xe8dcc3,0x9a3412);house(-8,-41,0xdbeafe,0x1e40af);house(8,-41,0xfde68a,0x92400e);
   house(24,-41,0xfbcfe8,0x9d174d);house(-52,-41,0xd1fae5,0x065f46);
   // extra mid-rise buildings far corners
-  [[-58,-30,12,17,12,0x334155],[58,40,14,14,12,0x3b2f4a],[-58,40,0,0,0,0]].forEach(([x,z,w,h,d,c])=>{
+  [[-58,-30,12,17,12,0x334155],[-58,40,0,0,0,0]].forEach(([x,z,w,h,d,c])=>{
     if(!w)return;tBox(w,h,d,c,x,h/2,z);tBox(w+.7,.5,d+.7,0x16283d,x,h+.25,z);
     windows(x,3,z+d/2+.06,w,Math.floor(h/2.6),Math.floor(w/2.4));});
-  const sup=signPlane('超市  SUPERMARKET','#14532d','#dcfce7',11,1.8);sup.position.set(58,11.8,34.9);sup.rotation.y=Math.PI;
+  // supermarket moved behind the tower with the other shops
 
   // trees, park, benches, pond
   function tree(x,z,s=1){tCyl(.16*s,.24*s,1.7*s,0x6b4226,x,.85*s,z);
-    tSph(1.25*s,0x1d7a3a,x,2.55*s,z,{roughness:.95});
-    tSph(.9*s,0x27a04c,x+.75*s,2.05*s,z+.3*s,{roughness:.95});
-    tSph(.8*s,0x166534,x-.7*s,2.15*s,z-.35*s,{roughness:.95});}
+    const f1=tSph(1.25*s,0x1d7a3a,x,2.55*s,z,{roughness:.95});
+    const f2=tSph(.9*s,0x27a04c,x+.75*s,2.05*s,z+.3*s,{roughness:.95});
+    const f3=tSph(.8*s,0x166534,x-.7*s,2.15*s,z-.35*s,{roughness:.95});
+    (window.__foliage=window.__foliage||[]).push(f1,f2,f3);}
   for(let x=-64;x<=64;x+=12.8){if(Math.abs(Math.abs(x)-32)>7){tree(x,16.9,1);tree(x+6,31.1,.9);tree(x,-16.9,.95);tree(x+6,-31.1,1);}}
   for(let z=-40;z<=44;z+=14){tree(-39.6,z,1);tree(39.6,z+7,.9);}
   [[-62,36],[-56,44],[-49,37],[-61,47],[-48,46],[-54,39]].forEach(([x,z])=>tree(x,z,1.25));
@@ -1040,7 +1038,7 @@ function buildResident(color,skin,hat){
   g.userData={armL,armR,legL,legR,body};
   town.add(g);return g;
 }
-/* residents: ~36 townsfolk living freely — stroll, cross at crosswalks on green,
+/* residents: 100 townsfolk living freely — stroll, cross at crosswalks on green,
    dine / shop / mall, and visit Stark Tower 1F lobby to meet Doctor Doom */
 const TOWN_NODES={};const TOWN_EDGES={};
 function tNode(id,x,z){TOWN_NODES[id]=new THREE.Vector3(x,.12,z);TOWN_EDGES[id]=[];}
@@ -1077,21 +1075,21 @@ function townPath(from,to){
   return steps;
 }
 const VENUES=[
-  {node:'b-24',door:[-24,34.6],act:'在衣服店買衣服',w:3},
-  {node:'b0',door:[-7,34.6],act:'在餐廳用餐',w:4},
-  {node:'b0',door:[9,34.6],act:'在商店買東西',w:3},
-  {node:'b24',door:[24,34.6],act:'在咖啡館喝咖啡',w:2},
+  {node:'b-24',door:[-24,34.6],act:'在前方廣場逛市集',w:3},
+  {node:'b0',door:[-7,34.6],act:'在前方廣場野餐',w:4},
+  {node:'b0',door:[9,34.6],act:'在前方廣場活動',w:3},
+  {node:'b24',door:[24,34.6],act:'在廣場咖啡座休息',w:2},
   {node:'mall',door:[-54,13.6],act:'在商場逛街',w:4},
-  {node:'super',door:[58,34.6],act:'在超市採買',w:2},
-  {node:'b-37.6',door:[-40,34.8],act:'在麵包店買麵包',w:2},
-  {node:'b37.6',door:[40,34.8],act:'在書店看書',w:2},
+  {node:'super',door:[58,34.6],act:'在廣場草坪休息',w:2},
+  {node:'b-37.6',door:[-40,34.8],act:'在廣場市集買麵包',w:2},
+  {node:'b37.6',door:[40,34.8],act:'在廣場長椅看書',w:2},
 ];
 function residentPlan(r){
   const roll=Math.random();
   const steps=[];
   const goNode=(id)=>{townPath(r.node,id).forEach(s=>steps.push({pos:TOWN_NODES[s.node].clone(),cross:s.cross}));
     r.node=id;};
-  if(roll<.16){ // visit Stark Tower 1F lobby, meet Doctor Doom at reception
+  if(roll<.055){ // visit Stark Tower 1F lobby, meet Doctor Doom at reception
     goNode('towerDoor');
     steps.push({pos:new THREE.Vector3(0,.18,10.5),act:'走進史塔克大樓'});
     steps.push({pos:new THREE.Vector3(0,.18,6.8)});
@@ -1099,13 +1097,13 @@ function residentPlan(r){
     steps.push({pos:new THREE.Vector3(-4,.18,3.5),act:'參觀 1F 大廳',pause:2+Math.random()*3});
     steps.push({pos:new THREE.Vector3(0,.18,6.8)});
     steps.push({pos:new THREE.Vector3(0,.12,15.2),act:'離開大樓'});
-  }else if(roll<.62){ // venue: dine / shop / mall
+  }else if(roll<.60){ // venue: dine / shop / mall
     let tot=0;VENUES.forEach(v=>tot+=v.w);let pick=Math.random()*tot,v=VENUES[0];
     for(const cand of VENUES){pick-=cand.w;if(pick<=0){v=cand;break;}}
     goNode(v.node);
     steps.push({pos:new THREE.Vector3(v.door[0],.12,v.door[1]),act:v.act,pause:6+Math.random()*9,hide:true});
     steps.push({pos:TOWN_NODES[v.node].clone(),act:'逛完出來'});
-  }else if(roll<.74){ // park stroll
+  }else if(roll<.70){ // park stroll
     goNode('park');
     steps.push({pos:new THREE.Vector3(-61,.12,44),act:'在公園散步',pause:2});
     steps.push({pos:new THREE.Vector3(-50,.12,46),pause:2});
@@ -1121,7 +1119,7 @@ function residentPlan(r){
   const colors=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc,0xfb923c,0x84cc16,0xf43f5e,0x14b8a6];
   const skins=[0xffd9c2,0xf2c49b,0xd6a35c,0xffe3d0];
   const ids=Object.keys(TOWN_NODES);
-  for(let i=0;i<36;i++){
+  for(let i=0;i<100;i++){
     const g=buildResident(colors[i%12],skins[i%4],i%3?null:colors[(i+5)%12]);
     const node=ids[Math.floor(Math.random()*ids.length)];
     g.position.copy(TOWN_NODES[node]);
@@ -1132,10 +1130,26 @@ function residentPlan(r){
 })();
 
 /* cars driving the ring roads, stopping at red lights */
-function buildCar(color){
+function buildCar(color,occupied=true){
   const g=new THREE.Group();
   box(1.9,.62,4.1,color,0,.32,0,g,{metalness:.45,roughness:.3});
-  box(1.7,.58,2.1,0x9fd8ff,0,.88,-.15,g,{transparent:true,opacity:.75,metalness:.3,roughness:.15});
+  box(1.7,.58,2.1,0x9fd8ff,0,.88,-.15,g,{transparent:true,opacity:.38,metalness:.3,roughness:.15});
+  if(occupied){ // driver clearly visible through the glass, hands on the wheel
+    const skins=[0xffd9c2,0xf2c49b,0xd6a35c],shirts=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xf8fafc];
+    const seat=(x,shirt,skin)=>{
+      box(.55,.75,.16,0x1f2937,x,.62,-.42,g);                    // seat back
+      cyl(.24,.3,.55,shirt,x,.72,-.08,g);                        // torso
+      sph(.3,skin,x,1.22,-.08,g);                                // head
+      sph(.31,0x2b2118,x,1.34,-.16,g);                           // hair
+      const aL=cyl(.07,.08,.55,shirt,x-.3,.82,.22,g);aL.rotation.x=1.15;aL.rotation.z=.35;
+      const aR=cyl(.07,.08,.55,shirt,x+.3,.82,.22,g);aR.rotation.x=1.15;aR.rotation.z=-.35;
+    };
+    seat(-.42,shirts[color%6],skins[color%3]);                   // driver (left seat)
+    const wheel=new THREE.Mesh(new THREE.TorusGeometry(.3,.055,8,20),mat(0x111827,{metalness:.4}));
+    wheel.position.set(-.42,.88,.48);wheel.rotation.x=.5;g.add(wheel); // steering wheel
+    cyl(.05,.05,.4,0x334155,-.42,.72,.34,g).rotation.x=.9;
+    if(color%3===0)seat(.42,shirts[(color+2)%6],skins[(color+1)%3]); // passenger sometimes
+  }
   box(1.94,.2,.5,0x1f2937,0,.18,1.95,g);box(1.94,.2,.5,0x1f2937,0,.18,-1.95,g);
   [[-.85,1.35],[.85,1.35],[-.85,-1.35],[.85,-1.35]].forEach(([x,z])=>{
     const w=cyl(.37,.37,.3,0x0b0f16,x,-.12,z,g);w.rotation.z=Math.PI/2;
@@ -1227,9 +1241,8 @@ function updateTown(dt,t){
   if(Math.random()<dt*.25)TOWN.residents.forEach(r=>r.speed=Math.max(1.3,Math.min(3.2,r.speed+(Math.random()-.5)*.5)));
   // traffic light phase: 14s cycle, EW green -> yellow -> NS green -> yellow
   const cyc=t%14, ewGreen=cyc<5.5, ewYellow=cyc>=5.5&&cyc<7, nsGreen=cyc>=7&&cyc<12.5, nsYellow=cyc>=12.5;
-  window.__phase={ewGreen,nsGreen};
-  TOWN.lights.forEach((mats,i)=>{
-    const ew=i<4;
+  window.__phase={ewGreen,nsGreen,ewYellow,nsYellow};
+  TOWN.lights.forEach(({mats,ew})=>{
     const green=ew?ewGreen:nsGreen, yellow=ew?ewYellow:nsYellow;
     mats[0].emissiveIntensity=(!green&&!yellow)?2.4:.08;
     mats[1].emissiveIntensity=yellow?2.4:.08;
@@ -1248,7 +1261,9 @@ function updateTown(dt,t){
       const step=r.steps[r.stepIdx];
       const waitGreen=step.cross==='ns'?!nsGreen:step.cross==='ew'?!ewGreen:false;
       const d=step.pos.clone().sub(r.g.position);d.y=0;const dist=d.length();
-      if(waitGreen&&dist>1.2){
+      const inRoad=window.__crosswalks&&window.__crosswalks.some(c=>
+        Math.abs(r.g.position.x-c.x)<4.6&&Math.abs(r.g.position.z-c.z)<4.6);
+      if(waitGreen&&!inRoad&&dist>1.2){r.act='等綠燈過馬路';
         // wait at curb for green before crossing
       }else if(dist<.22){
         r.g.position.x=step.pos.x;r.g.position.z=step.pos.z;
@@ -1267,23 +1282,51 @@ function updateTown(dt,t){
     u.legL.rotation.x=-sw*.65;u.legR.rotation.x=sw*.65;
     if(r.g.visible&&r.pause<=0)r.g.position.y=Math.max(r.g.position.y,.12)+(moving?Math.abs(Math.sin(t*7.5+r.phase))*.05:0);
   });
-  // cars: right-hand traffic, red-light stop, yield to pedestrians on tower crosswalk
+  // cars: right-hand traffic; EVERY road crossing has a traffic light.
+  // Cars stop on red/yellow and wait until pedestrians finish crossing;
+  // pedestrians (below/above) never enter a crosswalk against their green.
   const crossers=[];
-  TOWN.residents.forEach(r=>{if(r.g.visible&&Math.abs(r.g.position.x)<3.4&&r.g.position.z>18.5&&r.g.position.z<29.5)crossers.push(r.g.position);});
-  AGENTS.forEach(a=>{if(a.g.visible&&Math.abs(a.g.position.x)<3.4&&a.g.position.z>18.5&&a.g.position.z<29.5)crossers.push(a.g.position);});
+  const inCrosswalk=p=>window.__crosswalks&&window.__crosswalks.some(c=>
+    Math.abs(p.x-c.x)<5.2&&Math.abs(p.z-c.z)<5.2);
+  TOWN.residents.forEach(r=>{if(r.g.visible&&inCrosswalk(r.g.position))crossers.push(r.g.position);});
+  AGENTS.forEach(a=>{if(a.g.visible&&inCrosswalk(a.g.position))crossers.push(a.g.position);});
+  const EW_ROADS=window.__ewRoads||[24,-24], NS_ROADS=window.__nsRoads||[32,-32];
   TOWN.cars.forEach(car=>{
     if(car.pauseT>0){car.pauseT-=dt;car.cur=0;return;}
     const a=car.pts[car.seg],b=car.pts[(car.seg+1)%car.pts.length];
     const len=a.distanceTo(b),left=len-car.dist;
-    const ewMove=Math.abs(b.x-a.x)>Math.abs(b.z-a.z);
-    const green=ewMove?ewGreen:nsGreen;
+    const dx=b.x-a.x,dz=b.z-a.z;
+    const ewMove=Math.abs(dx)>Math.abs(dz);
+    const green=ewMove?ewGreen:nsGreen, yellow=ewMove?ewYellow:nsYellow;
     let target=car.speed;
-    if(!car.special&&!green&&left<11&&left>4.6)target=Math.max(0,(left-4.6)*1.4);
-    if(ewMove&&crossers.length){
-      const heading=Math.sign(b.x-a.x), dx=(0-car.g.position.x)*heading;
-      if(dx>3&&dx<15&&Math.abs(car.g.position.z-24)<4)target=0;
+    // distance to the next intersection stop line ahead
+    const pos=car.g.position;
+    let stopDist=Infinity;
+    if(ewMove&&Math.abs(dz)<3){const dir=Math.sign(dx);
+      NS_ROADS.forEach(rx=>{const d=(rx-dir*7.2-pos.x)*dir;if(d>-1&&d<stopDist)stopDist=d;});}
+    if(!ewMove&&Math.abs(dx)<3){const dir=Math.sign(dz);
+      EW_ROADS.forEach(rz=>{const d=(rz-dir*7.2-pos.z)*dir;if(d>-1&&d<stopDist)stopDist=d;});}
+    if(!green&&stopDist<16){
+      if(!yellow||stopDist>7)target=Math.min(target,Math.max(0,stopDist*1.15));
     }
-    car.cur+=(target-car.cur)*Math.min(1,dt*2.2);
+    // yield: pedestrian on the crosswalk ahead -> wait until they finish
+    if(crossers.length&&(ewMove||!ewMove)){
+      const dirx=ewMove?Math.sign(dx):0,dirz=ewMove?0:Math.sign(dz);
+      for(const cp of crossers){
+        const ahead=(cp.x-pos.x)*dirx+(cp.z-pos.z)*dirz;
+        const side=Math.abs((cp.x-pos.x)*dirz-(cp.z-pos.z)*dirx);
+        if(ahead>2.5&&ahead<15&&side<3.6){target=0;break;}
+      }
+    }
+    // queue behind the car ahead in the same lane
+    for(const o of TOWN.cars){
+      if(o===car)continue;
+      const rx=o.g.position.x-pos.x,rz=o.g.position.z-pos.z;
+      const ahead=ewMove?rx*Math.sign(dx):rz*Math.sign(dz);
+      const side=ewMove?Math.abs(rz):Math.abs(rx);
+      if(ahead>0&&ahead<6.4&&side<1.6){target=Math.min(target,ahead<4.6?0:o.cur);break;}
+    }
+    car.cur+=(target-car.cur)*Math.min(1,dt*(target<car.cur?3.2:1.6));
     const before=car.seg;
     moveAlong(car,dt,car.cur);
     if(car.special&&car.seg!==before&&car.seg===(car.pauseSeg+1)%car.pts.length){
@@ -1292,6 +1335,1204 @@ function updateTown(dt,t){
   });
   updatePlane(dt,t);
 }
+
+
+/* =====================================================================
+   CITY EXPANSION: a vast, fully built, autonomous town-city centred on
+   Stark Tower. Every block is filled (shops, homes, sports, pool,
+   forest, parks) - no blank space. 100 residents, pets, cyclists,
+   rooftop helicopters, day/night cycle, random weather and seasons
+   driven by the real calendar month (December = winter).
+   ===================================================================== */
+const CITY={pets:[],cyclists:[],helis:[],pads:[],foliage:[],trees:[],updaters:[],
+  umbrellas:[],scarves:[],season:'winter',weather:'snow',period:'白天'};
+window.__foliage=window.__foliage||[];
+const _geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),
+  cone:new THREE.CylinderGeometry(0,1,1,9),sph:new THREE.SphereGeometry(1,12,9),
+  torus:new THREE.TorusGeometry(1,.09,8,24)};
+function eMesh(geo,c,x,y,z,sx,sy,sz,o={}){const m=new THREE.Mesh(geo,mat(c,o));
+  m.position.set(x,y,z);m.scale.set(sx,sy,sz);town.add(m);return m;}
+const eBox=(w,h,d,c,x,y,z,o={})=>eMesh(_geo.box,c,x,y,z,w,h,d,o);
+const eCyl=(r,h,c,x,y,z,o={})=>eMesh(_geo.cyl,c,x,y,z,r,h,r,o);
+const eCone=(r,h,c,x,y,z,o={})=>eMesh(_geo.cone,c,x,y,z,r,h,r,o);
+const eSph=(r,c,x,y,z,o={})=>eMesh(_geo.sph,c,x,y,z,r,r,r,o);
+let _seed=20261223;
+const rnd=()=>{_seed=(_seed*1103515245+12345)%2147483648;return _seed/2147483648;};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const EW_ROADS=[-104,-64,-24,24,64,104], NS_ROADS=[-112,-72,-32,32,72,112];
+window.__ewRoads=EW_ROADS;window.__nsRoads=NS_ROADS;
+window.__crosswalks=[];
+EW_ROADS.forEach(z=>NS_ROADS.forEach(x=>window.__crosswalks.push({x,z})));
+window.__crosswalks.push({x:0,z:24});
+
+function cityTree(x,z,s=1){
+  const g=new THREE.Group();g.position.set(x,0,z);town.add(g);
+  const trunk=new THREE.Mesh(_geo.cyl,mat(0x6b4226));trunk.scale.set(.2*s,1.8*s,.2*s);
+  trunk.position.y=.9*s;g.add(trunk);
+  const f1=new THREE.Mesh(_geo.cone,mat(0x1d7a3a,{roughness:.95}));
+  f1.scale.set(1.5*s,3.2*s,1.5*s);f1.position.y=3.1*s;g.add(f1);
+  const f2=new THREE.Mesh(_geo.sph,mat(0x27a04c,{roughness:.95}));
+  f2.scale.set(1.05*s,.95*s,1.05*s);f2.position.set(.55*s,2.3*s,.3*s);g.add(f2);
+  CITY.foliage.push(f1,f2);CITY.trees.push(g);return g;
+}
+function cityLamp(x,z){
+  eCyl(.09,4.6,0x334155,x,2.3,z,{metalness:.6});
+  eSph(.32,0xfff2c4,x,4.75,z,{emissive:0xffdf8a,emissiveIntensity:2.2});
+}
+function cityBench(x,z,rot=0){
+  const b=eBox(2.6,.16,.8,0x92400e,x,.62,z);b.rotation.y=rot;
+  const bk=eBox(2.6,.7,.14,0x78350f,x,.95,z-.38);bk.rotation.y=rot;
+}
+function cityLight(x,z,rotY,ew){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;town.add(g);
+  cyl(.11,.14,5.4,0x1f2937,0,2.7,0,g,{metalness:.6});
+  const arm=cyl(.08,.08,3.4,0x1f2937,1.6,5.35,0,g,{metalness:.6});arm.rotation.z=Math.PI/2;
+  box(.62,1.7,.55,0x111827,3.1,4.55,0,g);
+  const cols=[0xef4444,0xfacc15,0x22c55e],mats=[];
+  cols.forEach((c,i)=>{const m=new THREE.MeshStandardMaterial({color:0x222222,emissive:c,emissiveIntensity:.08});
+    const s=new THREE.Mesh(new THREE.SphereGeometry(.21,12,9),m);
+    s.position.set(3.1,5.05-i*.5,.3);g.add(s);mats.push(m);});
+  TOWN.lights.push({mats,ew});
+}
+/* ---- expanded road network: more streets, lights at EVERY crossing ---- */
+(function cityRoads(){
+  const base=new THREE.Mesh(new THREE.PlaneGeometry(330,292),mat(0x14301f,{roughness:1}));
+  base.rotation.x=-Math.PI/2;base.position.set(0,-.18,0);town.add(base);
+  const asphalt=0x1c2430,walk=0x55677c;
+  const dashY={emissive:0xfacc15,emissiveIntensity:.55},dashW={emissive:0xe5e7eb,emissiveIntensity:.4};
+  function roadEW(z,x1=-150,x2=150){const len=x2-x1,cx=(x1+x2)/2;
+    eBox(len,.16,9,asphalt,cx,-.02,z,{roughness:.95});
+    eBox(len,.2,1.7,walk,cx,0,z-5.35);eBox(len,.2,1.7,walk,cx,0,z+5.35);
+    for(let x=x1+3;x<x2-2;x+=5)if(NS_ROADS.every(rx=>Math.abs(x-rx)>7))
+      eBox(2.4,.05,.28,0xfacc15,x,.08,z,dashY);}
+  function roadNS(x,z1=-132,z2=132){const len=z2-z1,cz=(z1+z2)/2;
+    eBox(8,.16,len,asphalt,x,-.02,cz,{roughness:.95});
+    eBox(1.7,.2,len,walk,x-4.85,0,cz);eBox(1.7,.2,len,walk,x+4.85,0,cz);
+    for(let z=z1+3;z<z2-2;z+=5)if(EW_ROADS.every(rz=>Math.abs(z-rz)>7))
+      eBox(.28,.05,2.4,0xfacc15,x,.08,z,dashY);}
+  roadEW(64);roadEW(-64);roadEW(104);roadEW(-104);
+  roadEW(24,-150,-84);roadEW(24,84,150);roadEW(-24,-150,-84);roadEW(-24,84,150);
+  roadNS(112);roadNS(-112);
+  roadNS(72,58,132);roadNS(72,-132,-54);roadNS(-72,58,132);roadNS(-72,-132,-54);
+  // bicycle lanes (green) along main streets
+  const bike={emissive:0x16a34a,emissiveIntensity:.5};
+  [20.1,27.9,-20.1,-27.9,60.1,67.9,-60.1,-67.9].forEach(z=>eBox(296,.06,1.5,0x14532d,0,.07,z,bike));
+  [68.2,75.8,-68.2,-75.8].forEach(x=>eBox(1.5,.06,260,0x14532d,x,.07,0,bike));
+  const bikeSign=signPlane('腳踏車專用道 BIKE LANE','#14532d','#dcfce7',11,1.7);
+  bikeSign.position.set(-52,2.8,18.2);bikeSign.rotation.y=Math.PI;
+  eCyl(.11,2.8,0x475569,-56,1.4,18.2);eCyl(.11,2.8,0x475569,-48,1.4,18.2);
+  // crosswalks + traffic lights at every intersection
+  EW_ROADS.forEach(z=>NS_ROADS.forEach(x=>{
+    const existing=Math.abs(x)===32&&Math.abs(z)===24;
+    if(!existing){
+      for(let i=-3;i<=3;i++){
+        eBox(.75,.05,3.4,0xf8fafc,x+i*1.15,.09,z-6.4,dashW);
+        eBox(.75,.05,3.4,0xf8fafc,x+i*1.15,.09,z+6.4,dashW);
+        eBox(3.4,.05,.75,0xf8fafc,x-6.2,.09,z+i*1.15,dashW);
+        eBox(3.4,.05,.75,0xf8fafc,x+6.2,.09,z+i*1.15,dashW);
+      }
+      cityLight(x-5.6,z-5.6,0,true);            // for east-west traffic
+      cityLight(x+5.6,z+5.6,Math.PI,true);
+      cityLight(x+5.6,z-5.6,-Math.PI/2,false);  // for north-south traffic
+      cityLight(x-5.6,z+5.6,Math.PI/2,false);
+    }
+  }));
+  for(let x=-140;x<=140;x+=20){if(NS_ROADS.every(rx=>Math.abs(x-rx)>7)){
+    cityLamp(x,58.4);cityLamp(x+10,69.6);cityLamp(x,-58.4);cityLamp(x+10,-69.6);
+    cityLamp(x,98.4);cityLamp(x+10,109.6);cityLamp(x,-98.4);cityLamp(x+10,-109.6);}}
+})();
+
+/* ---- pedestrian sidewalk graph across the whole city ---- */
+const SIDE_X=[-119,-105,-79,-65,-39,-25,25,39,65,79,105,119];
+const SIDE_Z=[-111,-97,-71,-57,-31,-17,17,31,57,71,97,111];
+const gId=(x,z)=>'g'+x+'_'+z;
+(function cityGraph(){
+  SIDE_Z.forEach(z=>SIDE_X.forEach(x=>tNode(gId(x,z),x,z)));
+  SIDE_Z.forEach(z=>{for(let i=0;i<SIDE_X.length-1;i++){
+    const a=SIDE_X[i],b=SIDE_X[i+1];
+    tEdge(gId(a,z),gId(b,z),NS_ROADS.some(rx=>a<rx&&b>rx)?'ew':null);}});
+  SIDE_X.forEach(x=>{for(let i=0;i<SIDE_Z.length-1;i++){
+    const a=SIDE_Z[i],b=SIDE_Z[i+1];
+    tEdge(gId(x,a),gId(x,b),EW_ROADS.some(rz=>a<rz&&b>rz)?'ns':null);}});
+  [['a-37.6',gId(-39,17)],['a37.6',gId(39,17)],['b-37.6',gId(-39,31)],
+   ['b37.6',gId(39,31)],['c-37.6',gId(-39,-17)],['c37.6',gId(39,-17)],
+   ['d-37.6',gId(-39,-31)],['d37.6',gId(39,-31)]].forEach(([a,b])=>tEdge(a,b));
+})();
+function nearestNode(x,z){
+  let best=null,bd=1e9;
+  SIDE_X.forEach(sx=>SIDE_Z.forEach(sz=>{const d=(sx-x)*(sx-x)+(sz-z)*(sz-z);
+    if(d<bd){bd=d;best=gId(sx,sz);}}));
+  return best;
+}
+function addVenue(x,z,act,w=2){VENUES.push({node:nearestNode(x,z),door:[x,z],act,w});}
+
+/* ---- building builders for the expanded districts ---- */
+const SHOPS=[['藥局 PHARMACY','#065f46','#d1fae5',0x10b981],['便利商店 STORE','#1e40af','#dbeafe',0x3b82f6],
+ ['花店 FLOWERS','#9d174d','#fce7f3',0xec4899],['理髮廳 BARBER','#374151','#f3f4f6',0x6b7280],
+ ['健身房 GYM','#7c2d12','#ffedd5',0xf97316],['水果店 FRUIT','#3f6212','#ecfccb',0x84cc16],
+ ['寵物店 PETS','#6d28d9','#ede9fe',0x8b5cf6],['玩具店 TOYS','#b45309','#fef3c7',0xf59e0b],
+ ['電器行 ELECTRIC','#164e63','#cffafe',0x06b6d4],['銀行 BANK','#1e3a8a','#dbeafe',0x2563eb],
+ ['郵局 POST','#991b1b','#fee2e2',0xef4444],['診所 CLINIC','#0f766e','#ccfbf1',0x14b8a6],
+ ['幼稚園 KINDER','#a21caf','#fae8ff',0xd946ef],['圖書館 LIBRARY','#713f12','#fef9c3',0xeab308],
+ ['電影院 CINEMA','#312e81','#e0e7ff',0x6366f1],['火鍋店 HOTPOT','#7f1d1d','#fee2e2',0xdc2626],
+ ['壽司店 SUSHI','#134e4a','#ccfbf1',0x2dd4bf],['冰淇淋 ICE CREAM','#9d174d','#fdf2f8',0xf472b6],
+ ['茶飲店 TEA','#365314','#ecfccb',0x65a30d],['文具店 STATIONERY','#854d0e','#fef9c3',0xfacc15],
+ ['眼鏡行 OPTICAL','#155e75','#cffafe',0x0891b2],['鞋店 SHOES','#581c87','#f3e8ff',0xa855f7],
+ ['餐廳 RESTAURANT','#7c2d12','#ffe4b5',0xf97316],['衣服店 FASHION','#7f1d3d','#ffd7e8',0xec4899],
+ ['咖啡館 CAFÉ','#312e81','#ddd6fe',0x8b5cf6],['麵包店 BAKERY','#713f12','#fef3c7',0xf59e0b],
+ ['書店 BOOKS','#164e63','#cffafe',0x06b6d4],['超市 SUPERMARKET','#14532d','#dcfce7',0x22c55e],
+ ['牛排館 STEAK','#450a0a','#fecaca',0xb91c1c],['KTV','#4a044e','#fae8ff',0xc026d3]];
+let shopIdx=0;
+function windowBands(x,y0,z,w,rows,faceZ){
+  for(let r=0;r<rows;r++){
+    eBox(w-1.3,1.3,.07,0x1f2937,x,y0+r*2.6,z+(z>0?-.03:.03),{metalness:.5,roughness:.4}); // frame depth
+    eBox(w-1.6,1.05,.12,(r%2)?0xffedb5:0xbfe3ff,x,y0+r*2.6,z,
+      {emissive:(r%2)?0xffc46b:0x7dd3fc,emissiveIntensity:.8,metalness:.65,roughness:.12}); // reflective glass
+    eBox(w-1.6,.14,.14,0x475569,x,y0+r*2.6-.62,z,{metalness:.5}); // sill / floor band
+  }
+}
+function cityShop(x,z,w,h,d,face){ // face: +1 front toward +z, -1 toward -z
+  const [sign,bg,fg,accent]=SHOPS[shopIdx++%SHOPS.length];
+  const color=pick([0x7c4a2d,0x31556e,0x3f6212,0x4c3a69,0x6b4e2e,0x275e63,0x71563a,0x44546a]);
+  eBox(w,h,d,color,x,h/2,z,{roughness:.8});
+  eBox(w+.7,.45,d+.7,0x1f2937,x,h+.22,z);
+  const fz=z+face*(d/2+.08);
+  const s=signPlane(sign,bg,fg,Math.min(w-1,9.5),1.55);
+  s.position.set(x,h-1.05,fz);if(face<0)s.rotation.y=Math.PI;
+  eBox(w-2.4,2.7,.14,0xa5e3ff,x-1,1.55,fz,{transparent:true,opacity:.55,emissive:0xffc46b,emissiveIntensity:.55});
+  eBox(1.5,2.8,.16,0x334155,x+w/2-1.6,1.4,fz);
+  const aw=eBox(w-1.2,.16,2.1,accent,x,3.25,z+face*(d/2+1.05));aw.rotation.x=face*.32;
+  windowBands(x,4.8,fz,w,Math.max(0,Math.floor((h-5.4)/2.6)));
+  addVenue(x+w/2-1.6,z+face*(d/2+1.6),'在'+sign.split(' ')[0]+'消費',2);
+}
+function apartment(x,z,w,h,d,face,withPad){
+  const color=pick([0xd8c7a8,0xb8c9d9,0xe3b7a0,0xa8c3a0,0xc9b8d9,0xd9d3b8]);
+  eBox(w,h,d,color,x,h/2,z,{roughness:.85});
+  eBox(w+.8,.5,d+.8,0x334155,x,h+.25,z);
+  const fz=z+face*(d/2+.08);
+  windowBands(x,3.2,fz,w,Math.floor((h-3)/2.6));
+  windowBands(x,3.2,z-face*(d/2+.08),w,Math.floor((h-3)/2.6));
+  for(let i=0;i<Math.floor(w/3.4);i++)
+    eBox(2.4,.18,1.1,0x94a3b8,x-w/2+2+i*3.4,4.6,fz+face*.55);
+  eBox(2,3,.18,0x5b3a1e,x,1.5,fz);
+  const s=signPlane('公寓住宅','#334155','#e2e8f0',6.5,1.3);
+  s.position.set(x,h-1.2,fz);if(face<0)s.rotation.y=Math.PI;
+  if(withPad)roofPad(x,h+.55,z);
+  addVenue(x,z+face*(d/2+1.8),'回公寓休息',2);
+}
+function cityHouse(x,z,face){
+  const color=pick([0xe8dcc3,0xdbeafe,0xfde68a,0xfbcfe8,0xd1fae5,0xffe4c7]);
+  const roof=pick([0x9a3412,0x1e40af,0x92400e,0x9d174d,0x065f46]);
+  eBox(10,5.6,9,color,x,2.8,z,{roughness:.85});
+  const r=eCone(7.2,3.2,roof,x,7.2,z,{roughness:.8});r.scale.z=5.6;r.rotation.y=Math.PI/4;
+  const fz=z+face*4.56;
+  eBox(1.5,2.7,.15,0x5b3a1e,x-2.4,1.35,fz);
+  eBox(1.7,1.5,.12,0xffedb5,x+2.2,2.2,fz,{emissive:0xffc46b,emissiveIntensity:.95});
+  eBox(1.7,1.5,.12,0xbfe3ff,x+2.2,4.1,fz,{emissive:0x7dd3fc,emissiveIntensity:.7});
+  eBox(1.1,2.2,1.1,0x8a5a44,x+3.4,7.4,z-2);
+  eBox(11,.4,2,0x3f6212,x,.2,z+face*5.5);
+  cityTree(x+5.6,z+face*3.4,.85);
+  addVenue(x-2.4,z+face*6.2,'回家休息',2);
+}
+function officeTower(x,z,w,h,d,withPad){
+  const color=pick([0x2e4a6b,0x334155,0x3b2f4a,0x274156]);
+  eBox(w,h,d,color,x,h/2,z,{roughness:.55,metalness:.3});
+  eBox(w+.8,.6,d+.8,0x16283d,x,h+.3,z);
+  windowBands(x,3.4,z+d/2+.08,w,Math.floor((h-3.6)/2.6));
+  windowBands(x,3.4,z-d/2-.08,w,Math.floor((h-3.6)/2.6));
+  eBox(3.4,3.2,.2,0x9fd8ff,x,1.6,z+d/2+.1,{transparent:true,opacity:.6,emissive:0x38bdf8,emissiveIntensity:.5});
+  if(withPad)roofPad(x,h+.65,z);
+  addVenue(x,z+d/2+1.8,'到辦公大樓辦事',1);
+}
+function roofPad(x,y,z){
+  eCyl(3.4,.22,0x2a3442,x,y,z,{metalness:.3});
+  const ring=eMesh(_geo.torus,0xffd76a,x,y+.16,z,2.9,2.9,2.9,{emissive:0xf59e0b,emissiveIntensity:1.1});
+  ring.rotation.x=Math.PI/2;ring.scale.z=.35;
+  const lb=label('H','#ffd76a',1.3);lb.position.set(x,y+1,z);town.add(lb);
+  const s=signPlane('直升機停機坪','#1e3a8a','#dbeafe',7,1.4);
+  s.position.set(x,y+.9,z+4.4);
+  CITY.pads.push(new THREE.Vector3(x,y+.15,z));
+}
+
+/* ---- sports, pool, forest: animated venues ---- */
+function miniPerson(color,skin=0xffd9c2){
+  const g=new THREE.Group();
+  const body=cyl(.28,.36,.8,color,0,.92,0,g);
+  sph(.4,skin,0,1.72,0,g);
+  const armL=cyl(.08,.09,.58,color,-.42,1.02,0,g),armR=cyl(.08,.09,.58,color,.42,1.02,0,g);
+  const legL=cyl(.1,.11,.52,0x334155,-.16,.27,0,g),legR=cyl(.1,.11,.52,0x334155,.16,.27,0,g);
+  town.add(g);return {g,armL,armR,legL,legR,body};
+}
+function venueSign(text,x,z,rotY=Math.PI,bg='#14532d',fg='#dcfce7'){
+  const s=signPlane(text,bg,fg,11,1.9);s.position.set(x,3.1,z);s.rotation.y=rotY;
+  eCyl(.12,3.1,0x475569,x-4.4,1.55,z);eCyl(.12,3.1,0x475569,x+4.4,1.55,z);
+}
+function basketballCourt(cx,cz){
+  eBox(30,.18,26,0x9a5a2e,cx,.02,cz,{roughness:.9});
+  eBox(26,.06,20,0xb06a35,cx,.13,cz);
+  const line={emissive:0xffffff,emissiveIntensity:.5};
+  eBox(26,.05,.3,0xffffff,cx,.18,cz-10,line);eBox(26,.05,.3,0xffffff,cx,.18,cz+10,line);
+  eBox(.3,.05,20,0xffffff,cx-13,.18,cz,line);eBox(.3,.05,20,0xffffff,cx+13,.18,cz,line);
+  eBox(.3,.05,20,0xffffff,cx,.18,cz,line);
+  const circ=eMesh(_geo.torus,0xffffff,cx,.2,cz,3,3,3,line);circ.rotation.x=Math.PI/2;circ.scale.z=.12;
+  [-1,1].forEach(sd=>{
+    eCyl(.14,3.6,0x334155,cx+sd*12.4,1.8,cz,{metalness:.6});
+    eBox(.16,1.5,2.2,0xf8fafc,cx+sd*11.9,3.6,cz,{transparent:true,opacity:.75});
+    const rim=eMesh(_geo.torus,0xea580c,cx+sd*11.2,3.15,cz,.55,.55,.55,{emissive:0xea580c,emissiveIntensity:.7});
+    rim.rotation.x=Math.PI/2;rim.scale.z=.3;
+  });
+  venueSign('籃球場 BASKETBALL',cx,cz+14.5,0,'#7c2d12','#ffedd5');
+  const cols=[0xef4444,0x3b82f6,0xf8fafc,0xf59e0b,0x22c55e,0x111827];
+  const players=cols.map((c,i)=>{const p=miniPerson(c);
+    p.tx=cx+(rnd()-.5)*20;p.tz=cz+(rnd()-.5)*15;p.ph=rnd()*9;
+    p.g.position.set(p.tx,0,p.tz);return p;});
+  const ball=eSph(.42,0xea580c,cx,1,cz,{roughness:.7});
+  let holder=0,passT=0,from=ball.position.clone(),to=ball.position.clone();
+  CITY.updaters.push((dt,t)=>{
+    players.forEach((p,i)=>{
+      const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
+      if(d<.4){p.tx=cx+(rnd()-.5)*21;p.tz=cz+(rnd()-.5)*16;}
+      else{p.g.position.x+=dx/d*dt*2.6;p.g.position.z+=dz/d*dt*2.6;
+        p.g.rotation.y=Math.atan2(dx,dz);}
+      const sw=Math.sin(t*9+p.ph);
+      p.armL.rotation.x=sw*.8;p.armR.rotation.x=-sw*.8;
+      p.legL.rotation.x=-sw*.7;p.legR.rotation.x=sw*.7;
+      p.g.position.y=Math.abs(Math.sin(t*9+p.ph))*.12;
+    });
+    passT+=dt;
+    if(passT>1.15){passT=0;from.copy(ball.position);
+      holder=(holder+1+Math.floor(Math.random()*5))%players.length;
+      to.copy(players[holder].g.position);to.y=2.6;}
+    const f=Math.min(1,passT/1.15);
+    ball.position.lerpVectors(from,to,f);
+    ball.position.y+=Math.sin(f*Math.PI)*2.2;
+    if(f>=1)ball.position.y=1+Math.abs(Math.sin(t*7))*.8; // dribble
+  });
+  addVenue(cx,cz+15.5,'在籃球場打球',3);
+}
+function baseballField(cx,cz){
+  eBox(30,.16,26,0x1d7a3a,cx,.02,cz,{roughness:1});
+  const dirt=eCyl(8.5,.1,0xc9a06a,cx,.12,cz+3);dirt.scale.z=6.5;
+  const line={emissive:0xffffff,emissiveIntensity:.55};
+  [[0,8],[-6,2],[0,-4],[6,2]].forEach(([dx,dz])=>eBox(1,.12,1,0xf8fafc,cx+dx,.2,cz+dz,line));
+  eCyl(1.1,.35,0xc9a06a,cx,.25,cz+2);
+  const foul1=eBox(.28,.05,17,0xffffff,cx-6.4,.16,cz-3,line);foul1.rotation.y=.72;
+  const foul2=eBox(.28,.05,17,0xffffff,cx+6.4,.16,cz-3,line);foul2.rotation.y=-.72;
+  for(let i=-3;i<=3;i++)eBox(3.4,2.2,.18,0x14532d,cx+i*3.6,1.1,cz-12.4);
+  venueSign('棒球場 BASEBALL',cx,cz+14.5,0,'#14532d','#dcfce7');
+  const spots=[[0,2],[0,8.6],[-6,2],[6,2],[0,-4],[-9,-7],[0,-10],[9,-7],[-4,6]];
+  const cols=[0xf8fafc,0x1d4ed8,0xf8fafc,0xdc2626,0xf8fafc,0x1d4ed8,0xf8fafc,0xdc2626,0xf59e0b];
+  const players=spots.map(([dx,dz],i)=>{const p=miniPerson(cols[i]);
+    p.g.position.set(cx+dx,0,cz+dz);p.ph=rnd()*9;return p;});
+  const ball=eSph(.24,0xffffff,cx,1.6,cz+2);
+  CITY.updaters.push((dt,t)=>{
+    const cyc=t%4.4;
+    players.forEach((p,i)=>{
+      p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.06;
+      p.armL.rotation.x=Math.sin(t*2.4+p.ph)*.4;
+      p.armR.rotation.x=i===0?-2.4+Math.sin(cyc*1.43)*1.6:Math.cos(t*2.4+p.ph)*.4;
+      if(i===1)p.armR.rotation.x=cyc>1.1&&cyc<1.5?-2.8:.6; // batter swing
+    });
+    if(cyc<1.1){const f=cyc/1.1; // pitch
+      ball.position.set(cx,1.7,cz+2+f*6.2);}
+    else if(cyc<2.6){const f=(cyc-1.1)/1.5; // hit flies to outfield
+      ball.position.set(cx-f*8,1.7+Math.sin(f*Math.PI)*7,cz+8.2-f*17);}
+    else ball.position.set(cx,1.6,cz+2);
+  });
+  addVenue(cx,cz+15.5,'在棒球場看球',2);
+}
+function runningTrack(cx,cz){
+  eBox(30,.16,26,0x1d7a3a,cx,.02,cz,{roughness:1});
+  const track=eMesh(new THREE.RingGeometry(7.6,11.4,44),0xb91c1c,cx,.14,cz,{roughness:.9});
+  track.rotation.x=-Math.PI/2;track.scale.set(1.28,1,1);
+  [8.5,9.5,10.5].forEach(r=>{
+    const lane=eMesh(new THREE.RingGeometry(r-.09,r+.09,44),0xffffff,cx,.17,cz,{emissive:0xffffff,emissiveIntensity:.4});
+    lane.rotation.x=-Math.PI/2;lane.scale.set(1.28,1,1);});
+  eBox(12,.1,7,0x27a04c,cx,.12,cz);
+  venueSign('操場 TRACK',cx,cz+14.5,0,'#7f1d1d','#fee2e2');
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xf8fafc];
+  const runners=cols.map((c,i)=>{const p=miniPerson(c);
+    p.ang=rnd()*6.28;p.lane=8.4+(i%3)*1.05;p.sp=.24+rnd()*.1;p.ph=rnd()*9;return p;});
+  CITY.updaters.push((dt,t)=>{
+    runners.forEach(p=>{
+      p.ang+=p.sp*dt*(1+Math.sin(t*.4+p.ph)*.15);
+      const x=cx+Math.cos(p.ang)*p.lane*1.28,z=cz+Math.sin(p.ang)*p.lane;
+      p.g.position.set(x,Math.abs(Math.sin(t*10+p.ph))*.14,z);
+      p.g.rotation.y=Math.atan2(-Math.sin(p.ang)*1.28,Math.cos(p.ang));
+      const sw=Math.sin(t*10+p.ph);
+      p.armL.rotation.x=sw*.95;p.armR.rotation.x=-sw*.95;
+      p.legL.rotation.x=-sw*.9;p.legR.rotation.x=sw*.9;
+    });
+  });
+  addVenue(cx,cz+15.5,'在操場跑步運動',3);
+}
+function swimmingPool(cx,cz){
+  eBox(30,.2,26,0xd9c9a8,cx,.04,cz,{roughness:.95});
+  eBox(22,.5,15,0x0e7490,cx,.3,cz);
+  const water=eBox(21,.22,14,0x22d3ee,cx,.62,cz,
+    {transparent:true,opacity:.78,emissive:0x0891b2,emissiveIntensity:.55,roughness:.15});
+  for(let i=0;i<5;i++)eBox(20.6,.06,.3,i%2?0xffffff:0x1d4ed8,cx,.76,cz-5.6+i*2.8,
+    {emissive:0xffffff,emissiveIntensity:.35});
+  [-1,1].forEach(sd=>{ // diving boards + lifeguard chairs
+    eBox(2.6,.18,1,0xf8fafc,cx+sd*11.8,1.7,cz);
+    eBox(.3,1.7,.9,0x94a3b8,cx+sd*12.7,.85,cz);
+    eBox(1.2,.16,1.2,0xef4444,cx+sd*8,2.5,cz-9.4);
+    eCyl(.09,2.5,0x475569,cx+sd*8,1.25,cz-9.4);
+    const um=eCone(2.1,.8,sd<0?0xef4444:0x3b82f6,cx+sd*8,4.1,cz-9.4);
+  });
+  for(let i=0;i<5;i++){eBox(2.6,.35,1,0xf8fafc,cx-9+i*4.5,.35,cz+10.6);
+    const um=eCone(1.9,.7,[0xf59e0b,0xec4899,0x22c55e,0x3b82f6,0xef4444][i],cx-9+i*4.5,2.7,cz+10.6);
+    eCyl(.07,2.4,0x475569,cx-9+i*4.5,1.2,cz+10.6);}
+  venueSign('游泳池 SWIMMING POOL',cx,cz+14.5,0,'#155e75','#cffafe');
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0xec4899,0x22c55e,0xa855f7];
+  const swimmers=cols.map((c,i)=>{
+    const g=new THREE.Group();town.add(g);
+    sph(.36,[0xffd9c2,0xf2c49b,0xd6a35c][i%3],0,.25,0,g);
+    const cap=sph(.38,c,0,.36,-.05,g);cap.scale.y=.72;
+    const armL=cyl(.08,.09,.62,c,-.45,.1,.2,g),armR=cyl(.08,.09,.62,c,.45,.1,.2,g);
+    const body=cyl(.26,.32,.9,c,0,.02,-.55,g);body.rotation.x=Math.PI/2;
+    return {g,armL,armR,lane:cz-5.6+(i%5)*2.8,ph:rnd()*9,sp:.35+rnd()*.22,dir:i%2?1:-1};
+  });
+  CITY.swimmers=swimmers;
+  CITY.updaters.push((dt,t)=>{
+    water.position.y=.62+Math.sin(t*1.7)*.03;
+    swimmers.forEach(sw=>{
+      if(CITY.season==='winter'){sw.g.visible=false;return;}
+      sw.g.visible=true;
+      const x=cx+Math.sin(t*sw.sp+sw.ph)*8.6;
+      sw.g.position.set(x,.72+Math.sin(t*3.2+sw.ph)*.09,sw.lane);
+      sw.g.rotation.y=Math.cos(t*sw.sp+sw.ph)>0?Math.PI/2:-Math.PI/2;
+      sw.armL.rotation.x=Math.sin(t*5.4+sw.ph)*1.5;
+      sw.armR.rotation.x=Math.sin(t*5.4+sw.ph+Math.PI)*1.5;
+    });
+  });
+  addVenue(cx,cz+15.5,'在游泳池游泳',3);
+}
+function forestPark(cx,cz,w=30,d=26,sign='森林公園 FOREST PARK'){
+  eBox(w,.16,d,0x17512f,cx,.02,cz,{roughness:1});
+  eBox(w-2,.06,2.2,0xc9b189,cx,.14,cz);eBox(2.2,.06,d-2,0xc9b189,cx,.14,cz);
+  const diag=eBox(w*.8,.06,1.8,0xc9b189,cx,.14,cz);diag.rotation.y=.6;
+  for(let i=0;i<64;i++){
+    const x=cx+(rnd()-.5)*(w-3),z=cz+(rnd()-.5)*(d-3);
+    if(Math.abs(z-cz)<2||Math.abs(x-cx)<2)continue;
+    cityTree(x,z,.9+rnd()*.9);
+  }
+  for(let i=0;i<6;i++)cityBench(cx+(rnd()-.5)*(w-8),cz+(rnd()-.5)*(d-8),rnd()*3);
+  for(let i=0;i<8;i++)eSph(.55+rnd()*.5,0x27a04c,cx+(rnd()-.5)*(w-4),.5,cz+(rnd()-.5)*(d-4),{roughness:1});
+  venueSign(sign,cx,cz+d/2+1.5,0,'#14532d','#dcfce7');
+  addVenue(cx,cz+d/2+2.6,'在'+sign.split(' ')[0]+'散步',3);
+}
+
+/* ---- fill EVERY block of the city: no blank space anywhere ---- */
+(function cityBlocks(){
+  const cols=[[-130,30],[-92,32],[-52,32],[0,56],[52,32],[92,32],[130,30]];
+  const rows=[[-114,20],[-84,32],[-44,32],[0,40],[44,32],[84,32],[114,20]];
+  const special={
+    '-92,84':()=>basketballCourt(-92,84),
+    '92,84':()=>baseballField(92,84),
+    '-92,-84':()=>runningTrack(-92,-84),
+    '92,-84':()=>forestPark(92,-84),
+    '-52,84':()=>swimmingPool(-52,84),
+    '52,-84':()=>forestPark(52,-84,30,26,'森林公園 FOREST'),
+    '-130,0':()=>forestPark(-130,0,28,36,'寵物公園 PET PARK'),
+    '130,84':()=>swimmingPool(130,84),
+  };
+  const occupied=new Set(['0,0','0,44','0,-44','-52,0','52,0','-52,44','52,-44','-52,-44','52,44']);
+  cols.forEach(([cx,w])=>rows.forEach(([cz,d])=>{
+    const key=cx+','+cz;
+    // paved/green block slab under everything
+    eBox(w,.14,d,(cx+cz)%3?0x2b3a4a:0x1e4630,cx,-.05,cz,{roughness:1});
+    if(special[key]){special[key]();return;}
+    if(occupied.has(key)){
+      // inner blocks already built: fill remaining gaps with trees/kiosks/benches
+      for(let i=0;i<7;i++){
+        const x=cx+(rnd()-.5)*(w-6),z=cz+(rnd()-.5)*(d-6);
+        if(Math.abs(x)<21&&Math.abs(z)<13)continue; // keep tower clear
+        if(i%3===0)cityBench(x,z,rnd()*3);else cityTree(x,z,.8+rnd()*.5);
+      }
+      return;
+    }
+    const face=cz>0?-1:1;
+    if(cz>0){plazaBlock(cx,cz,w,d);return;} // front: open activity plazas only
+    const kind=Math.floor(rnd()*3);        // behind tower: shops/homes/offices
+    if(kind===0){ // shopping street: diverse shops + trees + parked cars
+      const n=w>31?3:2;
+      for(let i=0;i<n;i++)
+        cityShop(cx-w/2+(i+.5)*(w/n),cz-face*2,w/n-2.4,7+rnd()*6,13,face);
+      for(let i=0;i<4;i++)cityTree(cx+(rnd()-.5)*(w-4),cz+face*(d/2-2.4),.85);
+      for(let i=0;i<3;i++){const pc=buildCar(pick([0xef4444,0x3b82f6,0xf8fafc,0xf59e0b]),false);
+        pc.position.set(cx-w/2+5+i*9,.48,cz+face*(d/2-4.6));pc.rotation.y=Math.PI/2;town.add(pc);}
+    }else if(kind===1){ // homes: houses + apartment
+      cityHouse(cx-w/4,cz-d/4,face);cityHouse(cx+w/4,cz-d/4,face);
+      apartment(cx,cz+d/4.2,w-7,10+rnd()*7,11,-face,rnd()<.4);
+      for(let i=0;i<5;i++)cityTree(cx+(rnd()-.5)*(w-4),cz+(rnd()-.5)*(d-4),.8+rnd()*.5);
+    }else if(kind===2){ // office / apartment towers, some with rooftop helipads
+      officeTower(cx-w/4,cz,13,17+rnd()*13,15,rnd()<.65);
+      apartment(cx+w/4,cz,13,12+rnd()*8,14,face,rnd()<.4);
+      for(let i=0;i<4;i++)cityTree(cx+(rnd()-.5)*(w-4),cz+face*(d/2-2.2),.85);
+      cityBench(cx,cz+face*(d/2-2.6),face>0?0:Math.PI);
+    }else{ // mixed: shop + houses + pocket park corner
+      cityShop(cx-w/4,cz-face*3,w/2-2,8+rnd()*5,12,face);
+      cityHouse(cx+w/4,cz-d/4,face);cityHouse(cx+w/4,cz+d/4,-face);
+      eBox(w/2-2,.1,d/2-2,0x17512f,cx-w/4,.06,cz+d/4,{roughness:1});
+      for(let i=0;i<6;i++)cityTree(cx-w/4+(rnd()-.5)*(w/2-5),cz+d/4+(rnd()-.5)*(d/2-5),.85+rnd()*.5);
+      cityBench(cx-w/4,cz+d/4,rnd()*3);
+    }
+    cityLamp(cx-w/2+2.4,cz+face*(d/2-1.6));cityLamp(cx+w/2-2.4,cz+face*(d/2-1.6));
+  }));
+  // perimeter: tree line + hedges so the city edge is finished, not blank
+  for(let x=-146;x<=146;x+=9.5){cityTree(x,126,1+rnd()*.5);cityTree(x,-126,1+rnd()*.5);}
+  for(let z=-120;z<=120;z+=9.5){cityTree(147,z,1+rnd()*.5);cityTree(-147,z,1+rnd()*.5);}
+})();
+
+/* ---- more cars on the outer ring roads (all with visible drivers) ---- */
+(function cityCars(){
+  const cols=[0xef4444,0x3b82f6,0xf8fafc,0xf59e0b,0x22c55e,0xa855f7,0x06b6d4,0xec4899,0x94a3b8,0xfb923c];
+  function ring(xh,zh,dir,count){
+    const cw=[[xh-2.2,zh+2.2],[-(xh-2.2),zh+2.2],[-(xh+2.2),zh-2.2],[-(xh+2.2),-(zh-2.2)],
+      [-(xh-2.2),-(zh+2.2)],[xh-2.2,-(zh+2.2)],[xh+2.2,-(zh-2.2)],[xh+2.2,zh-2.2]];
+    const route=(dir>0?cw:cw.slice().reverse().map(([x,z])=>[-x,z]))
+      .map(([x,z])=>new THREE.Vector3(x,.55,z));
+    for(let i=0;i<count;i++){
+      const g=buildCar(cols[(i+xh+zh)%10]);town.add(g);
+      const seg=Math.floor(rnd()*route.length);
+      const segLen=route[seg].distanceTo(route[(seg+1)%route.length]);
+      TOWN.cars.push({g,pts:route,seg,dist:rnd()*segLen*.9,speed:7+rnd()*3.4,cur:5});
+    }
+  }
+  ring(72,64,1,5);ring(72,64,-1,5);
+  ring(112,104,1,5);ring(112,104,-1,5);
+  ring(112,64,1,4);ring(32,64,-1,4);
+  ring(72,104,-1,4);
+})();
+
+/* ---- cyclists on the bicycle lanes ---- */
+function buildCyclist(color){
+  const g=new THREE.Group();
+  const wgeo=new THREE.TorusGeometry(.52,.07,8,20);
+  const wF=new THREE.Mesh(wgeo,mat(0x111827));wF.position.set(0,.52,.78);g.add(wF);
+  const wB=new THREE.Mesh(wgeo,mat(0x111827));wB.position.set(0,.52,-.78);g.add(wB);
+  const frame=cyl(.05,.05,1.5,color,0,.82,0,g,{metalness:.5});frame.rotation.x=Math.PI/2.25;
+  const post=cyl(.05,.05,.85,0x334155,0,1.05,-.42,g);post.rotation.x=.35;
+  box(.42,.12,.3,0x1f2937,0,1.48,-.55,g); // saddle
+  const bar=cyl(.04,.04,.85,0x94a3b8,0,1.42,.72,g,{metalness:.6});bar.rotation.z=Math.PI/2;
+  const rider=miniPerson(color);town.remove(rider.g);g.add(rider.g);
+  rider.g.position.set(0,.62,-.28);rider.g.rotation.x=.28;
+  rider.armL.rotation.x=-1.25;rider.armR.rotation.x=-1.25;
+  town.add(g);
+  return {g,wF,wB,rider,seg:0,dist:0,speed:4.6+rnd()*2,ph:rnd()*9};
+}
+(function cyclists(){
+  const loops=[
+    [[-100,20.1],[100,20.1],[100,27.9],[-100,27.9]],
+    [[100,-20.1],[-100,-20.1],[-100,-27.9],[100,-27.9]],
+    [[-100,60.1],[100,60.1],[100,67.9],[-100,67.9]],
+    [[68.2,-92],[68.2,92],[75.8,92],[75.8,-92]],
+    [[-75.8,-92],[-75.8,92],[-68.2,92],[-68.2,-92]],
+  ];
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc];
+  loops.forEach((pts,li)=>{
+    for(let i=0;i<3;i++){
+      const c=buildCyclist(cols[(li*3+i)%8]);
+      c.pts=pts.map(([x,z])=>new THREE.Vector3(x,0,z));
+      c.seg=Math.floor(rnd()*4);
+      c.dist=rnd()*c.pts[c.seg].distanceTo(c.pts[(c.seg+1)%4])*.9;
+      CITY.cyclists.push(c);
+    }
+  });
+  CITY.updaters.push((dt,t)=>{
+    CITY.cyclists.forEach(c=>{
+      moveAlong(c,dt,c.speed);
+      c.g.position.y=0;
+      c.wF.rotation.x+=dt*c.speed*1.9;c.wB.rotation.x+=dt*c.speed*1.9;
+      const sw=Math.sin(t*7+c.ph);
+      c.rider.legL.rotation.x=sw*.85;c.rider.legR.rotation.x=-sw*.85;
+      c.g.rotation.z=Math.sin(t*2.2+c.ph)*.045;
+    });
+  });
+})();
+
+/* ---- cats and dogs living all over the city ---- */
+function buildPet(kind,color){
+  const g=new THREE.Group();const s=kind==='cat'?.72:1;
+  const body=eMesh(_geo.sph,color,0,0,0,.34*s,.3*s,.52*s);town.remove(body);g.add(body);
+  body.position.y=.52*s;
+  const head=eMesh(_geo.sph,color,0,0,0,.27*s,.26*s,.27*s);town.remove(head);g.add(head);
+  head.position.set(0,.78*s,.52*s);
+  eMesh(_geo.sph,0x111827,0,0,0,.05,.05,.05).position.set(-.1*s,.84*s,.76*s);
+  const eyeR=eMesh(_geo.sph,0x111827,0,0,0,.05,.05,.05);town.remove(eyeR);g.add(eyeR);
+  eyeR.position.set(.1*s,.84*s,.76*s);
+  const eyeL=g.children[g.children.length-2];town.remove(eyeL);g.add(eyeL);
+  eyeL.position.set(-.1*s,.84*s,.76*s);
+  [-1,1].forEach(sd=>{
+    const ear=eMesh(_geo.cone,color,0,0,0,.13*s,kind==='cat'?.3*s:.34*s,.13*s);
+    town.remove(ear);g.add(ear);
+    ear.position.set(sd*.16*s,1.05*s,.48*s);
+    if(kind==='dog')ear.rotation.z=sd*2.5;
+  });
+  const tail=cyl(.05*s,.07*s,.62*s,color,0,.72*s,-.58*s,g);tail.rotation.x=-.9;
+  const legs=[];
+  [[-.18,.34],[.18,.34],[-.18,-.34],[.18,-.34]].forEach(([x,z])=>{
+    const leg=cyl(.07*s,.08*s,.5*s,color,x*s,.25*s,z*s,g);legs.push(leg);});
+  if(kind==='dog')eMesh(_geo.torus,0xdc2626,0,0,0,.24*s,.24*s,.24*s).position.set(0,.72*s,.42*s);
+  const collar=g.children[g.children.length-1];
+  if(kind==='dog'){town.remove(collar);g.add(collar);collar.position.set(0,.72*s,.42*s);collar.rotation.x=1.2;}
+  town.add(g);
+  return {g,kind,tail,legs,tx:0,tz:0,pause:rnd()*3,speed:1.1+rnd()*1.3,ph:rnd()*9,owner:null,leash:null};
+}
+(function pets(){
+  const areas=[[-130,0,24,30],[92,-84,26,22],[52,-84,26,22],[-56,43,24,16],[56,-42,24,16],
+    [0,16.9,60,3],[0,-16.9,60,3],[-92,84,26,22],[92,84,26,22],[-52,84,26,8],[0,57,120,3],[0,-57,120,3]];
+  const catCols=[0xf59e0b,0x111827,0xf8fafc,0x94a3b8,0xfb923c];
+  const dogCols=[0x92400e,0xf8fafc,0x111827,0xd6a35c,0x6b4226];
+  for(let i=0;i<30;i++){
+    const kind=i%2?'dog':'cat';
+    const p=buildPet(kind,kind==='cat'?catCols[i%5]:dogCols[i%5]);
+    const a=areas[i%areas.length];
+    p.area=a;
+    p.g.position.set(a[0]+(rnd()-.5)*a[2],0,a[1]+(rnd()-.5)*a[3]);
+    p.tx=p.g.position.x;p.tz=p.g.position.z;
+    if(kind==='dog'&&i%6===1){ // some dogs are walked by a resident on a leash
+      p.owner=TOWN.residents[(i*7)%TOWN.residents.length];
+      const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+      p.leash=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xdc2626}));
+      town.add(p.leash);
+    }
+    CITY.pets.push(p);
+  }
+  CITY.updaters.push((dt,t)=>{
+    CITY.pets.forEach(p=>{
+      let moving=false;
+      if(p.owner&&p.owner.g.visible&&!p.owner.riding){
+        const op=p.owner.g.position;
+        const tx=op.x+Math.sin(t*.7+p.ph)*1.7,tz=op.z+Math.cos(t*.7+p.ph)*1.7;
+        const dx=tx-p.g.position.x,dz=tz-p.g.position.z,d=Math.hypot(dx,dz);
+        if(d>.5){p.g.position.x+=dx/d*Math.min(d,p.speed*1.7*dt);
+          p.g.position.z+=dz/d*Math.min(d,p.speed*1.7*dt);
+          p.g.rotation.y=Math.atan2(dx,dz);moving=true;}
+        if(p.leash){const pos=p.leash.geometry.attributes.position;
+          pos.setXYZ(0,op.x,1.15,op.z);
+          pos.setXYZ(1,p.g.position.x,.85,p.g.position.z);pos.needsUpdate=true;}
+      }else if(p.pause>0){p.pause-=dt;
+        if(p.kind==='cat')p.g.position.y=0;
+      }else{
+        const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
+        if(d<.35){
+          if(Math.random()<.45)p.pause=1.5+Math.random()*4;
+          const a=p.area;
+          p.tx=a[0]+(Math.random()-.5)*a[2];p.tz=a[1]+(Math.random()-.5)*a[3];
+        }else{
+          const chase=p.kind==='cat'&&Math.random()<dt*.06?2.3:1;
+          p.g.position.x+=dx/d*p.speed*chase*dt;
+          p.g.position.z+=dz/d*p.speed*chase*dt;
+          p.g.rotation.y=Math.atan2(dx,dz);moving=true;
+        }
+      }
+      const sw=moving?Math.sin(t*11+p.ph):0;
+      p.legs[0].rotation.x=sw*.8;p.legs[3].rotation.x=sw*.8;
+      p.legs[1].rotation.x=-sw*.8;p.legs[2].rotation.x=-sw*.8;
+      p.tail.rotation.z=Math.sin(t*(p.kind==='dog'?9:3)+p.ph)*.55;
+      if(moving)p.g.position.y=Math.abs(Math.sin(t*11+p.ph))*.07;
+    });
+  });
+})();
+
+/* ---- rooftop helicopters flying between buildings ---- */
+function buildHeli(color){
+  const g=new THREE.Group();
+  const body=sph(1.15,color,0,0,0,g,{metalness:.45,roughness:.3});body.scale.set(1,.92,1.55);
+  const glass=sph(.92,0x9fd8ff,0,.18,.75,g,{transparent:true,opacity:.55,metalness:.3});
+  glass.scale.set(.88,.8,1);
+  const tail=cyl(.16,.3,3.6,color,0,.25,-2.9,g,{metalness:.45});tail.rotation.x=Math.PI/2;
+  box(.12,1.1,.7,color,0,.75,-4.6,g);
+  const tailRotor=box(.08,1.5,.16,0x111827,.18,.75,-4.6,g);
+  const mast=cyl(.09,.09,.7,0x334155,0,1.25,-.1,g,{metalness:.6});
+  const rotor=new THREE.Group();rotor.position.set(0,1.62,-.1);g.add(rotor);
+  box(7.6,.07,.42,0x1f2937,0,0,0,rotor);
+  box(.42,.07,7.6,0x1f2937,0,0,0,rotor);
+  sph(.3,0xf59e0b,0,1.62,-.1,g,{emissive:0xf59e0b,emissiveIntensity:.8});
+  [-.85,.85].forEach(x=>{
+    const skid=cyl(.07,.07,3.2,0x334155,x,-1.35,.1,g,{metalness:.6});skid.rotation.x=Math.PI/2;
+    cyl(.06,.06,.75,0x334155,x,-.95,.75,g);cyl(.06,.06,.75,0x334155,x,-.95,-.6,g);
+  });
+  sph(.16,0xef4444,0,-.5,1.55,g,{emissive:0xef4444,emissiveIntensity:2});
+  town.add(g);
+  return {g,rotor,tailRotor,state:'parked',timer:2+rnd()*8,pad:null,target:null,
+    from:new THREE.Vector3(),f:0,cruiseY:44+rnd()*14,ph:rnd()*9};
+}
+(function helicopters(){
+  // Stark Tower helipad + mall + supermarket roofs join the rooftop pads
+  CITY.pads.push(new THREE.Vector3(W/2+12.1,floorY(6)+.62,4.55));
+  roofPad(-54,15.95,-4);roofPad(58,14.65,40);
+  const cols=[0xdc2626,0x2563eb,0xf59e0b,0x0f766e];
+  const used=new Set();
+  for(let i=0;i<4;i++){
+    const h=buildHeli(cols[i]);
+    let idx=Math.floor(rnd()*CITY.pads.length);
+    while(used.has(idx))idx=(idx+1)%CITY.pads.length;
+    used.add(idx);h.pad=idx;
+    h.g.position.copy(CITY.pads[idx]);h.g.position.y+=1.45;
+    h.g.rotation.y=rnd()*6.28;
+    CITY.helis.push(h);
+  }
+  CITY.updaters.push((dt,t)=>{
+    CITY.helis.forEach(h=>{
+      const flying=h.state!=='parked';
+      h.rotor.rotation.y+=dt*(flying?26:3.5);
+      h.tailRotor.rotation.x+=dt*(flying?30:4);
+      if(h.state==='parked'){
+        h.timer-=dt;
+        if(h.timer<=0){
+          let idx=Math.floor(Math.random()*CITY.pads.length);
+          if(idx===h.pad)idx=(idx+1)%CITY.pads.length;
+          h.target=idx;h.state='takeoff';
+        }
+      }else if(h.state==='takeoff'){
+        h.g.position.y+=dt*5.2;
+        if(h.g.position.y>=h.cruiseY){h.state='cruise';h.from.copy(h.g.position);h.f=0;}
+      }else if(h.state==='cruise'){
+        const dest=CITY.pads[h.target].clone();dest.y=h.cruiseY;
+        const len=h.from.distanceTo(dest);
+        h.f+=dt*17/Math.max(len,1);
+        const f=Math.min(1,h.f);
+        h.g.position.lerpVectors(h.from,dest,f);
+        h.g.position.y=h.cruiseY+Math.sin(f*Math.PI)*5;
+        const dir=dest.clone().sub(h.from);
+        if(dir.lengthSq()>.1)h.g.rotation.y=Math.atan2(dir.x,dir.z);
+        h.g.rotation.x=.1;
+        if(f>=1)h.state='land';
+      }else if(h.state==='land'){
+        const dest=CITY.pads[h.target];
+        h.g.position.x+=(dest.x-h.g.position.x)*Math.min(1,dt*2.4);
+        h.g.position.z+=(dest.z-h.g.position.z)*Math.min(1,dt*2.4);
+        h.g.position.y-=dt*4.4;
+        h.g.rotation.x*=.92;
+        if(h.g.position.y<=dest.y+1.45){
+          h.g.position.y=dest.y+1.45;h.pad=h.target;
+          h.state='parked';h.timer=6+Math.random()*16;
+        }
+      }
+    });
+  });
+})();
+
+/* ---- distribute the 100 residents across the whole city ---- */
+(function distributeResidents(){
+  const ids=[];
+  SIDE_X.forEach(x=>SIDE_Z.forEach(z=>ids.push(gId(x,z))));
+  TOWN.residents.forEach((r,i)=>{
+    if(i>=28){ // most residents start spread over every district
+      r.node=ids[Math.floor(rnd()*ids.length)];
+      r.g.position.copy(TOWN_NODES[r.node]);
+      r.pause=rnd()*2;residentPlan(r);
+    }
+    // umbrella (opens in rain) + winter scarf, attached to every resident
+    const um=new THREE.Group();
+    const canopy=new THREE.Mesh(_geo.cone,mat(pick([0xef4444,0x3b82f6,0xf59e0b,0xec4899,0x22c55e])));
+    canopy.scale.set(1.05,.42,1.05);canopy.position.y=2.95;um.add(canopy);
+    const stick=cyl(.035,.035,1.5,0x334155,0,2.2,0,um);
+    um.visible=false;r.g.add(um);CITY.umbrellas.push(um);
+    const scarf=new THREE.Mesh(_geo.torus,mat(pick([0xdc2626,0xf59e0b,0x2563eb,0xec4899])));
+    scarf.scale.set(.34,.34,.34);scarf.rotation.x=Math.PI/2;scarf.position.y=1.52;
+    scarf.visible=false;r.g.add(scarf);CITY.scarves.push(scarf);
+  });
+})();
+
+/* ---- seasons by real month + day/night cycle + random weather ---- */
+const SEASON_BY_MONTH=['winter','winter','spring','spring','spring','summer',
+  'summer','summer','autumn','autumn','autumn','winter'];
+CITY.season=SEASON_BY_MONTH[new Date().getMonth()];
+const SEASON_CN={spring:'春天',summer:'夏天',autumn:'秋天',winter:'冬天'};
+const WEATHER_CN={clear:'晴',cloudy:'多雲',overcast:'陰',rain:'下雨',snow:'下雪',wind:'大風'};
+const WEATHER_W={
+  spring:[['clear',3],['cloudy',3],['rain',2.4],['wind',1.4],['overcast',1.4]],
+  summer:[['clear',4.4],['cloudy',2.4],['rain',2.2],['overcast',1],['wind',.8]],
+  autumn:[['clear',3],['cloudy',2.6],['wind',2.2],['rain',1.6],['overcast',1.4]],
+  winter:[['snow',4.2],['overcast',2.4],['cloudy',2],['clear',1.6],['wind',1.4],['rain',.5]],
+};
+function rollWeather(){
+  const table=WEATHER_W[CITY.season];
+  let tot=0;table.forEach(w=>tot+=w[1]);
+  let pickW=Math.random()*tot;
+  for(const [name,w] of table){pickW-=w;if(pickW<=0)return name;}
+  return 'clear';
+}
+CITY.weather=rollWeather();
+let weatherTimer=42+Math.random()*36;
+let rainAmt=0,snowAmt=CITY.season==='winter'?.55:0,windAmt=0,cloudAmt=0;
+// sun + moon
+const sunBall=sph(4.2,0xffdf8a,0,80,-160,scene,{emissive:0xffc46b,emissiveIntensity:2.6});
+const moonBall=sph(2.9,0xe8f2ff,0,80,-160,scene,{emissive:0xbfd9ff,emissiveIntensity:1.5});
+let starMat=null;
+scene.traverse(o=>{if(o.isPoints&&!starMat){starMat=o.material;starMat.transparent=true;}});
+// precipitation + wind-blown leaves/petals
+function makeParticles(n,size,color,opacity){
+  const pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*330;pos[i*3+1]=Math.random()*62;
+    pos[i*3+2]=(Math.random()-.5)*280;}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({color,size,transparent:true,opacity:0}));
+  pts.frustumCulled=false;scene.add(pts);return pts;
+}
+const rainPts=makeParticles(1100,.34,0x9fd8ff,0);
+const snowPts=makeParticles(1100,.5,0xffffff,0);
+const leafColor={spring:0xf9a8d4,summer:0x4ade80,autumn:0xf59e0b,winter:0xe2e8f0}[CITY.season];
+const leafPts=makeParticles(320,.55,leafColor,0);
+// snow accumulation layer
+const snowGround=new THREE.Mesh(new THREE.PlaneGeometry(330,292),
+  new THREE.MeshStandardMaterial({color:0xf4f9ff,transparent:true,opacity:0,roughness:.9}));
+snowGround.rotation.x=-Math.PI/2;snowGround.position.y=.045;scene.add(snowGround);
+// Christmas tree + string lights (winter)
+const xmas=new THREE.Group();town.add(xmas);
+(function christmas(){
+  const cx=-12.5,cz=15.8;
+  cyl(.35,.5,1.6,0x6b4226,cx,.8,cz,xmas);
+  [[3.4,4.6,3.6],[2.6,3.8,6.2],[1.8,3,8.4],[1.05,2.2,10.3]].forEach(([r,h,y])=>{
+    const cone=new THREE.Mesh(_geo.cone,mat(0x166534,{roughness:.9}));
+    cone.scale.set(r,h,r);cone.position.set(cx,y,cz);xmas.add(cone);
+    CITY.foliage.push(cone);
+  });
+  const cols=[0xef4444,0xfacc15,0x38bdf8,0xec4899,0x22c55e];
+  for(let i=0;i<70;i++){
+    const a=i*.85,y=2.2+i*.115,r=3.3-(y-2.2)*.27;
+    sph(.13,cols[i%5],cx+Math.cos(a)*r,y,cz+Math.sin(a)*r,xmas,
+      {emissive:cols[i%5],emissiveIntensity:2.2});
+  }
+  const star=label('★','#ffd76a',1.6);star.position.set(cx,12.2,cz);xmas.add(star);
+  for(let i=0;i<46;i++){ // string lights across the plaza front
+    const x=-21+i*.95,y=5.6-Math.sin(i/45*Math.PI)*1.1;
+    sph(.12,cols[i%5],x,y,13.6,xmas,{emissive:cols[i%5],emissiveIntensity:2});
+  }
+  const s=signPlane('聖誕快樂 MERRY CHRISTMAS','#7f1d1d','#fef3c7',11,1.8);
+  s.position.set(cx,1.7,cz+4.6);s.rotation.y=Math.PI;
+  xmas.visible=CITY.season==='winter';
+})();
+// seasonal foliage colours (existing town trees + city trees)
+(function seasonFoliage(){
+  const palettes={
+    spring:[0xf9a8d4,0x86efac,0xfbcfe8,0x4ade80],
+    summer:[0x1d7a3a,0x27a04c,0x166534,0x22c55e],
+    autumn:[0xf59e0b,0xdc2626,0xea580c,0xfacc15],
+    winter:[0x3f5a4a,0x4a6a58,0x35503f,0x5a7a68],
+  };
+  const mats=palettes[CITY.season].map(c=>mat(c,{roughness:.95}));
+  const all=[...CITY.foliage,...(window.__foliage||[])];
+  all.forEach((m,i)=>{m.material=mats[i%4];});
+  CITY.scarves.forEach(s=>s.visible=CITY.season==='winter');
+})();
+const _skyDay=new THREE.Color(0x87c5ee),_skyDusk=new THREE.Color(0xf59e6b),
+      _skyNight=new THREE.Color(0x050b18),_skyGrey=new THREE.Color(0x8fa3b5),
+      _skyTmp=new THREE.Color();
+const ambLight=scene.children.find(o=>o.isAmbientLight);
+const hemiLight=scene.children.find(o=>o.isHemisphereLight);
+function updateWeather(dt,t){
+  weatherTimer-=dt;
+  if(weatherTimer<=0){CITY.weather=rollWeather();weatherTimer=42+Math.random()*42;}
+  const w=CITY.weather;
+  const ease=(cur,target,rate)=>cur+(target-cur)*Math.min(1,dt*rate);
+  rainAmt=ease(rainAmt,w==='rain'?1:0,.5);
+  windAmt=ease(windAmt,w==='wind'?1:.22,.45);
+  cloudAmt=ease(cloudAmt,(w==='cloudy'?.55:w==='overcast'||w==='rain'||w==='snow'?.9:0),.4);
+  const snowTarget=CITY.season==='winter'?.62:(w==='snow'?.8:0);
+  snowAmt=ease(snowAmt,snowTarget,.06);
+  // day cycle: 300s per full day, starts in the morning
+  const dayF=((t/300)+.30)%1;
+  const sunAng=(dayF-.25)*Math.PI*2;         // sunrise .25, noon .5, sunset .75
+  const sunH=Math.sin(sunAng);
+  const daylight=Math.max(0,Math.min(1,sunH*1.7+.22));
+  const dusk=Math.max(0,1-Math.abs(sunH)*3.2)*(dayF>.2&&dayF<.85?1:0);
+  CITY.period=dayF<.22||dayF>=.82?'夜晚':dayF<.34?'清晨':dayF<.68?'白天':'黃昏';
+  _skyTmp.copy(_skyNight).lerp(_skyDay,daylight).lerp(_skyDusk,dusk*.65)
+    .lerp(_skyGrey,cloudAmt*(.25+daylight*.55));
+  scene.background.copy(_skyTmp);
+  if(scene.fog)scene.fog.color.copy(_skyTmp);
+  if(ambLight)ambLight.intensity=.55+daylight*1.15;
+  if(hemiLight)hemiLight.intensity=.45+daylight*.85;
+  sun.intensity=.25+daylight*2.1*(1-cloudAmt*.55);
+  sun.position.set(Math.cos(sunAng)*150,Math.max(8,sunH*150),70);
+  sunBall.position.set(Math.cos(sunAng)*235,sunH*205,-190);
+  sunBall.visible=sunH>-.06;
+  moonBall.position.set(-Math.cos(sunAng)*235,-sunH*195+18,-190);
+  moonBall.visible=sunH<.14;
+  if(starMat)starMat.opacity=Math.max(0,.95-daylight*1.25);
+  glow.intensity=26+(1-daylight)*46;
+  // precipitation
+  const upd=(pts,fall,drift,amt)=>{
+    pts.material.opacity=amt*.85;pts.visible=amt>.02;
+    if(!pts.visible)return;
+    const pos=pts.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      let y=pos.getY(i)-fall*dt*(0.75+((i*37)%10)/22);
+      let x=pos.getX(i)+(drift+windAmt*13)*dt;
+      if(y<0)y=58+Math.random()*6;
+      if(x>168)x=-168;
+      pos.setY(i,y);pos.setX(i,x);
+      if(fall<9)pos.setZ(i,pos.getZ(i)+Math.sin(t*1.6+i)*dt*2.2);
+    }
+    pos.needsUpdate=true;
+  };
+  upd(rainPts,34,2,rainAmt);
+  upd(snowPts,4.6,1.2,Math.max(w==='snow'?1:0,CITY.season==='winter'?.34:0));
+  upd(leafPts,1.7,5+windAmt*11,.3+windAmt*.7);
+  snowGround.material.opacity=snowAmt*.72;
+  // trees sway in the wind; umbrellas open in the rain
+  const sway=.012+windAmt*.075;
+  CITY.trees.forEach((g,i)=>{g.rotation.z=Math.sin(t*1.5+i*1.7)*sway;
+    g.rotation.x=Math.cos(t*1.2+i)*sway*.6;});
+  const umb=rainAmt>.28;
+  CITY.umbrellas.forEach(u=>u.visible=umb);
+  // HUD
+  if(!updateWeather._hud||t-updateWeather._hud>2){
+    updateWeather._hud=t;
+    const el=document.getElementById('weatherHud');
+    if(el){
+      const icon={clear:'☀️',cloudy:'⛅',overcast:'☁️',rain:'🌧️',snow:'❄️',wind:'💨'}[w];
+      const moon=CITY.period==='夜晚'?'🌙 ':'';
+      el.textContent=moon+SEASON_CN[CITY.season]+' · '+CITY.period+' · '+icon+' '+WEATHER_CN[w]
+        +' · 人口 100 · 全城市自主生活';
+    }
+  }
+}
+function updateCity(dt,t){
+  CITY.updaters.forEach(fn=>fn(dt,t));
+  updateWeather(dt,t);
+}
+window.__cityStats={residents:TOWN.residents.length,pets:CITY.pets.length,
+  cyclists:CITY.cyclists.length,helis:CITY.helis.length,pads:CITY.pads.length,
+  intersections:EW_ROADS.length*NS_ROADS.length,season:CITY.season,
+  elevators:2,cars:TOWN.cars.length,venues:VENUES.length};
+
+
+/* =====================================================================
+   FRONT PLAZAS + DETAIL PASS (Pika optimisation brief):
+   - everything facing the camera (south) is open activity plaza;
+     houses and shops are behind the tower (north)
+   - street furniture detail (instanced), agent signature props,
+     landmarks, town news ticker, minimap, camera presets, click info
+   ===================================================================== */
+function plazaPeople(cx,cz,w,d,n,act){
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc];
+  const folks=[];
+  for(let i=0;i<n;i++){const p=miniPerson(cols[(i+cx+cz)%8<0?(i+3)%8:(i+Math.abs(cx+cz))%8]);
+    p.tx=cx+(rnd()-.5)*(w-5);p.tz=cz+(rnd()-.5)*(d-5);p.ph=rnd()*9;
+    p.g.position.set(p.tx,0,p.tz);folks.push(p);}
+  CITY.updaters.push((dt,t)=>{
+    const density=CITY.period==='夜晚'?.45:1; // quieter at night
+    folks.forEach((p,i)=>{
+      p.g.visible=i<Math.ceil(n*density);
+      if(!p.g.visible)return;
+      const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,dist=Math.hypot(dx,dz);
+      if(dist<.4){if(Math.random()<dt*.25){p.tx=cx+(Math.random()-.5)*(w-5);
+        p.tz=cz+(Math.random()-.5)*(d-5);}}
+      else{p.g.position.x+=dx/dist*dt*1.9;p.g.position.z+=dz/dist*dt*1.9;
+        p.g.rotation.y=Math.atan2(dx,dz);}
+      const sw=Math.sin(t*7.5+p.ph);
+      p.armL.rotation.x=sw*.65;p.armR.rotation.x=-sw*.65;
+      p.legL.rotation.x=-sw*.6;p.legR.rotation.x=sw*.6;
+      p.g.position.y=Math.abs(Math.sin(t*7.5+p.ph))*.07;
+    });
+  });
+  if(act)addVenue(cx,cz+d/2-1,act,3);
+  return folks;
+}
+function plazaBlock(cx,cz,w,d){
+  const kinds=['fountain','playground','skate','gym','picnic','stage','market','dogpark'];
+  const kind=kinds[(window.__plazaKind=(window.__plazaKind||0)+1)%kinds.length];
+  eBox(w-1,.12,d-1,kind==='picnic'||kind==='dogpark'?0x1e6b38:0x8a7a5c,cx,.03,cz,{roughness:.95});
+  // patterned paving rings / paths
+  const ring=eMesh(_geo.torus,0xd9c9a8,cx,.13,cz,Math.min(w,d)*.32,Math.min(w,d)*.32,Math.min(w,d)*.32,
+    {emissive:0xd9c9a8,emissiveIntensity:.25});
+  ring.rotation.x=Math.PI/2;ring.scale.z=.1;
+  eBox(w-3,.05,2.4,0xc9b189,cx,.12,cz);eBox(2.4,.05,d-3,0xc9b189,cx,.12,cz);
+  for(let i=0;i<6;i++)cityTree(cx+(rnd()-.5)*(w-5),cz+(rnd()-.5)*(d-5),.85+rnd()*.5);
+  for(let i=0;i<4;i++)cityBench(cx+(rnd()-.5)*(w-7),cz+(rnd()-.5)*(d-7),rnd()*3);
+  cityLamp(cx-w/2+2.6,cz-d/2+2.6);cityLamp(cx+w/2-2.6,cz+d/2-2.6);
+  if(kind==='fountain'){
+    eCyl(4.6,.7,0x94a3b8,cx,.35,cz);eCyl(4.1,.25,0x22d3ee,cx,.72,cz,
+      {transparent:true,opacity:.8,emissive:0x0891b2,emissiveIntensity:.6});
+    eCyl(.35,2.6,0x64748b,cx,1.6,cz);
+    const jet=eCone(1.5,2.6,0xbfe3ff,cx,3.6,cz,{transparent:true,opacity:.55,emissive:0x7dd3fc,emissiveIntensity:.8});
+    CITY.updaters.push((dt,t)=>{jet.scale.y=2.6+Math.sin(t*3.4+cx)*.5;jet.rotation.y=t*1.4;});
+    venueSign('噴泉廣場 FOUNTAIN PLAZA',cx,cz+d/2-1.2,0,'#155e75','#cffafe');
+    plazaPeople(cx,cz,w,d,7,'在噴泉廣場散步');
+  }else if(kind==='playground'){
+    const slide=eBox(1.1,.18,5.2,0xef4444,cx-5,1.5,cz);slide.rotation.x=.55;
+    eBox(2.2,2.6,2.2,0xf59e0b,cx-5,1.3,cz-3.2);
+    eBox(2.6,.2,2.6,0x3b82f6,cx-5,3.1,cz-3.2);
+    [-1,1].forEach(sd=>{const leg=eCyl(.09,3.4,0x475569,cx+5+sd*2.4,1.7,cz-2);leg.rotation.z=sd*.3;});
+    eBox(5.6,.14,.14,0x475569,cx+5,3.35,cz-2);
+    const swings=[];
+    [-1.4,1.4].forEach(dx=>{const sw=new THREE.Group();sw.position.set(cx+5+dx,3.35,cz-2);town.add(sw);
+      cyl(.035,.035,2.2,0x334155,-.35,-1.1,0,sw);cyl(.035,.035,2.2,0x334155,.35,-1.1,0,sw);
+      box(.95,.12,.5,0x22c55e,0,-2.25,0,sw);
+      const kid=miniPerson(0xec4899);town.remove(kid.g);sw.add(kid.g);
+      kid.g.position.set(0,-2.15,0);kid.g.scale.setScalar(.72);
+      swings.push(sw);});
+    CITY.updaters.push((dt,t)=>swings.forEach((sw,i)=>sw.rotation.x=Math.sin(t*1.9+i*2.1)*.5));
+    venueSign('兒童遊樂場 PLAYGROUND',cx,cz+d/2-1.2,0,'#9d174d','#fce7f3');
+    plazaPeople(cx,cz,w,d,6,'在遊樂場玩耍');
+  }else if(kind==='skate'){
+    [-7,0,7].forEach((dx,i)=>{const ramp=eBox(5.5,1.7,4.6,0x64748b,cx+dx,.85,cz+(i%2?4:-4));
+      ramp.rotation.z=i%2?.34:-.34;});
+    eBox(12,.5,.5,0x94a3b8,cx,.55,cz,{metalness:.5});
+    const skaters=plazaPeople(cx,cz,w,d,5,'在滑板廣場運動');
+    skaters.forEach(p=>{const board=eBox(.55,.09,1.7,0xf59e0b,0,.1,0);
+      town.remove(board);p.g.add(board);board.position.set(0,.1,0);});
+    venueSign('滑板廣場 SKATE PARK',cx,cz+d/2-1.2,0,'#374151','#f3f4f6');
+  }else if(kind==='gym'){
+    for(let i=0;i<5;i++){const x=cx-9+i*4.5;
+      eBox(1.7,.5,1,0x334155,x,.45,cz-3);
+      eCyl(.09,2.6,0x94a3b8,x-1,1.3,cz-3,{metalness:.6});
+      eCyl(.09,2.6,0x94a3b8,x+1,1.3,cz-3,{metalness:.6});
+      const bar=eCyl(.06,2.3,0x111827,x,2.55,cz-3,{metalness:.6});bar.rotation.z=Math.PI/2;
+      eCyl(.55,.24,0x1f2937,x-1.05,2.55,cz-3).rotation.z=Math.PI/2;
+      eCyl(.55,.24,0x1f2937,x+1.05,2.55,cz-3).rotation.z=Math.PI/2;}
+    venueSign('戶外健身區 OUTDOOR GYM',cx,cz+d/2-1.2,0,'#7c2d12','#ffedd5');
+    plazaPeople(cx,cz+3,w,d-6,6,'在戶外健身區運動');
+  }else if(kind==='picnic'){
+    for(let i=0;i<6;i++){const x=cx+(rnd()-.5)*(w-9),z=cz+(rnd()-.5)*(d-9);
+      eBox(3,.1,2.2,pick([0xef4444,0x3b82f6,0xf59e0b,0xec4899]),x,.16,z);
+      const um=eCone(2,.75,pick([0xf8fafc,0xfacc15,0x7dd3fc]),x,2.6,z);
+      eCyl(.06,2.4,0x475569,x,1.2,z);}
+    venueSign('野餐草坪 PICNIC LAWN',cx,cz+d/2-1.2,0,'#14532d','#dcfce7');
+    plazaPeople(cx,cz,w,d,8,'在野餐草坪休息');
+  }else if(kind==='stage'){
+    eBox(15,.9,7,0x5b3a1e,cx,.45,cz-5);
+    eBox(15,4.6,.4,0x312e81,cx,3.1,cz-8.6,{emissive:0x6366f1,emissiveIntensity:.45});
+    const s=signPlane('小鎮舞台表演','#312e81','#e0e7ff',11,1.9);s.position.set(cx,6.2,cz-8.3);
+    const dancers=[];
+    for(let i=0;i<4;i++){const p=miniPerson([0xec4899,0xf59e0b,0x06b6d4,0xa855f7][i]);
+      p.g.position.set(cx-4.5+i*3,.92,cz-5);p.ph=i*1.6;dancers.push(p);}
+    CITY.updaters.push((dt,t)=>dancers.forEach(p=>{
+      p.g.position.y=.92+Math.abs(Math.sin(t*4.4+p.ph))*.34;
+      p.armL.rotation.x=-2.6+Math.sin(t*4.4+p.ph)*.7;
+      p.armR.rotation.x=-2.6+Math.cos(t*4.4+p.ph)*.7;
+      p.g.rotation.y=Math.sin(t*2.2+p.ph)*.7;}));
+    for(let i=0;i<4;i++)cityBench(cx-7.5+i*5,cz+3.5,Math.PI);
+    venueSign('表演廣場 STAGE PLAZA',cx,cz+d/2-1.2,0,'#4a044e','#fae8ff');
+    plazaPeople(cx,cz+4,w,d-9,8,'在表演廣場看表演');
+  }else if(kind==='market'){
+    for(let i=0;i<6;i++){const x=cx-11+(i%3)*11,z=cz-5+Math.floor(i/3)*10;
+      eBox(4.6,1.1,2.4,0x92400e,x,.55,z);
+      const canopy=eCone(3.6,1.3,pick([0xef4444,0xf59e0b,0x22c55e,0x3b82f6]),x,3,z);
+      canopy.scale.z=2;
+      for(let j=0;j<4;j++)eSph(.34,pick([0xf59e0b,0xef4444,0x84cc16,0xec4899]),x-1.5+j,1.35,z);}
+    venueSign('廣場市集 MARKET',cx,cz+d/2-1.2,0,'#713f12','#fef3c7');
+    plazaPeople(cx,cz,w,d,9,'在廣場市集逛街');
+  }else{ // dog park
+    for(let i=0;i<10;i++){eCyl(.09,1.1,0x92400e,cx-w/2+2+i*(w-4)/9,.55,cz-d/2+2);
+      eCyl(.09,1.1,0x92400e,cx-w/2+2+i*(w-4)/9,.55,cz+d/2-2);}
+    eBox(w-3,.14,.14,0xb45309,cx,.95,cz-d/2+2);eBox(w-3,.14,.14,0xb45309,cx,.95,cz+d/2-2);
+    const hoop=eMesh(_geo.torus,0xef4444,cx,1.5,cz,1.3,1.3,1.3,{emissive:0xef4444,emissiveIntensity:.5});
+    venueSign('寵物活動廣場 DOG PARK',cx,cz+d/2-1.2,0,'#6d28d9','#ede9fe');
+    plazaPeople(cx,cz,w,d,5,'在寵物廣場遛狗');
+  }
+}
+/* grand plaza directly in front of Stark Tower (south inner block) */
+(function grandPlaza(){
+  const cx=0,cz=45;
+  eBox(96,.14,27,0x9a8a6a,cx,.02,cz,{roughness:.95});
+  const ring=eMesh(_geo.torus,0xffd76a,cx,.14,cz,13,13,13,{emissive:0xf59e0b,emissiveIntensity:.4});
+  ring.rotation.x=Math.PI/2;ring.scale.z=.08;
+  const ring2=eMesh(_geo.torus,0x7dd3fc,cx,.14,cz,8.5,8.5,8.5,{emissive:0x38bdf8,emissiveIntensity:.45});
+  ring2.rotation.x=Math.PI/2;ring2.scale.z=.08;
+  eCyl(5.4,.8,0x94a3b8,cx,.4,cz);
+  eCyl(4.8,.3,0x22d3ee,cx,.85,cz,{transparent:true,opacity:.82,emissive:0x0891b2,emissiveIntensity:.65});
+  eCyl(.4,3.2,0x64748b,cx,2,cz);
+  const jet=eCone(1.9,3.4,0xbfe3ff,cx,4.6,cz,{transparent:true,opacity:.5,emissive:0x7dd3fc,emissiveIntensity:.9});
+  CITY.updaters.push((dt,t)=>{jet.scale.y=3.4+Math.sin(t*3.2)*.65;jet.rotation.y=t*1.2;});
+  const s=signPlane('史塔克大樓前廣場 STARK PLAZA','#0b2a4a','#ffd76a',17,2.4);
+  s.position.set(cx,4.4,cz+13.6);
+  eCyl(.14,4.4,0x475569,cx-7,2.2,cz+13.6);eCyl(.14,4.4,0x475569,cx+7,2.2,cz+13.6);
+  for(let i=0;i<10;i++){const x=-42+i*9.3;
+    cityTree(x,cz-11.5,.95);cityTree(x+4.5,cz+11.5,.9);
+    cityBench(x,cz+8.6,Math.PI);cityLamp(x,cz-8.8);}
+  // flag poles with waving flags
+  const flags=[];
+  [-30,-15,15,30].forEach((x,i)=>{
+    eCyl(.09,8.5,0x94a3b8,x,4.25,cz-9,{metalness:.6});
+    const f=eBox(2.7,1.5,.08,[0x38bdf8,0xffd76a,0xef4444,0x22c55e][i],x+1.4,7.7,cz-9,
+      {emissive:[0x38bdf8,0xffd76a,0xef4444,0x22c55e][i],emissiveIntensity:.35});
+    flags.push(f);});
+  CITY.updaters.push((dt,t)=>flags.forEach((f,i)=>{
+    f.rotation.y=Math.sin(t*(2+windAmt*4)+i*1.8)*(.18+windAmt*.4);}));
+  plazaPeople(cx,cz,88,23,16,'在史塔克大樓前廣場活動');
+  addVenue(0,cz+12,'在史塔克大樓前廣場散步',4);
+  OUTINGS.push({act:'去大樓前廣場散步',pts:[[0,31.2],[-14,38],[8,45]],hide:false});
+  OUTINGS.push({act:'去廣場市集逛逛',pts:[[0,31.2],[24,31.2],[52,40]],hide:false});
+})();
+
+/* ---- street-furniture detail, instanced for performance ---- */
+(function streetDetail(){
+  const dummy=new THREE.Object3D();
+  function instanced(geo,color,spots,sx,sy,sz,o={}){
+    const im=new THREE.InstancedMesh(geo,mat(color,o),spots.length);
+    spots.forEach(([x,z],i)=>{dummy.position.set(x,sy/2,z);
+      dummy.scale.set(sx,sy,sz);dummy.rotation.set(0,0,0);dummy.updateMatrix();
+      im.setMatrixAt(i,dummy.matrix);});
+    town.add(im);return im;
+  }
+  const bins=[],hydrants=[],manholes=[],pits=[];
+  EW_ROADS.forEach(z=>{for(let x=-138;x<=138;x+=23){
+    if(NS_ROADS.every(rx=>Math.abs(x-rx)>8)){bins.push([x,z-6.1]);manholes.push([x+8,z+2.4]);}}});
+  NS_ROADS.forEach(x=>{for(let z=-120;z<=120;z+=29){
+    if(EW_ROADS.every(rz=>Math.abs(z-rz)>8))hydrants.push([x+5.9,z]);}});
+  for(let x=-140;x<=140;x+=14){pits.push([x,17.2]);pits.push([x,-17.2]);}
+  instanced(_geo.cyl,0x166534,bins,.34,.95,.34);                       // trash bins 垃圾桶
+  instanced(_geo.cyl,0xdc2626,hydrants,.26,.85,.26,{emissive:0xdc2626,emissiveIntensity:.25}); // fire hydrants 消防栓
+  instanced(_geo.cyl,0x374151,manholes,.75,.07,.75,{metalness:.5});    // manhole covers 排水蓋
+  instanced(_geo.box,0x5b4632,pits,1.7,.14,1.7,{roughness:1});         // tree pits 樹穴
+})();
+
+/* ---- agent signature props + floor landmarks ---- */
+(function agentProps(){
+  const byKind={};AGENTS.forEach(a=>byKind[a.kind]=a);
+  function screen(a,text,bg,fg,dx=0,dz=-1.5,w=3.4){
+    const s=signPlane(text,bg,fg,w,1.15);
+    s.position.set(a.desk.x+dx,a.desk.y+2.6,a.desk.z+dz);return s;
+  }
+  if(byKind.rose)screen(byKind.rose,'研究統籌看板','#831843','#fce7f3');
+  if(byKind.pika)screen(byKind.pika,'熱流模擬 CFD','#7c2d12','#ffedd5');
+  if(byKind.thor)screen(byKind.thor,'大安區天氣圖','#164e63','#cffafe');
+  if(byKind.cap)screen(byKind.cap,'美國新聞 LIVE','#1e3a8a','#dbeafe');
+  if(byKind.ww)screen(byKind.ww,'國際時事','#7f1d3d','#ffe4ec');
+  if(byKind.doom)screen(byKind.doom,'能源議題','#052e16','#86efac',3.4,1.2,3.8);
+  if(byKind.tony)screen(byKind.tony,'熱流散熱科技','#451a03','#fef3c7');
+  if(byKind.pepper)screen(byKind.pepper,'簡報圖表報表','#713f12','#fef9c3');
+  if(byKind.witch)screen(byKind.witch,'黃金外幣行情牆','#450a0a','#fecaca',0,-1.5,4.2);
+  if(byKind.ironman)screen(byKind.ironman,'SCI 論文撰寫','#7f1d1d','#fee2e2');
+  if(byKind.loki)screen(byKind.loki,'多國語言翻譯','#14532d','#dcfce7');
+  if(byKind.vader)screen(byKind.vader,'企業經營數據','#111827','#e5e7eb');
+  if(byKind.strange){ // law bookshelf 法條書架
+    const a=byKind.strange;
+    eBox(3.6,3.4,.6,0x5b3a1e,a.desk.x+3.4,a.desk.y+1.7,a.desk.z-1.4);
+    for(let r=0;r<3;r++)for(let i=0;i<7;i++)
+      eBox(.36,.85,.4,[0xdc2626,0x2563eb,0x16a34a,0xf59e0b,0x7c3aed][(r+i)%5],
+        a.desk.x+2.1+i*.44,a.desk.y+.75+r*1.05,a.desk.z-1.05);
+    screen(a,'台灣法律法條','#7c2d12','#ffedd5',-1.6,-1.5,3.2);
+  }
+  if(byKind.hulk){ // gym corner 健身器材
+    const a=byKind.hulk;
+    [[-2.6,1.8],[2.6,1.8]].forEach(([dx,dz])=>{
+      const bar=eCyl(.07,2.2,0x111827,a.desk.x+dx,a.desk.y+.55,a.desk.z+dz,{metalness:.6});
+      bar.rotation.z=Math.PI/2;
+      eCyl(.55,.3,0x1f2937,a.desk.x+dx-1,a.desk.y+.55,a.desk.z+dz).rotation.z=Math.PI/2;
+      eCyl(.55,.3,0x1f2937,a.desk.x+dx+1,a.desk.y+.55,a.desk.z+dz).rotation.z=Math.PI/2;});
+    screen(a,'健康飲食運動','#14532d','#dcfce7');
+  }
+  if(byKind.mew){ // star-chart projection 星象投影
+    const a=byKind.mew;
+    const orb=eSph(1.15,0x7c3aed,a.desk.x+2.8,a.desk.y+2.6,a.desk.z-1,
+      {transparent:true,opacity:.4,emissive:0xa855f7,emissiveIntensity:1.1});
+    CITY.updaters.push((dt,t)=>{orb.rotation.y=t*.9;
+      orb.position.y=a.desk.y+2.6+Math.sin(t*1.8)*.22;});
+    screen(a,'宇宙星象','#4a044e','#fae8ff',-1.8,-1.5,3);
+  }
+  // landmarks: 4F glass offices, 5F armor zone, 3F gym zone, 1F reception queue
+  const y4=floorY(3)+.18;
+  eBox(13,FH-.4,.14,0xa5e3ff,-6.5,y4+FH/2-.2,-1.2,{transparent:true,opacity:.16,depthWrite:false});
+  eBox(13,FH-.4,.14,0xa5e3ff,6.5,y4+FH/2-.2,-1.2,{transparent:true,opacity:.16,depthWrite:false});
+  const s4=signPlane('4F 玻璃辦公室','#831843','#fce7f3',7,1.4);s4.position.set(0,y4+4.1,-1.1);
+  const s5=signPlane('5F Tony 辦公室 · 鋼鐵人裝甲區','#451a03','#fef3c7',10,1.5);
+  s5.position.set(0,floorY(4)+4.3,-1.1);
+  const s3=signPlane('3F 健身區','#14532d','#dcfce7',6.5,1.3);
+  s3.position.set(-8,floorY(2)+4.2,2);
+  for(let i=0;i<4;i++){eCyl(.09,1,0xf59e0b,-1.5+i*2.2,.68,7.6,{metalness:.6});
+    if(i<3)eBox(2.2,.09,.09,0xdc2626,-.4+i*2.2,1.08,7.6);}
+})();
+
+/* ---- town news ticker, minimap, camera presets, click-for-info ---- */
+(function townHud(){
+  const css=document.createElement('style');
+  css.textContent='#ticker{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:10;'
+    +'background:rgba(6,18,38,.85);border:1px solid rgba(255,215,106,.5);border-radius:11px;'
+    +'padding:8px 16px;font-size:13px;color:#ffe9a8;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#minimap{position:fixed;left:10px;bottom:52px;z-index:10;border:1px solid rgba(96,180,255,.5);'
+    +'border-radius:10px;background:rgba(6,18,38,.8)}'
+    +'#presets{position:fixed;left:50%;transform:translateX(-50%);top:76px;z-index:10;display:flex;gap:6px}'
+    +'#presets button{background:rgba(6,18,38,.82);color:#bcd9f7;border:1px solid rgba(96,180,255,.45);'
+    +'border-radius:9px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}'
+    +'#infoCard{position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:12;display:none;'
+    +'background:rgba(6,18,38,.92);border:1px solid rgba(255,215,106,.65);border-radius:13px;'
+    +'padding:10px 18px;font-size:14px;color:#e8f2ff;text-align:center;max-width:92vw}'
+    +'@media(max-width:640px){#minimap{display:none}#ticker{font-size:11.5px;bottom:8px}}';
+  document.head.appendChild(css);
+  const ticker=document.createElement('div');ticker.id='ticker';document.body.appendChild(ticker);
+  const info=document.createElement('div');info.id='infoCard';document.body.appendChild(info);
+  const presets=document.createElement('div');presets.id='presets';document.body.appendChild(presets);
+  [['全城市',[0,168,252],[0,2,6]],['前廣場',[0,26,96],[0,4,30]],
+   ['史塔克大樓',[33,25,61],[3,13,0]],['天空巡視',[-90,72,120],[0,18,0]]].forEach(([name,pos,tgt])=>{
+    const b=document.createElement('button');b.textContent=name;
+    b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(...pos),tgt:new THREE.Vector3(...tgt)};});
+    presets.appendChild(b);
+  });
+  const mm=document.createElement('canvas');mm.id='minimap';mm.width=148;mm.height=128;
+  document.body.appendChild(mm);
+  const mg=mm.getContext('2d');
+  const news=[
+    ()=>`小鎮快訊：${SEASON_CN[CITY.season]}${CITY.period}，${WEATHER_CN[CITY.weather]}，100 位居民在全城市自主生活`,
+    ()=>`小鎮快訊：前方廣場開放中，居民散步、野餐、看表演；商店與住家在大樓後方街區`,
+    ()=>`小鎮快訊：直升機在 ${CITY.pads.length} 個樓頂停機坪之間起降巡航`,
+    ()=>`小鎮快訊：籃球場、棒球場、操場${CITY.season==='winter'?'與森林公園':''}都有居民運動活動`,
+    ()=>`小鎮快訊：${CITY.pets.length} 隻貓狗在公園與街道活動，${CITY.cyclists.length} 位騎士在腳踏車道騎乘`,
+    ()=>CITY.season==='winter'?'小鎮快訊：冬天積雪與聖誕燈飾點亮史塔克大樓前廣場'
+      :CITY.season==='spring'?'小鎮快訊：春天櫻花盛開，居民在森林公園賞花'
+      :CITY.season==='summer'?'小鎮快訊：夏天游泳池開放，居民戲水消暑'
+      :'小鎮快訊：秋天楓紅落葉，居民在公園散步',
+    ()=>`小鎮快訊：十五位 Agent 在史塔克大樓工作，休息時到前方廣場散步`,
+  ];
+  let newsIdx=0,newsT=0,mmT=0;
+  ticker.textContent=news[0]();
+  CITY.updaters.push((dt,t)=>{
+    newsT+=dt;
+    if(newsT>7){newsT=0;newsIdx=(newsIdx+1)%news.length;ticker.textContent=news[newsIdx]();}
+    mmT+=dt;
+    if(mmT>.5){mmT=0;
+      mg.fillStyle='rgba(10,30,20,.9)';mg.fillRect(0,0,148,128);
+      mg.strokeStyle='rgba(150,180,220,.55)';mg.lineWidth=2;
+      EW_ROADS.forEach(z=>{const y=64+z*.42;mg.beginPath();mg.moveTo(4,y);mg.lineTo(144,y);mg.stroke();});
+      NS_ROADS.forEach(x=>{const px=74+x*.42;mg.beginPath();mg.moveTo(px,4);mg.lineTo(px,124);mg.stroke();});
+      mg.fillStyle='#ffd76a';mg.fillRect(70,58,8,8); // Stark Tower
+      mg.fillStyle='#7ee2a8';
+      TOWN.residents.forEach(r=>{if(r.g.visible)
+        mg.fillRect(74+r.g.position.x*.42,64+r.g.position.z*.42,1.8,1.8);});
+      mg.fillStyle='#f8fafc';
+      TOWN.cars.forEach(c=>mg.fillRect(74+c.g.position.x*.42,64+c.g.position.z*.42,2.2,2.2));
+      mg.fillStyle='#bcd9f7';mg.font='10px sans-serif';mg.fillText('小鎮地圖',6,13);
+    }
+  });
+  // click an agent for a quick intro (drag still rotates the camera)
+  AGENTS.forEach(a=>a.g.traverse(o=>o.userData.agent=a));
+  const ray=new THREE.Raycaster();let downX=0,downY=0;
+  renderer.domElement.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;});
+  renderer.domElement.addEventListener('pointerup',e=>{
+    if(Math.hypot(e.clientX-downX,e.clientY-downY)>6)return;
+    const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+    ray.setFromCamera(ndc,camera);
+    const hits=ray.intersectObjects(AGENTS.map(a=>a.g),true);
+    if(hits.length&&hits[0].object.userData.agent){
+      const a=hits[0].object.userData.agent;
+      info.innerHTML='<b style="color:#ffd76a">'+a.name+'</b> · '+a.spec
+        +'<br><span style="color:#7ee2a8">'+a.activity+'</span>';
+      info.style.display='block';
+      clearTimeout(info._t);info._t=setTimeout(()=>info.style.display='none',4200);
+    }
+  });
+  // LOD: hide small labels when the camera is far away
+  const labels=[];
+  scene.traverse(o=>{if(o.isSprite)labels.push(o);});
+  let lodT=0;
+  CITY.updaters.push((dt)=>{
+    lodT+=dt;if(lodT<1.6)return;lodT=0;
+    const far=camera.position.length()>150;
+    labels.forEach(l=>{if(l.scale.x<4.4)l.visible=!far;});
+  });
+})();
+window.__cityStats={residents:TOWN.residents.length,pets:CITY.pets.length,
+  cyclists:CITY.cyclists.length,helis:CITY.helis.length,pads:CITY.pads.length,
+  intersections:EW_ROADS.length*NS_ROADS.length,season:CITY.season,
+  elevators:2,cars:TOWN.cars.length,venues:VENUES.length,frontPlaza:true};
 
 /* ---------- animation ---------- */
 const clock=new THREE.Clock();
@@ -1333,7 +2574,7 @@ function updateAgent(a,dt,t){
     if(!a.queue.length&&!a.plan){
       if(a.state==='tomeeting'){a.state='meeting';a.activity='6F 會議中';
         a.g.rotation.y=Math.atan2(-p.x,1.2-p.z);p.y=y6+.55;}
-      else if(a.state==='towork'||a.state==='outing'){a.state='work';a.activity='工作中 · 打字';a.g.rotation.y=Math.PI;}
+      else if(a.state==='towork'||a.state==='outing'){a.state='work';a.activity='工作中 · 打字';a.g.rotation.y=-Math.PI/2;}
       else if(a.state==='return'){a.state='idle';a.activity='待命中';}
       else if(a.state==='walk'){a.state='idle';a.activity='待命中';}
       else if(a.state==='patrol'){a.state='idle';a.activity=a===tony?'巡視中':'陪同巡視中';}
@@ -1383,6 +2624,7 @@ function animate(){
   AGENTS.forEach(a=>updateAgent(a,dt,t));
   updateFlyers(t,dt);
   updateTown(dt,t);
+  updateCity(dt,t);
   updateElevator(dt);
   {const doom=AGENTS[5];
    if(!meeting&&TOWN.doomVisitor&&!doom.queue.length&&!doom.plan){
