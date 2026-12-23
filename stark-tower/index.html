@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>史塔克大樓 · Rosé Pika 研究工作空間</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#050b18;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#e8f2ff}
+  #scene{position:fixed;inset:0}
+  #hud{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none;z-index:10}
+  #title{background:rgba(6,18,38,.78);border:1px solid rgba(96,180,255,.45);border-radius:12px;padding:8px 14px;pointer-events:auto;backdrop-filter:blur(6px)}
+  #title h1{font-size:17px;letter-spacing:.12em;color:#ffd76a}
+  #title p{font-size:11px;color:#9fc6ee;margin-top:2px}
+  #meetingBtn{pointer-events:auto;border:none;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-size:16px;font-weight:800;letter-spacing:.06em;padding:13px 20px;border-radius:14px;box-shadow:0 4px 18px rgba(239,68,68,.45)}
+  #meetingBtn:active{transform:scale(.97)}
+  #floors{position:fixed;left:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:10}
+  #floors button{background:rgba(6,18,38,.8);color:#bcd9f7;border:1px solid rgba(96,180,255,.4);border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  #floors button.on{background:#1d6fd1;color:#fff}
+  #panel{position:fixed;right:10px;top:86px;width:238px;max-height:calc(100% - 170px);overflow-y:auto;background:rgba(6,18,38,.82);border:1px solid rgba(96,180,255,.4);border-radius:14px;padding:10px 12px;z-index:10;backdrop-filter:blur(6px)}
+  #panel h2{font-size:13px;color:#ffd76a;letter-spacing:.1em;margin-bottom:7px}
+  .agent{display:flex;gap:7px;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(120,180,240,.14);font-size:11.5px;line-height:1.35}
+  .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;margin-top:3px}
+  .agent b{font-size:12.5px}
+  .agent .spec{color:#9fc6ee}
+  .agent .act{color:#7ee2a8;font-weight:700}
+  #panelToggle{position:fixed;right:10px;bottom:14px;z-index:11;background:rgba(6,18,38,.85);color:#bcd9f7;border:1px solid rgba(96,180,255,.45);border-radius:11px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  #hint{position:fixed;left:12px;bottom:12px;font-size:11px;color:#7fa8cf;z-index:9;background:rgba(6,18,38,.6);padding:5px 9px;border-radius:8px}
+  @media(max-width:640px){
+    #title h1{font-size:14px}#title p{display:none}
+    #meetingBtn{font-size:14px;padding:11px 14px}
+    #panel{width:196px;top:76px}
+    #floors button{padding:6px 7px;font-size:11px}
+    #hint{display:none}
+  }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div id="hud">
+  <div id="title"><h1>史塔克大樓 STARK TOWER</h1><p>Rosé × Pika 研究工作空間 · 十五位 Agent 即時動態</p></div>
+  <button id="meetingBtn">📣 召集全員會議</button>
+</div>
+<div id="floors"></div>
+<div id="panel"><h2>十五位 Agent 狀態</h2><div id="agentList"></div></div>
+<button id="panelToggle">狀態清單</button>
+<div id="hint">拖曳旋轉 · 雙指縮放 · 左側按鈕聚焦樓層</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const W=34, D=17, FH=4.8, FLOORS=6;
+const floorY=i=>i*FH;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050b18);
+scene.fog=new THREE.Fog(0x050b18,90,190);
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,400);
+camera.position.set(33,25,61);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.getElementById('scene').appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(3,13,0);
+controls.enableDamping=true; controls.maxPolarAngle=Math.PI*.55; controls.minDistance=14; controls.maxDistance=130;
+
+scene.add(new THREE.AmbientLight(0xd6ecff,1.55));
+scene.add(new THREE.HemisphereLight(0xbfe3ff,0x1c2b45,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(30,60,40); scene.add(sun);
+const glow=new THREE.PointLight(0x38bdf8,60,90); glow.position.set(0,20,24); scene.add(glow);
+
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.15,...o});
+function box(w,h,d,c,x,y,z,parent=scene,o={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);parent.add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,parent=scene,o={}){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat(c,o));m.position.set(x,y,z);parent.add(m);return m}
+function sph(r,c,x,y,z,parent=scene,o={}){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat(c,o));m.position.set(x,y,z);parent.add(m);return m}
+function label(text,color='#fff',scale=1){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=72;const g=cv.getContext('2d');
+  g.font='bold 34px "PingFang TC","Microsoft JhengHei",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=7;g.fillStyle=color;g.fillText(text,128,38);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+  sp.scale.set(3.4*scale,.96*scale,1);return sp;
+}
+
+/* ---------- building ---------- */
+const floorNames=['1F 大廳','2F','3F','4F','5F Iron Man 辦公室','6F 超大會議室'];
+const floorAccent=[0x22c55e,0xe63946,0x38bdf8,0xf472b6,0xf59e0b,0xffd76a];
+for(let i=0;i<FLOORS;i++){
+  const y=floorY(i);
+  box(W,.35,D,0x27435f,0,y,0);                                   // slab
+  box(W,FH,.25,0x1a3552,0,y+FH/2,-D/2);                          // back wall
+  const glass=box(W,FH,.12,0x7dd3fc,0,y+FH/2,D/2,scene,{transparent:true,opacity:.07,roughness:.1,metalness:.4});
+  box(.3,FH,D,0x1b3350,-W/2,y+FH/2,0); box(.3,FH,D,0x1b3350,W/2,y+FH/2,0);
+  box(W,.16,.16,floorAccent[i],0,y+FH-.1,D/2,scene,{emissive:floorAccent[i],emissiveIntensity:.7});
+  for(let x=-W/2+2;x<W/2;x+=4.25) box(.14,FH,.14,0x2c4a6e,x,y+FH/2,D/2);
+  const lb=label(floorNames[i],'#ffd76a',1.15); lb.position.set(-W/2+3.4,y+FH-.75,D/2+.4); scene.add(lb);
+  // ceiling lights
+  for(let x=-12;x<=12;x+=8) box(3,.08,.7,0xfff2c4,x,y+FH-.25,0,scene,{emissive:0xffe9a8,emissiveIntensity:.9});
+}
+box(W+1.5,.6,D+1.5,0x0d1c30,0,floorY(6)+.1,0);
+const sign=label('STARK TOWER','#ffd76a',2.4); sign.position.set(0,floorY(6)+1.7,D/2); scene.add(sign);
+cyl(.16,.16,5,0x38bdf8,0,floorY(6)+3.4,0,scene,{emissive:0x38bdf8,emissiveIntensity:1.4});
+sph(.42,0x7dd3fc,0,floorY(6)+6,0,scene,{emissive:0x38bdf8,emissiveIntensity:2});
+// ground + stars
+const ground=new THREE.Mesh(new THREE.CircleGeometry(70,40),mat(0x081426));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
+{const n=700,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*260;pos[i*3+1]=Math.random()*110-4;pos[i*3+2]=-60-Math.random()*90}
+ const st=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xcfe8ff,size:.55}));
+ st.geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));scene.add(st);}
+// elevator shaft
+box(2.6,FH*6,2.6,0x38bdf8,15.4,FH*3,6.4,scene,{transparent:true,opacity:.22,emissive:0x0ea5e9,emissiveIntensity:.35});
+const cab=box(2.1,2.9,2.1,0xf59e0b,15.4,1.6,6.4,scene,{emissive:0xf59e0b,emissiveIntensity:.35});
+
+
+/* ---------- exterior: streamlined glass tower, wing + helipad, A logo ---------- */
+(function exterior(){
+  const topY=floorY(6);
+  // tapered side fins (streamlined silhouette)
+  [-1,1].forEach(sd=>{
+    for(let i=0;i<6;i++){
+      const fin=box(.55,FH+.15,D*.92-i*.55,0x1e4a73,sd*(W/2+.55-i*.28),floorY(i)+FH/2,-i*.35,scene,{metalness:.55,roughness:.3});
+      fin.rotation.y=sd*.03*i;
+    }
+    // glowing vertical light strips on front edges
+    box(.22,FH*6,.22,0x7dd3fc,sd*(W/2+.15),FH*3,D/2+.15,scene,{emissive:0x38bdf8,emissiveIntensity:1.6});
+    box(.16,FH*6,.16,0xffd76a,sd*(W/2-2.2),FH*3,D/2+.12,scene,{emissive:0xf59e0b,emissiveIntensity:.9});
+  });
+  // slanted crown + panoramic penthouse glass band (5F-6F brighter)
+  const crown=box(W*.72,.5,D*.8,0x1e4a73,-2,topY+1.15,-1,scene,{metalness:.55,roughness:.3});
+  crown.rotation.z=.055;
+  box(W,FH*2,.1,0xa5e3ff,0,floorY(4)+FH,D/2+.06,scene,{transparent:true,opacity:.1,emissive:0x38bdf8,emissiveIntensity:.25});
+  // outstretched arc wing toward front-right with helipad (iconic Avengers Tower)
+  const wing=new THREE.Group();scene.add(wing);
+  const wingBody=box(15,.85,5.2,0x24507c,0,0,0,wing,{metalness:.6,roughness:.28});
+  wingBody.rotation.y=-.18;
+  const wingTip=cyl(2.6,2.6,.85,0x24507c,7.6,0,1.35,wing,{metalness:.6,roughness:.28});
+  wing.position.set(W/2+4.5,topY-.4,3.2);wing.rotation.z=-.045;
+  const pad=cyl(3.1,3.1,.28,0x334155,W/2+12.1,topY+.28,4.55,scene,{metalness:.4});
+  const padRing=new THREE.Mesh(new THREE.TorusGeometry(2.75,.11,10,44),mat(0xffd76a,{emissive:0xf59e0b,emissiveIntensity:1.3}));
+  padRing.rotation.x=Math.PI/2;padRing.position.set(W/2+12.1,topY+.45,4.55);scene.add(padRing);
+  const hLabel=label('H','#ffd76a',1.5);hLabel.position.set(W/2+12.1,topY+1.15,4.55);scene.add(hLabel);
+  // support strut under wing
+  const strut=cyl(.2,.28,9,0x24507c,W/2+8.5,topY-4.8,3.9,scene,{metalness:.6,emissive:0x0ea5e9,emissiveIntensity:.4});
+  strut.rotation.z=.5;
+  // big A logo on upper facade + STARK letters
+  const aLogo=label('A','#7dd3fc',4.6);aLogo.position.set(-W/2+4.6,topY-2.5,D/2+1.1);scene.add(aLogo);
+  const aRing=new THREE.Mesh(new THREE.TorusGeometry(2.5,.17,12,48),mat(0x7dd3fc,{emissive:0x38bdf8,emissiveIntensity:1.7}));
+  aRing.position.set(-W/2+4.6,topY-2.5,D/2+.85);scene.add(aRing);
+  const stark=label('S T A R K','#ffd76a',2.1);stark.position.set(2.5,topY-2.5,D/2+1.1);scene.add(stark);
+  // arc reactor glowing ring on facade
+  const reactor=new THREE.Mesh(new THREE.TorusGeometry(1.55,.3,14,44),mat(0xa5f3fc,{emissive:0x22d3ee,emissiveIntensity:2.6}));
+  reactor.position.set(W/2-4.2,topY-2.5,D/2+.8);scene.add(reactor);reactor.name='reactor';
+  sph(.62,0xecfeff,W/2-4.2,topY-2.5,D/2+.8,scene,{emissive:0x67e8f9,emissiveIntensity:2.8});
+  // podium base + entrance canopy
+  box(W+7,1.1,D+7,0x12283f,0,-.35,1.5);
+  box(11,.35,4.5,0x24507c,0,3.1,D/2+2.1,scene,{metalness:.55});
+  box(.22,3.1,.22,0x7dd3fc,-5.2,1.55,D/2+4,scene,{emissive:0x38bdf8,emissiveIntensity:1.2});
+  box(.22,3.1,.22,0x7dd3fc,5.2,1.55,D/2+4,scene,{emissive:0x38bdf8,emissiveIntensity:1.2});
+})();
+
+/* ---------- facilities (each floor different) ---------- */
+function facility(f){
+  const y=floorY(f)+.18;
+  if(f===0){ // 1F lobby: fountain, pool, arcade, snack bar
+    cyl(2.2,2.5,.6,0x2563eb,-9,y+.3,3.5); cyl(.25,.25,1.8,0x7dd3fc,-9,y+1.2,3.5,scene,{emissive:0x38bdf8,emissiveIntensity:.8});
+    box(4.4,.9,2.3,0x166534,6,y+.75,4); box(4.7,.18,2.6,0x78350f,6,y+1.25,4);
+    box(1.5,2.6,1,0x7c3aed,12.5,y+1.3,-3,scene,{emissive:0x7c3aed,emissiveIntensity:.5});
+    box(5,1.1,1.4,0xb45309,-12,y+.55,-5.5); sph(.5,0xf472b6,-13,y+1.5,-5.5); sph(.5,0xfacc15,-11,y+1.5,-5.5);
+  }else if(f===1){ // 2F kitchen, library, meeting, coffee
+    box(7,1.1,1.6,0x94a3b8,-10,y+.55,-6); box(1.6,2.2,1.4,0xe2e8f0,-14.5,y+1.1,-6);
+    for(let i=0;i<5;i++)box(.55,3.1,.8,[0xef4444,0x3b82f6,0x22c55e,0xf59e0b,0xa855f7][i],8+i*.75,y+1.55,-7.2);
+    cyl(2.4,2.4,.22,0x92400e,2,y+1.05,3.5); cyl(.3,.3,1,0x78350f,2,y+.5,3.5);
+    box(3.4,1.1,1.4,0x451a03,12,y+.55,4.5); cyl(.32,.32,.7,0xf8fafc,11.4,y+1.45,4.5);
+  }else if(f===2){ // 3F gym, yoga, bed, rest pod
+    box(3.6,.35,1.5,0x334155,-11,y+.35,4); box(1.4,1.7,.3,0x0ea5e9,-12.6,y+1.2,4,scene,{emissive:0x0ea5e9,emissiveIntensity:.6});
+    for(let i=0;i<3;i++){cyl(.42,.42,.3,0x1f2937,-4+i*1.6,y+.45,5.6);cyl(.42,.42,.3,0x1f2937,-4+i*1.6,y+.45,4.7)}
+    box(3.4,.14,1.7,0xa855f7,5,y+.1,4.6);
+    box(4.2,.8,2.2,0x2563eb,11.5,y+.4,-4.5); box(1.2,.35,1.8,0xf8fafc,9.9,y+.95,-4.5);
+    sph(1.25,0x38bdf8,-13.5,y+1.3,-4.5,scene,{transparent:true,opacity:.45,emissive:0x38bdf8,emissiveIntensity:.4});
+  }else if(f===3){ // 4F theatre, piano, aquarium, pantry
+    box(7.5,3,0.25,0x111827,-8,y+2,-7.4,scene,{emissive:0x1d4ed8,emissiveIntensity:.55});
+    box(4.6,.7,2.2,0x7f1d1d,-8,y+.55,2.5);
+    box(3.6,.9,1.7,0x111111,7,y+.75,4.2); box(3.6,.16,1.7,0xf8fafc,7,y+1.28,4.2);
+    box(4.6,2.5,1.3,0x0ea5e9,12.6,y+1.45,-5.6,scene,{transparent:true,opacity:.5,emissive:0x0284c7,emissiveIntensity:.5});
+    sph(.32,0xfb923c,11.8,y+1.6,-5.6); sph(.26,0xfacc15,13.3,y+1.1,-5.6);
+    box(4.4,1.1,1.4,0x0f766e,-13,y+.55,5.4);
+  }else if(f===4){ // 5F armor wall, hologram table, arc reactor, charge station
+    for(let i=0;i<3;i++){const x=-12+i*3.4;
+      cyl(.75,.95,2.3,i===1?0xb91c1c:0x475569,x,y+1.35,-6.6,scene,{metalness:.7,roughness:.3});
+      sph(.62,i===1?0xf59e0b:0x94a3b8,x,y+3,-6.6,scene,{metalness:.7,roughness:.3});
+      sph(.2,0x7dd3fc,x,y+1.9,-5.75,scene,{emissive:0x38bdf8,emissiveIntensity:2});}
+    cyl(2.3,2.6,.9,0x164e63,3,y+.45,2.5);
+    const holo=cyl(1.7,2.2,1.5,0x22d3ee,3,y+1.8,2.5,scene,{transparent:true,opacity:.32,emissive:0x22d3ee,emissiveIntensity:1});
+    holo.name='holo';
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.35,.22,14,36),mat(0x7dd3fc,{emissive:0x38bdf8,emissiveIntensity:1.8}));
+    ring.position.set(11,y+2.2,-5.5);scene.add(ring);ring.name='ring';
+    box(2.2,2.8,1.2,0x334155,13.6,y+1.4,4.6,scene,{emissive:0xf59e0b,emissiveIntensity:.35});
+  }
+}
+for(let f=0;f<5;f++)facility(f);
+
+/* ---------- 6F conference room ---------- */
+const y6=floorY(5)+.18;
+const screenCv=document.createElement('canvas');screenCv.width=1024;screenCv.height=448;
+const screenTex=new THREE.CanvasTexture(screenCv);
+const screenMesh=new THREE.Mesh(new THREE.PlaneGeometry(19,8.3*0.62),new THREE.MeshBasicMaterial({map:screenTex}));
+screenMesh.position.set(-2,y6+2.45,-D/2+.45);scene.add(screenMesh);
+box(19.6,5.6,.25,0x0f172a,-2,y6+2.45,-D/2+.28);
+cyl(5.6,5.6,.35,0x7c2d12,0,y6+1.12,1.2,scene,{metalness:.35,roughness:.35});
+cyl(1.1,1.5,1.05,0x451a03,0,y6+.55,1.2);
+const holoBall=sph(1.05,0x22d3ee,0,y6+2.5,1.2,scene,{transparent:true,opacity:.4,emissive:0x22d3ee,emissiveIntensity:1.2});
+box(3.4,1.25,1.2,0x92400e,11.5,y6+.62,-5.5); // podium
+const SEATS=15, seatPos=[];
+for(let i=0;i<SEATS;i++){
+  const a=i/SEATS*Math.PI*2, x=Math.cos(a)*7.1, z=1.2+Math.sin(a)*7.1*.78;
+  seatPos.push(new THREE.Vector3(x,y6,z));
+  cyl(.62,.62,.22,[0xf472b6,0xfacc15,0x38bdf8,0x60a5fa,0xfb7185,0x34d399,0xf5b942,0xfb923c,0xef4444,0xf87171,0xa78bfa,0xf9a8d4,0xe5e7eb,0xf97316,0x22c55e][i],x,y6+.78,z);
+  cyl(.16,.16,.78,0x334155,x,y6+.39,z);
+}
+let reportPage=0;
+function drawReport(){
+  const g=screenCv.getContext('2d');
+  g.fillStyle='#04101f';g.fillRect(0,0,1024,448);
+  g.strokeStyle='#1d6fd1';g.lineWidth=5;g.strokeRect(10,10,1004,428);
+  g.fillStyle='#ffd76a';g.font='bold 46px "PingFang TC",sans-serif';g.textAlign='left';
+  const pages=[
+    ['任務進度播報',[['淨零碳排 / IEEE 論文',86],['國科會 CM03 計畫',72],['IJR 熱泵論文',64],['液態模擬與熱流研究',58]]],
+    ['數據圖表播報',[['年節電量（千度）',78],['年減碳量（噸）',66],['設備資料庫完整度',92],['會議出席率',100]]],
+    ['出席報表',[['應到 Agent',100],['實到 Agent',100],['請假',0],['會議效率',95]]]
+  ];
+  const [t,rows]=pages[reportPage%3];
+  g.fillText(t,44,78);
+  g.font='30px "PingFang TC",sans-serif';
+  rows.forEach((r,i)=>{const y=150+i*72;
+    g.fillStyle='#bcd9f7';g.fillText(r[0],44,y);
+    g.fillStyle='#123a63';g.fillRect(430,y-30,430,34);
+    g.fillStyle='#38bdf8';g.fillRect(430,y-30,430*r[1]/100,34);
+    g.fillStyle='#7ee2a8';g.fillText(r[1]+'%',880,y);});
+  screenTex.needsUpdate=true;reportPage++;
+}
+drawReport();setInterval(drawReport,3200);
+
+/* ---------- fifteen agents ---------- */
+const AGENTS=[
+ {name:'Rosé',floor:3,color:0xf472b6,body:0xdb2777,skin:0xffd9c2,spec:'統籌 Jack 各種研究案件',kind:'rose'},
+ {name:'Pika',floor:3,color:0xfacc15,body:0xfde047,skin:0xfde047,spec:'液態模擬與熱流研究',kind:'pika'},
+ {name:'雷神索爾',floor:2,color:0x38bdf8,body:0x334155,skin:0xffd9c2,spec:'台灣大安區完整天氣預報',kind:'thor'},
+ {name:'美國隊長',floor:2,color:0x60a5fa,body:0x1d4ed8,skin:0xffd9c2,spec:'美國最新新聞報導',kind:'cap'},
+ {name:'神力女超人',floor:1,color:0xfb7185,body:0xb91c1c,skin:0xffd9c2,spec:'國際時事與新聞',kind:'ww'},
+ {name:'Doctor Doom',floor:0,color:0x34d399,body:0x166534,skin:0x9ca3af,spec:'能源知識與能源議題',kind:'doom'},
+ {name:'Tony Stark',floor:4,color:0xf5b942,body:0x1f2937,skin:0xffd9c2,spec:'熱流／散熱／機械／航太最新技術',kind:'tony'},
+ {name:'小辣椒 Pepper',floor:4,color:0xfb923c,body:0x9a3412,skin:0xffe0cc,spec:'文書與 Office 簡報圖表',kind:'pepper'},
+ {name:'緋紅女巫',floor:2,color:0xef4444,body:0x991b1b,skin:0xffe0cc,spec:'國際財經金融、黃金與外幣',kind:'witch'},
+ {name:'鋼鐵人',floor:4,color:0xf87171,body:0xb91c1c,skin:0xf59e0b,spec:'SCI 論文與研究報告撰寫',kind:'ironman'},
+ {name:'邪神洛基',floor:1,color:0xa78bfa,body:0x065f46,skin:0xffe0cc,spec:'語言模型與翻譯成繁體中文',kind:'loki'},
+ {name:'夢幻',floor:3,color:0xf9a8d4,body:0xfbcfe8,skin:0xfbcfe8,spec:'歡樂氣氛、宇宙與星象',kind:'mew'},
+ {name:'黑武士',floor:1,color:0xe5e7eb,body:0x111827,skin:0x111827,spec:'商業、企業、經營專業',kind:'vader'},
+ {name:'奇異博士',floor:3,color:0xf97316,body:0x1e3a8a,skin:0xffd9c2,spec:'台灣法律（民事刑事科技）',kind:'strange'},
+ {name:'綠巨人浩克',floor:2,color:0x22c55e,body:0x7e22ce,skin:0x22c55e,spec:'健康飲食、運動與保健',kind:'hulk'},
+];
+// desk slots per floor (back row)
+const deskSlots={};
+AGENTS.forEach(a=>{deskSlots[a.floor]=(deskSlots[a.floor]||0)+1;a.slot=deskSlots[a.floor]-1});
+const floorCount={};AGENTS.forEach(a=>floorCount[a.floor]=(floorCount[a.floor]||0)+1);
+AGENTS.forEach(a=>{
+  const n=floorCount[a.floor];
+  a.desk=new THREE.Vector3(n===1?0:-11+a.slot*(22/Math.max(n-1,1)),floorY(a.floor)+.18,-5.6);
+  const y=a.desk.y;
+  box(2.3,.14,1.15,0x5b3a1e,a.desk.x,y+1.02,a.desk.z+.55);
+  box(.14,1,.14,0x3f2a14,a.desk.x-1,y+.5,a.desk.z+.55);box(.14,1,.14,0x3f2a14,a.desk.x+1,y+.5,a.desk.z+.55);
+  box(1.25,.85,.09,0x0ea5e9,a.desk.x,y+1.62,a.desk.z+.28,scene,{emissive:0x0284c7,emissiveIntensity:.75});
+  box(1.15,.07,.42,0x1f2937,a.desk.x,y+1.12,a.desk.z+.78);
+  cyl(.5,.5,.18,a.color,a.desk.x,y+.72,a.desk.z+1.55);
+});
+
+function buildAgent(a){
+  const g=new THREE.Group();
+  const big=a.kind==='hulk'?1.35:1;
+  const body=cyl(.42*big,.55*big,.95,a.body,0,.78,0,g);
+  const head=sph(.58*big,a.skin,0,1.72,0,g);
+  // eyes
+  sph(.075,0x111827,-.2,1.8,.52*big,g);sph(.075,0x111827,.2,1.8,.52*big,g);
+  sph(.11,0xfda4af,-.38,1.6,.46*big,g,{transparent:true,opacity:.8});
+  sph(.11,0xfda4af,.38,1.6,.46*big,g,{transparent:true,opacity:.8});
+  const armL=cyl(.13,.15,.72,a.body,-.58,1.05,0,g),armR=cyl(.13,.15,.72,a.body,.58,1.05,0,g);
+  armL.geometry.translate(0,-.3,0);armR.geometry.translate(0,-.3,0);
+  armL.position.y=1.32;armR.position.y=1.32;
+  cyl(.16,.18,.4,0x1f2937,-.24,.2,0,g);cyl(.16,.18,.4,0x1f2937,.24,.2,0,g);
+  const K=a.kind;
+  if(K==='rose'||K==='pepper'||K==='witch'||K==='ww'){
+    const hairC=K==='rose'?0xf9a8d4:K==='witch'?0x7f1d1d:K==='ww'?0x451a03:0xb45309;
+    const hair=sph(.62,hairC,0,1.86,-.14,g);hair.scale.set(1,1.05,.95);
+    box(.8,1.3,.3,hairC,0,1.18,-.5,g);
+    if(K==='rose'){ // pink long hair + headphones
+      box(.26,1.25,.26,0xf9a8d4,-.56,1.2,.18,g);box(.26,1.25,.26,0xf9a8d4,.56,1.2,.18,g);
+      const band=new THREE.Mesh(new THREE.TorusGeometry(.63,.09,10,28,Math.PI),mat(0x111827));
+      band.position.set(0,1.82,0);g.add(band);
+      cyl(.24,.24,.2,0xec4899,-.62,1.78,0,g).rotation.z=Math.PI/2;
+      cyl(.24,.24,.2,0xec4899,.62,1.78,0,g).rotation.z=Math.PI/2;
+    }
+    if(K==='pepper'){box(.62,.7,.12,0xf8fafc,0,1.05,.48,g);box(.8,.22,.14,0x7c2d12,0,1.38,.48,g);} // suit blazer
+    if(K==='ww'){ // red-gold armor, lasso, sword & shield on back
+      box(.78,.62,.16,0xb91c1c,0,1.18,.46,g);box(.78,.16,.17,0xfacc15,0,1.42,.47,g,{emissive:0xfacc15,emissiveIntensity:.5});
+      const lasso=new THREE.Mesh(new THREE.TorusGeometry(.34,.07,10,28),mat(0xfde68a,{emissive:0xf59e0b,emissiveIntensity:1.1}));
+      lasso.position.set(.62,.78,.3);lasso.rotation.x=.5;g.add(lasso);
+      const sw=box(.09,1.35,.05,0xe5e7eb,.3,1.75,-.62,g,{metalness:.85});sw.rotation.z=.35;
+      const sh=cyl(.55,.55,.1,0x92400e,-.3,1.35,-.62,g,{metalness:.6});sh.rotation.x=Math.PI/2;
+    }
+    if(K==='ww')box(.7,.16,.1,0xfacc15,0,2.08,.5,g,{emissive:0xfacc15,emissiveIntensity:.6});
+    if(K==='witch'){box(.75,.2,.1,0xdc2626,0,2.12,.48,g);
+      sph(.24,0xef4444,-.85,1.25,.35,g,{emissive:0xef4444,emissiveIntensity:1.8});
+      sph(.24,0xef4444,.85,1.25,.35,g,{emissive:0xef4444,emissiveIntensity:1.8});}
+  }
+  if(K==='pika'){
+    [-1,1].forEach(s=>{const ear=cyl(.02,.17,.95,0xfde047,s*.42,2.5,0,g);ear.rotation.z=-s*.5;
+      sph(.17,0x111827,s*.66,2.88,0,g);sph(.19,0xef4444,s*.5,1.62,.42,g);});
+    cyl(.55,.62,.3,0xdc2626,0,2.28,0,g);sph(.2,0xffffff,0,2.5,0,g); // Santa hat
+    const t1=box(.34,.16,.14,0xfacc15,.5,.62,-.55,g);const t2=box(.16,.55,.14,0xfacc15,.68,.95,-.55,g);
+    const t3=box(.4,.16,.14,0xfacc15,.55,1.28,-.55,g);const t4=box(.16,.5,.14,0xfacc15,.78,1.55,-.55,g); // lightning tail
+  }
+  if(K==='thor'){sph(.62,0xfde68a,0,1.95,-.16,g);box(.85,1.1,.3,0xfde68a,0,1.3,-.52,g); // blond hair
+    box(.8,.6,.16,0x9ca3af,0,1.15,.46,g,{metalness:.75}); // armor chest
+    sph(.17,0xd1d5db,-.26,1.28,.56,g,{metalness:.85});sph(.17,0xd1d5db,.26,1.28,.56,g,{metalness:.85});
+    box(.75,.3,.75,0x9ca3af,0,2.28,0,g,{metalness:.7});
+    box(.16,.75,.16,0x78350f,.85,1.15,.3,g);box(.55,.42,.42,0x9ca3af,.85,1.62,.3,g,{metalness:.8});
+    box(.85,.95,.14,0xdc2626,0,1.05,-.55,g);}
+  if(K==='cap'){cyl(.6,.62,.5,0x1d4ed8,0,2.14,0,g);
+    const sh=cyl(.62,.62,.12,0xdc2626,-.85,1.1,.25,g,{metalness:.6});sh.rotation.x=Math.PI/2;sh.rotation.z=.4;
+    const sh2=cyl(.4,.4,.14,0xf8fafc,-.85,1.1,.27,g);sh2.rotation.x=Math.PI/2;sh2.rotation.z=.4;
+    const sh3=cyl(.26,.26,.16,0x1d4ed8,-.85,1.1,.29,g);sh3.rotation.x=Math.PI/2;sh3.rotation.z=.4;
+    const star=label('★','#ffffff',.55);star.position.set(-.85,1.1,.48);g.add(star);
+    const aLet=label('A','#ffffff',.5);aLet.position.set(0,2.18,.62);g.add(aLet);
+    box(.72,.2,.12,0xf8fafc,0,.92,.48,g);box(.72,.18,.12,0xdc2626,0,.7,.48,g);}
+  if(K==='doom'){sph(.66,0x166534,0,1.82,-.12,g);box(.85,1.25,.3,0x14532d,0,1.2,-.52,g);
+    box(.7,.75,.18,0x9ca3af,0,1.74,.42,g,{metalness:.8,roughness:.25});}
+  if(K==='tony'){box(.95,.26,.14,0x050505,0,1.86,.52,g); // sunglasses
+    sph(.6,0x27272a,0,1.98,-.16,g);
+    box(.3,.5,.06,0xf8fafc,0,1.12,.5,g);box(.14,.55,.07,0xdc2626,0,1.08,.53,g);
+    box(.62,.34,.18,0x27272a,0,1.38,.44,g);} // beard
+  if(K==='ironman'){sph(.63,0xb91c1c,0,1.76,0,g,{metalness:.65,roughness:.3});
+    box(.72,.72,.2,0xf59e0b,0,1.72,.45,g,{metalness:.65,roughness:.3});
+    sph(.19,0x7dd3fc,0,1.12,.52,g,{emissive:0x38bdf8,emissiveIntensity:2.4});
+    sph(.15,0x7dd3fc,-.62,.72,.3,g,{emissive:0x38bdf8,emissiveIntensity:1.8});
+    sph(.15,0x7dd3fc,.62,.72,.3,g,{emissive:0x38bdf8,emissiveIntensity:1.8});}
+  if(K==='loki'){[-1,1].forEach(s=>{const horn=new THREE.Mesh(new THREE.TorusGeometry(.42,.11,10,20,Math.PI*.95),mat(0xfacc15,{metalness:.7}));
+      horn.position.set(s*.42,2.25,0);horn.rotation.z=s>0?-.4:Math.PI+.4;g.add(horn);});
+    cyl(.58,.6,.32,0xfacc15,0,2.18,0,g,{metalness:.7});
+    box(.13,1.7,.13,0xfacc15,.85,1.25,.3,g);sph(.22,0x38bdf8,.85,2.2,.3,g,{emissive:0x38bdf8,emissiveIntensity:1.8});}
+  if(K==='mew'){[-1,1].forEach(s=>{const ear=cyl(.02,.16,.55,0xf9a8d4,s*.36,2.42,0,g);ear.rotation.z=-s*.35;});
+    const tail=cyl(.07,.1,1.5,0xf9a8d4,.6,.75,-.5,g);tail.rotation.z=.9;
+    sph(.15,0x2563eb,-.2,1.82,.54,g,{emissive:0x2563eb,emissiveIntensity:.7}); // big blue eyes
+    sph(.15,0x2563eb,.2,1.82,.54,g,{emissive:0x2563eb,emissiveIntensity:.7});
+    sph(.16,0xffffff,-.8,1.9,.3,g,{emissive:0xffffff,emissiveIntensity:.8});
+    sph(.12,0xfde68a,.85,2.15,.2,g,{emissive:0xfde68a,emissiveIntensity:1});}
+  if(K==='vader'){cyl(.55,.85,.95,0x050505,0,1.95,0,g,{roughness:.25,metalness:.5});
+    box(1.05,1.5,.28,0x050505,0,1.1,-.55,g);
+    box(.62,.72,.16,0x1f2937,0,1.12,.48,g); // chest control panel
+    sph(.09,0xef4444,-.18,1.3,.58,g,{emissive:0xef4444,emissiveIntensity:1.6});
+    sph(.09,0x22c55e,.05,1.3,.58,g,{emissive:0x22c55e,emissiveIntensity:1.6});
+    sph(.09,0x38bdf8,.24,1.12,.58,g,{emissive:0x38bdf8,emissiveIntensity:1.6});
+    box(.5,.12,.06,0x9ca3af,0,.92,.56,g,{metalness:.7});
+    const saber=cyl(.055,.055,1.9,0xff2222,.95,1.75,.45,g,{emissive:0xff0000,emissiveIntensity:3});
+    saber.rotation.z=-.55;cyl(.09,.09,.42,0x9ca3af,.72,1.02,.45,g,{metalness:.8});}
+  if(K==='strange'){box(.95,1.45,.3,0xb91c1c,0,1.25,-.55,g);
+    box(.3,.75,.3,0xb91c1c,-.52,1.95,-.3,g);box(.3,.75,.3,0xb91c1c,.52,1.95,-.3,g); // cloak collar
+    sph(.6,0x27272a,0,1.98,-.16,g);
+    sph(.2,0x22c55e,0,1.35,.52,g,{emissive:0x22c55e,emissiveIntensity:2});
+    [-1,1].forEach(s=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.06,10,28),
+      mat(0xfb923c,{emissive:0xf97316,emissiveIntensity:2}));
+      ring.position.set(s*.85,1.3,.4);g.add(ring);});}
+  if(K==='hulk'){sph(.62,0x14532d,0,2.05,-.14,g);
+    sph(.62,0x22c55e,0,1.22,.12,g); // muscular chest
+    sph(.4,0x22c55e,-.72,1.45,0,g);sph(.4,0x22c55e,.72,1.45,0,g); // shoulders
+    cyl(.24,.26,.9,0x22c55e,-.85,.95,0,g);cyl(.24,.26,.9,0x22c55e,.85,.95,0,g);
+    box(.95,.3,.8,0x7e22ce,0,.62,0,g);} // torn purple pants
+  const lb=label(a.name,'#ffffff',.92);lb.position.set(0,3.05,0);g.add(lb);
+  g.position.copy(a.desk).add(new THREE.Vector3(0,0,1.55));
+  scene.add(g);
+  return {g,armL,armR,body};
+}
+AGENTS.forEach((a,i)=>{
+  const built=buildAgent(a);Object.assign(a,built);
+  a.home=a.g.position.clone();a.seat=seatPos[i];
+  a.state='idle';a.activity='待命中';a.timer=2+Math.random()*7;
+  a.queue=[];a.target=null;a.speed=3.4+Math.random()*1.4;a.phase=Math.random()*10;
+});
+const tony=AGENTS[6],pepper=AGENTS[7];
+let meeting=false,patrolFloor=4,patrolTimer=14;
+
+function goTo(a,dest,speedMul=1){
+  const cur=a.g.position.clone();
+  const pts=[];
+  if(Math.abs(cur.y-dest.y)>.5){
+    pts.push(new THREE.Vector3(13.6,cur.y,6.4));
+    pts.push(new THREE.Vector3(13.6,dest.y,6.4));
+  }
+  pts.push(dest.clone());
+  a.queue=pts;a.speedMul=speedMul;
+}
+function wander(a){
+  const y=floorY(a.floor)+.18;
+  goTo(a,new THREE.Vector3(-14+Math.random()*28,y,-3.5+Math.random()*9.5));
+  a.state='walk';a.activity='漫步中';
+}
+function work(a){
+  goTo(a,a.home);a.state='towork';a.activity='回辦公桌';
+}
+function decide(a){
+  if(meeting)return;
+  if(a===tony||a===pepper)return;
+  if(Math.random()<.45)work(a);else wander(a);
+  a.timer=7+Math.random()*10;
+}
+function setMeeting(on){
+  meeting=on;
+  const btn=document.getElementById('meetingBtn');
+  btn.textContent=on?'散會返回崗位':'📣 召集全員會議';
+  AGENTS.forEach(a=>{
+    if(on){goTo(a,a.seat.clone(),4.4);a.state='tomeeting';a.activity='前往 6F 會議室';}
+    else{goTo(a,a.home.clone(),3.8);a.state='return';a.activity='返回崗位';a.timer=4+Math.random()*6;}
+  });
+  if(on)focusFloor(5);
+}
+document.getElementById('meetingBtn').addEventListener('click',()=>setMeeting(!meeting));
+
+/* ---------- UI: floors + status ---------- */
+let camGoal=null;
+function focusFloor(f){
+  document.querySelectorAll('#floors button').forEach((b,i)=>b.classList.toggle('on',i===f+1));
+  if(f<0)camGoal={pos:new THREE.Vector3(33,25,61),tgt:new THREE.Vector3(3,13,0)};
+  else{const y=floorY(f)+1.6;camGoal={pos:new THREE.Vector3(13,y+5.5,34),tgt:new THREE.Vector3(0,y,0)};}
+}
+const floorsEl=document.getElementById('floors');
+['全棟','1F','2F','3F','4F','5F','6F 會議'].forEach((t,i)=>{
+  const b=document.createElement('button');b.textContent=t;if(i===0)b.classList.add('on');
+  b.addEventListener('click',()=>focusFloor(i-1));floorsEl.appendChild(b);
+});
+const listEl=document.getElementById('agentList');
+AGENTS.forEach(a=>{
+  const d=document.createElement('div');d.className='agent';
+  d.innerHTML='<span class="dot" style="background:#'+a.color.toString(16).padStart(6,'0')+'"></span>'+
+    '<span><b>'+a.name+'</b> <span class="act"></span><br><span class="spec">'+a.spec+'</span></span>';
+  listEl.appendChild(d);a.actEl=d.querySelector('.act');
+});
+const panel=document.getElementById('panel');
+document.getElementById('panelToggle').addEventListener('click',()=>{
+  panel.style.display=panel.style.display==='none'?'block':'none';
+});
+if(innerWidth<640)panel.style.display='none';
+
+
+/* ---------- sky flyers (not agents): Superman, War Machine, Vision, Black Adam ---------- */
+const FLYERS=[];
+function buildFlyer(kind){
+  const g=new THREE.Group();
+  const conf={
+    superman:{body:0x1d4ed8,skin:0xffd9c2,cape:0xdc2626},
+    warmachine:{body:0x4b5563,skin:0x9ca3af,cape:null},
+    vision:{body:0x065f46,skin:0xdc2626,cape:0xfacc15},
+    blackadam:{body:0x111827,skin:0xd6a35c,cape:0x111827},
+  }[kind];
+  cyl(.42,.55,.95,conf.body,0,.78,0,g,{metalness:kind==='warmachine'?.7:.15,roughness:.35});
+  sph(.58,conf.skin,0,1.72,0,g);
+  sph(.075,0x111827,-.2,1.8,.52,g);sph(.075,0x111827,.2,1.8,.52,g);
+  const armL=cyl(.13,.15,.78,conf.body,-.6,1.1,.25,g),armR=cyl(.13,.15,.78,conf.body,.6,1.1,.25,g);
+  armL.rotation.x=-1.25;armR.rotation.x=-.5; // flying pose, one fist forward
+  cyl(.16,.18,.5,conf.body,-.24,.12,-.15,g).rotation.x=.5;
+  cyl(.16,.18,.5,conf.body,.24,.12,-.15,g).rotation.x=.5;
+  let cape=null;
+  if(conf.cape){cape=box(.95,1.7,.14,conf.cape,0,.95,-.58,g);cape.geometry.translate(0,-.7,0);cape.position.y=1.65;}
+  if(kind==='superman'){
+    sph(.6,0x111827,0,1.98,-.16,g);
+    const sLab=label('S','#facc15',.8);sLab.position.set(0,1.15,.58);g.add(sLab);
+    box(.55,.5,.1,0xdc2626,0,1.15,.5,g);
+    box(.8,.18,.14,0xfacc15,0,.55,.45,g);
+  }
+  if(kind==='warmachine'){
+    sph(.63,0x6b7280,0,1.76,0,g,{metalness:.75,roughness:.3});
+    box(.72,.6,.2,0x9ca3af,0,1.7,.45,g,{metalness:.75,roughness:.3});
+    sph(.17,0x7dd3fc,0,1.12,.52,g,{emissive:0x38bdf8,emissiveIntensity:2});
+    box(.85,.7,.6,0x374151,.72,1.95,-.2,g,{metalness:.7}); // shoulder weapon pack
+    [-.14,0,.14].forEach(dx=>{const b=cyl(.06,.06,1.15,0x111827,.72+dx,2.15,.45,g,{metalness:.8});b.rotation.x=Math.PI/2;});
+    box(.7,.55,.55,0x374151,-.72,1.75,-.25,g,{metalness:.7});
+    sph(.2,0xf97316,-.6,.15,-.55,g,{emissive:0xf97316,emissiveIntensity:2}); // thrusters
+    sph(.2,0xf97316,.6,.15,-.55,g,{emissive:0xf97316,emissiveIntensity:2});
+  }
+  if(kind==='vision'){
+    sph(.2,0xfde047,0,2.05,.45,g,{emissive:0xfacc15,emissiveIntensity:2.4}); // Mind Stone
+    box(.7,.5,.14,0x065f46,0,1.15,.48,g);
+    sph(.16,0xfde68a,-.8,1.35,.3,g,{emissive:0xf59e0b,emissiveIntensity:1.2});
+    sph(.16,0xfde68a,.8,1.35,.3,g,{emissive:0xf59e0b,emissiveIntensity:1.2});
+  }
+  if(kind==='blackadam'){
+    sph(.6,0x111827,0,1.98,-.16,g);
+    const bolt=label('⚡','#facc15',1);bolt.position.set(0,1.15,.6);g.add(bolt);
+    box(.8,.18,.14,0xfacc15,0,.55,.45,g,{emissive:0xf59e0b,emissiveIntensity:.7});
+    sph(.17,0xfde047,-.62,.75,.35,g,{emissive:0xfacc15,emissiveIntensity:1.6});
+    sph(.17,0xfde047,.62,.75,.35,g,{emissive:0xfacc15,emissiveIntensity:1.6});
+  }
+  const names={superman:'超人',warmachine:'戰爭機器',vision:'幻視',blackadam:'黑亞當'};
+  const lb=label(names[kind],'#ffffff',.85);lb.position.set(0,3,0);g.add(lb);
+  g.rotation.x=.38; // lean into flight
+  scene.add(g);
+  return {g,cape,kind};
+}
+[['superman',30,31,.16,0],['warmachine',36,26,-.13,2.1],['vision',26,35,.11,4.2],['blackadam',40,29,-.17,1.2]]
+.forEach(([kind,r,h,sp,ph])=>{
+  const f=buildFlyer(kind);Object.assign(f,{r,h,sp,ph});FLYERS.push(f);
+});
+function updateFlyers(t){
+  FLYERS.forEach((f,i)=>{
+    const a=t*f.sp+f.ph;
+    const r=f.r+Math.sin(t*.35+i*1.7)*4.5;           // swoop in and out
+    const y=f.h+Math.sin(t*.55+i*2.3)*3.2;
+    const x=Math.cos(a)*r+3, z=Math.sin(a)*r*.72+2;
+    const a2=a+.06*Math.sign(f.sp);
+    const nx=Math.cos(a2)*r+3, nz=Math.sin(a2)*r*.72+2;
+    f.g.position.set(x,y,z);
+    f.g.lookAt(nx,y+(Math.sin((t+.4)*.55+i*2.3)-Math.sin(t*.55+i*2.3))*3.2,nz);
+    f.g.rotateX(.38);f.g.rotateZ(Math.sin(t*.8+i)*.28); // banking
+    if(f.cape)f.cape.rotation.x=.35+Math.sin(t*6+i*2)*.16; // cape flutter
+  });
+}
+
+/* ---------- animation ---------- */
+const clock=new THREE.Clock();
+function updateAgent(a,dt,t){
+  const p=a.g.position;
+  let moving=false;
+  if(a.queue.length){
+    const dest=a.queue[0];
+    const diff=dest.clone().sub(p);const dist=diff.length();
+    const step=a.speed*(a.speedMul||1)*dt;
+    if(dist<Math.max(step,.05)){p.copy(dest);a.queue.shift();}
+    else{
+      diff.normalize();p.addScaledVector(diff,step);moving=true;
+      if(Math.abs(diff.x)+Math.abs(diff.z)>.05)
+        a.g.rotation.y=Math.atan2(diff.x,diff.z);
+    }
+    if(!a.queue.length){
+      if(a.state==='tomeeting'){a.state='meeting';a.activity='6F 會議中';
+        a.g.rotation.y=Math.atan2(-p.x,1.2-p.z);p.y=y6+.55;}
+      else if(a.state==='towork'){a.state='work';a.activity='工作中 · 打字';a.g.rotation.y=Math.PI;}
+      else if(a.state==='return'){a.state='idle';a.activity='待命中';}
+      else if(a.state==='walk'){a.state='idle';a.activity='待命中';}
+      else if(a.state==='patrol'){a.state='idle';a.activity=a===tony?'巡視中':'陪同巡視中';}
+    }
+  }
+  const bob=moving?Math.abs(Math.sin(t*9+a.phase))*.14:Math.sin(t*2+a.phase)*.035;
+  const baseY=(a.state==='meeting'?y6+.55:p.y);
+  a.g.children.forEach(()=>{});
+  a.body.position.y=.78+bob*.5;
+  if(a.state==='work'){
+    a.armL.rotation.x=-1.15+Math.sin(t*13+a.phase)*.35;
+    a.armR.rotation.x=-1.15+Math.cos(t*13+a.phase)*.35;
+  }else if(moving){
+    a.armL.rotation.x=Math.sin(t*9+a.phase)*.65;
+    a.armR.rotation.x=-Math.sin(t*9+a.phase)*.65;
+  }else{
+    a.armL.rotation.x=Math.sin(t*1.8+a.phase)*.14;
+    a.armR.rotation.x=-Math.sin(t*1.8+a.phase)*.14;
+  }
+  if(a.kind==='mew'&&a.state!=='meeting')p.y=floorY(a.floor)+.75+Math.sin(t*2.2+a.phase)*.3;
+  if(!meeting&&a!==tony&&a!==pepper){
+    a.timer-=dt;
+    if(a.timer<=0&&!a.queue.length)decide(a);
+  }
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.1),t=clock.elapsedTime;
+  // Tony patrol + Pepper follow
+  if(!meeting){
+    patrolTimer-=dt;
+    if(patrolTimer<=0&&!tony.queue.length){
+      patrolFloor=(patrolFloor+5)%6;if(patrolFloor===5)patrolFloor=4;
+      const y=floorY(patrolFloor)+.18;
+      goTo(tony,new THREE.Vector3(-9+Math.random()*16,y,3.2),1.15);
+      tony.state='patrol';tony.activity='巡視 '+(patrolFloor+1)+'F 中';
+      patrolTimer=16+Math.random()*8;
+    }
+    if(!pepper.queue.length||pepper.state==='follow'){
+      const tp=tony.g.position;
+      const dest=new THREE.Vector3(tp.x-1.7,tp.y,tp.z+.9);
+      if(pepper.g.position.distanceTo(dest)>2.4){goTo(pepper,dest,1.35);pepper.state='follow';pepper.activity='陪同巡視中';}
+    }
+  }
+  AGENTS.forEach(a=>updateAgent(a,dt,t));
+  updateFlyers(t);
+  cab.position.y+= ((tony.g.position.y+1.6)-cab.position.y)*dt*1.5;
+  const holo=scene.getObjectByName('holo');if(holo)holo.rotation.y=t*.8;
+  const ring=scene.getObjectByName('ring');if(ring)ring.rotation.z=t*.7;
+  const reactor=scene.getObjectByName('reactor');if(reactor)reactor.rotation.z=t*.9;
+  holoBall.rotation.y=t;holoBall.position.y=y6+2.5+Math.sin(t*1.6)*.22;
+  if(camGoal){
+    camera.position.lerp(camGoal.pos,dt*2.2);
+    controls.target.lerp(camGoal.tgt,dt*2.2);
+    if(camera.position.distanceTo(camGoal.pos)<.25)camGoal=null;
+  }
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+setInterval(()=>AGENTS.forEach(a=>a.actEl.textContent='· '+a.activity),450);
+AGENTS.forEach(a=>a.actEl.textContent='· '+a.activity);
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+window.__starkReady=true;
+</script>
+</body>
+</html>
