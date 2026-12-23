@@ -667,7 +667,7 @@ function focusFloor(f){
   else{const y=floorY(f)+1.6;camGoal={pos:new THREE.Vector3(13,y+5.5,34),tgt:new THREE.Vector3(0,y,0)};}
 }
 const floorsEl=document.getElementById('floors');
-['全城市','全棟','1F','2F','3F','4F','5F','6F 會議'].forEach((t,i)=>{
+['全城市（北上）','全棟','1F','2F','3F','4F','5F','6F 會議'].forEach((t,i)=>{
   const b=document.createElement('button');b.textContent=t;if(i===1)b.classList.add('on');
   b.addEventListener('click',()=>focusFloor(i-2));floorsEl.appendChild(b);
 });
@@ -2000,33 +2000,105 @@ function basketballCourt(cx,cz){
     eBox(.16,1.5,2.2,0xf8fafc,cx+sd*11.9,3.6,cz,{transparent:true,opacity:.75});
     const rim=eMesh(_geo.torus,0xea580c,cx+sd*11.2,3.15,cz,.55,.55,.55,{emissive:0xea580c,emissiveIntensity:.7});
     rim.rotation.x=Math.PI/2;rim.scale.z=.3;
+    for(let ni=0;ni<8;ni++){const na=ni/8*Math.PI*2;
+      const strand=eCyl(.022,.85,0xf8fafc,cx+sd*11.2+Math.cos(na)*.42,2.72,cz+Math.sin(na)*.42,{roughness:.8});
+      strand.rotation.z=Math.cos(na)*.22;strand.rotation.x=-Math.sin(na)*.22;} // net strands
   });
-  venueSign('籃球場 BASKETBALL',cx,cz+14.5,0,'#7c2d12','#ffedd5');
+  venueSign('西邊籃球場',cx,cz+14.5,0,'#7c2d12','#ffedd5');
   const cols=[0xef4444,0x3b82f6,0xf8fafc,0xf59e0b,0x22c55e,0x111827];
   const players=cols.map((c,i)=>{const p=miniPerson(c);
     p.tx=cx+(rnd()-.5)*20;p.tz=cz+(rnd()-.5)*15;p.ph=rnd()*9;
     p.g.position.set(p.tx,0,p.tz);return p;});
   const ball=eSph(.42,0xea580c,cx,1,cz,{roughness:.7});
-  let holder=0,passT=0,from=ball.position.clone(),to=ball.position.clone();
+  // dynamic scoreboard (updates on every made basket)
+  const sbCv=document.createElement('canvas');sbCv.width=512;sbCv.height=118;
+  const sbTex=new THREE.CanvasTexture(sbCv);
+  const sbMesh=new THREE.Mesh(new THREE.PlaneGeometry(9,2.1),
+    new THREE.MeshBasicMaterial({map:sbTex}));
+  sbMesh.position.set(cx,5.6,cz-13.5);town.add(sbMesh);
+  let score=0,shots=0;
+  function drawScore(){const g=sbCv.getContext('2d');
+    g.fillStyle='#111827';g.fillRect(0,0,512,118);
+    g.strokeStyle='#facc15';g.lineWidth=6;g.strokeRect(5,5,502,108);
+    g.font='bold 52px "PingFang TC","Microsoft JhengHei",sans-serif';
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle='#facc15';
+    g.fillText('進球 '+score+' / 投籃 '+shots,256,62);sbTex.needsUpdate=true;}
+  drawScore();
+  // real play: everyone moves; ball goes to whoever -> that player dribbles,
+  // passes or shoots a parabola THROUGH the rim and net; nearest rebounds.
+  let holder=0,phase='dribble',phaseT=0,phaseDur=1.4,shooter=-1,receiver=-1;
+  const from=new THREE.Vector3(),to=new THREE.Vector3();
+  const hoops=[new THREE.Vector3(cx-11.2,3.15,cz),new THREE.Vector3(cx+11.2,3.15,cz)];
+  function pickHoop(p){return hoops[p.g.position.x<cx?0:1];}
+  function startPass(){phase='pass';phaseT=0;phaseDur=.75;
+    do{receiver=Math.floor(Math.random()*players.length);}while(receiver===holder);
+    from.copy(ball.position);}
+  function startShot(){phase='shoot';phaseT=0;phaseDur=1.05;shooter=holder;shots++;
+    from.copy(ball.position);to.copy(pickHoop(players[holder]));drawScore();}
   CITY.updaters.push((dt,t)=>{
+    phaseT+=dt;
     players.forEach((p,i)=>{
+      const isHolder=(phase==='dribble'&&i===holder);
+      if(isHolder){ // dribble toward a shooting spot near the hoop
+        const hoop=pickHoop(p);
+        p.tx=hoop.x+(hoop.x<cx?5.5:-5.5)+Math.sin(t*.7+p.ph)*2.2;
+        p.tz=cz+Math.sin(t*.9+p.ph)*4.5;
+      }
       const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
-      if(d<.4){p.tx=cx+(rnd()-.5)*21;p.tz=cz+(rnd()-.5)*16;}
-      else{p.g.position.x+=dx/d*dt*2.6;p.g.position.z+=dz/d*dt*2.6;
+      const sp=(phase==='rebound'&&i===receiver)?5.2:2.9;
+      if(d<.45){if(!isHolder){p.tx=cx+(rnd()-.5)*21;p.tz=cz+(rnd()-.5)*16;}}
+      else{p.g.position.x+=dx/d*dt*sp;p.g.position.z+=dz/d*dt*sp;
         p.g.rotation.y=Math.atan2(dx,dz);}
       const sw=Math.sin(t*9+p.ph);
-      p.armL.rotation.x=sw*.8;p.armR.rotation.x=-sw*.8;
+      if(isHolder){p.armR.rotation.x=-.9+Math.sin(t*11)*.55;p.armL.rotation.x=sw*.5;}
+      else if(phase==='shoot'&&i===shooter){p.armR.rotation.x=-2.9;p.armL.rotation.x=-2.2;
+        p.g.position.y=Math.abs(Math.sin(Math.min(1,phaseT/phaseDur)*Math.PI))*.55;}
+      else{p.armL.rotation.x=sw*.8;p.armR.rotation.x=-sw*.8;}
       p.legL.rotation.x=-sw*.7;p.legR.rotation.x=sw*.7;
-      p.g.position.y=Math.abs(Math.sin(t*9+p.ph))*.12;
+      if(!(phase==='shoot'&&i===shooter))p.g.position.y=Math.abs(Math.sin(t*9+p.ph))*.1;
     });
-    passT+=dt;
-    if(passT>1.15){passT=0;from.copy(ball.position);
-      holder=(holder+1+Math.floor(Math.random()*5))%players.length;
-      to.copy(players[holder].g.position);to.y=2.6;}
-    const f=Math.min(1,passT/1.15);
-    ball.position.lerpVectors(from,to,f);
-    ball.position.y+=Math.sin(f*Math.PI)*2.2;
-    if(f>=1)ball.position.y=1+Math.abs(Math.sin(t*7))*.8; // dribble
+    const hp=players[holder].g.position;
+    if(phase==='dribble'){
+      ball.position.set(hp.x+Math.sin(players[holder].g.rotation.y)*.75,
+        .45+Math.abs(Math.sin(t*11))*.95,
+        hp.z+Math.cos(players[holder].g.rotation.y)*.75);
+      if(phaseT>phaseDur){phaseT=0;
+        if(Math.random()<.45)startPass();else startShot();}
+    }else if(phase==='pass'){
+      const rp=players[receiver].g.position;
+      to.set(rp.x,1.7,rp.z);
+      const f=Math.min(1,phaseT/phaseDur);
+      ball.position.lerpVectors(from,to,f);
+      ball.position.y+=Math.sin(f*Math.PI)*1.5;
+      if(f>=1){holder=receiver;phase='dribble';phaseT=0;phaseDur=.9+Math.random()*1.1;}
+    }else if(phase==='shoot'){
+      const f=Math.min(1,phaseT/phaseDur);
+      if(f<.78){const k=f/.78; // parabola up and into the rim centre
+        ball.position.lerpVectors(from,to,k);
+        ball.position.y=from.y+(to.y-from.y)*k+Math.sin(k*Math.PI)*2.6;}
+      else{const k=(f-.78)/.22; // drop straight through the net
+        ball.position.set(to.x,to.y-k*1.15,to.z);}
+      if(f>=1){score++;drawScore();phase='bounce';phaseT=0;phaseDur=.85;
+        from.copy(ball.position);
+        to.set(to.x+(Math.random()-.5)*5,.45,to.z+(Math.random()-.5)*6);}
+    }else if(phase==='bounce'){
+      const f=Math.min(1,phaseT/phaseDur);
+      ball.position.lerpVectors(from,to,f);
+      ball.position.y=.45+Math.abs(Math.sin(f*Math.PI*2.2))*(1-f)*1.5;
+      if(f>=1){ // nearest player rebounds and takes the ball
+        let bd=1e9;players.forEach((p,i)=>{
+          const d=p.g.position.distanceTo(ball.position);
+          if(d<bd){bd=d;receiver=i;}});
+        players[receiver].tx=ball.position.x;players[receiver].tz=ball.position.z;
+        phase='rebound';phaseT=0;phaseDur=2.2;}
+    }else if(phase==='rebound'){
+      const rp=players[receiver].g.position;
+      players[receiver].tx=ball.position.x;players[receiver].tz=ball.position.z;
+      if(Math.hypot(rp.x-ball.position.x,rp.z-ball.position.z)<1||phaseT>phaseDur){
+        holder=receiver;phase='dribble';phaseT=0;phaseDur=.9+Math.random()*1.1;}
+    }
+    window.__basketball={score,shots,phase,holder,players:players.length,
+      ball:[+ball.position.x.toFixed(1),+ball.position.y.toFixed(1),+ball.position.z.toFixed(1)]};
   });
   addVenue(cx,cz+15.5,'在籃球場打球',3);
 }
@@ -4281,10 +4353,10 @@ function plazaBlock(cx,cz,w,d){
   const ticker=document.createElement('div');ticker.id='ticker';document.body.appendChild(ticker);
   const info=document.createElement('div');info.id='infoCard';document.body.appendChild(info);
   const presets=document.createElement('div');presets.id='presets';document.body.appendChild(presets);
-  [['全城市',[0,168,252],[0,2,6]],['前廣場',[0,26,96],[0,4,30]],
+  [['全城市（北上）',[0,168,252],[0,2,6]],['南邊前廣場',[0,26,96],[0,4,30]],
    ['史塔克大樓',[33,25,61],[3,13,0]],['中央活動',[-6,52,-108],[-4,2,-38]],
-   ['機場',[72,58,96],[128,4,-6]],['外圍住宅',[-70,54,-168],[-40,4,-112]],
-   ['天空巡視',[-90,72,120],[0,18,0]],['大巨蛋',[0,58,-6],[0,8,-96]],['動物廣場',[0,34,22],[0,3,-47]],['機場商圈',[86,52,10],[130,4,0]],['戶外電影院',[58,30,42],[94,6,0]]].forEach(([name,pos,tgt])=>{
+   ['東邊機場',[72,58,96],[128,4,-6]],['西北外圍住宅',[-70,54,-168],[-40,4,-112]],
+   ['天空巡視',[-90,72,120],[0,18,0]],['大巨蛋（北邊界）',[0,58,-34],[0,8,-124]],['北邊動物廣場',[0,34,22],[0,3,-47]],['東邊機場商圈',[86,52,10],[130,4,0]],['東邊戶外電影院',[58,30,42],[94,6,0]]].forEach(([name,pos,tgt])=>{
     const b=document.createElement('button');b.textContent=name;
     b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(...pos),tgt:new THREE.Vector3(...tgt)};});
     presets.appendChild(b);
@@ -4323,7 +4395,7 @@ function plazaBlock(cx,cz,w,d){
         mg.fillRect(74+r.g.position.x*.42,64+r.g.position.z*.42,1.8,1.8);});
       mg.fillStyle='#f8fafc';
       TOWN.cars.forEach(c=>mg.fillRect(74+c.g.position.x*.42,64+c.g.position.z*.42,2.2,2.2));
-      mg.fillStyle='#bcd9f7';mg.font='10px sans-serif';mg.fillText('小鎮地圖',6,13);
+      mg.fillStyle='#bcd9f7';mg.font='10px sans-serif';mg.fillText('小鎮地圖',6,13);mg.fillStyle='#ffd76a';mg.font='bold 11px sans-serif';mg.fillText('北',70,13);mg.fillText('南',70,124);mg.fillText('東',134,67);mg.fillText('西',4,67);
     }
   });
   // click an agent for a quick intro (drag still rotates the camera)
@@ -5587,7 +5659,7 @@ function animate(){
     planters.push(S(x,.4,31.8,2.6,.8,1),S(x,.4,-31.8,2.6,.8,1));
     for(let i=0;i<5;i++){planterFlowers.push(
       S(x-1+i*.5,.95,31.8,.24,.24,.24),S(x-1+i*.5,.95,-31.8,.24,.24,.24));}}
-  for(let x=-140;x<=140;x+=7){hedges.push(S(x,.55,122,3.4,1.1,1.2),S(x,.55,-122,3.4,1.1,1.2));}
+  for(let x=-140;x<=140;x+=7){hedges.push(S(x,.55,122,3.4,1.1,1.2));if(Math.abs(x)>72)hedges.push(S(x,.55,-122,3.4,1.1,1.2));} // north hedge gap for boundary dome
   inst(_geo.cyl,0x374151,manholes,{metalness:.5,roughness:.6});
   inst(_geo.box,0x1f2937,drains,{metalness:.45});
   inst(_geo.box,0xfacc15,tactile,{roughness:.9});
@@ -5903,6 +5975,12 @@ function animate(){
     box(2.5,.16,1.9,0x991b1b,-.6,2.35,0,g);
     cyl(.07,.07,3.4,0x6b4226,1.5,2.4,0,g);
     const sail=box(.06,2.4,1.7,0xf8fafc,1.5,2.5,.85,g,{roughness:.9});
+    // crew + passengers on every canal boat
+    cyl(.25,.3,.6,0x1e40af,-2.2,1.35,0,g);sph(.29,0xf2c49b,-2.2,1.92,0,g); // driver at stern
+    const dArm=cyl(.07,.08,.62,0x1e40af,-1.85,1.45,.3,g);dArm.rotation.z=-1;
+    [[.9,.45,0xef4444],[.9,-.45,0x22c55e],[2.1,0,0xf59e0b]].forEach(([px,pz,pc])=>{
+      cyl(.24,.29,.55,pc,px,1.15,pz,g);sph(.28,0xffd9c2,px,1.68,pz,g);
+      box(.6,.34,.16,0xf97316,px,1.2,pz,g);}); // life vests
     boats.push({g,x:-120+i*85,dir:i%2?-1:1,sp:2.2+i*.7,ph:i*2.1});}
   const ducks=[];
   for(let i=0;i<8;i++){const g=new THREE.Group();town.add(g);
@@ -6890,13 +6968,13 @@ function animate(){
     p.armL.rotation.x=sw*amp;p.armR.rotation.x=-sw*amp;
     p.legL.rotation.x=-sw*amp;p.legR.rotation.x=sw*amp;
   }
-  const CX=0,CZ=-96,RX=31,RZ=17.5;           // dome centre + ellipse radii
+  const CX=0,CZ=-124,RX=31,RZ=17.5;           // dome centre at NORTH MAP BOUNDARY (north edge z=-141.5, map edge z=-146)
   const dome=new THREE.Group();dome.position.set(CX,0,CZ);town.add(dome);
 
   /* ---------- groundworks: plaza, ring concourse, lawns ---------- */
-  eBox(96,.16,42,0x5b6b7d,0,.02,-94,{roughness:.95});                 // podium slab
-  eBox(70,.2,7.5,0x8d9db0,0,.1,-75.8,{roughness:.95});               // front recreation plaza
-  for(let x=-33;x<=33;x+=3)eBox(2.9,.06,7.3,(x/3)%2?0x9fb0c2:0x7d8fa5,x,.22,-75.8,{roughness:.95});
+  eBox(96,.16,42,0x5b6b7d,0,.02,-122,{roughness:.95});                 // podium slab
+  eBox(70,.2,7.5,0x8d9db0,0,.1,-103.8,{roughness:.95});               // front recreation plaza
+  for(let x=-33;x<=33;x+=3)eBox(2.9,.06,7.3,(x/3)%2?0x9fb0c2:0x7d8fa5,x,.22,-103.8,{roughness:.95});
   // ring concourse walkway around the dome (ellipse band of slabs)
   const ringSlabs=[];
   for(let i=0;i<72;i++){const a=i/72*Math.PI*2;
@@ -6910,8 +6988,8 @@ function animate(){
     im.instanceMatrix.needsUpdate=true;town.add(im);
   })();
   // lawns flanking the podium
-  eBox(26,.14,34,0x1e6b38,-58,.04,-96,{roughness:1});
-  eBox(10,.14,34,0x1e6b38,36.5,.04,-96,{roughness:1});
+  eBox(26,.14,34,0x1e6b38,-58,.04,-124,{roughness:1});
+  eBox(10,.14,34,0x1e6b38,36.5,.04,-124,{roughness:1});
 
   /* ---------- dome body: podium ring, glass curtain, ribbed dome ---------- */
   const podium=new THREE.Mesh(new THREE.CylinderGeometry(1,1.04,5.2,56,1,true),
@@ -7016,37 +7094,37 @@ function animate(){
       im.setMatrixAt(i,m4);});
     im.instanceMatrix.needsUpdate=true;town.add(im);return im;})();
   // floodlight pylons
-  [[-36,-79],[36,-79],[-36,-113],[36,-113]].forEach(([x,z])=>{
+  [[-36,-107],[36,-107],[-36,-141],[36,-141]].forEach(([x,z])=>{
     eCyl(.22,15,0x475569,x,7.5,z,{metalness:.65});
     eBox(3.4,1.7,.5,0x1f2937,x,15.4,z,{metalness:.5});
     for(let r=0;r<2;r++)for(let c=0;c<4;c++)
-      eSph(.3,0xfff7cc,x-1.25+c*.85,15.05+r*.75,z+(z<-96?.32:-.32),
+      eSph(.3,0xfff7cc,x-1.25+c*.85,15.05+r*.75,z+(z<-124?.32:-.32),
         {emissive:0xffedb5,emissiveIntensity:2.2});});
 
   /* ---------- entrance steps, ticket windows, security gates ---------- */
-  for(let i=0;i<5;i++)eBox(30-i*1.2,.34,1.15,0x9fb0c2,0,.18+i*.34,-77.6+i*1.05,{roughness:.9});
+  for(let i=0;i<5;i++)eBox(30-i*1.2,.34,1.15,0x9fb0c2,0,.18+i*.34,-105.6+i*1.05,{roughness:.9});
   const ticketSign=signPlane('售票口 TICKETS','#713f12','#fef3c7',11,1.8);
-  ticketSign.position.set(-19,4.6,-77.2);
+  ticketSign.position.set(-19,4.6,-105.2);
   for(let i=0;i<4;i++){const x=-23.5+i*3.1;
-    eBox(2.7,3.1,2.2,0xe8dcc3,x,1.55,-78.6,{roughness:.8});
-    eBox(2,1.25,.14,0x164e63,x,2,-77.45,{transparent:true,opacity:.65,emissive:0xffedb5,emissiveIntensity:.6});
-    eBox(2.9,.22,2.4,0x991b1b,x,3.22,-78.6);
-    const clerk=person(x,-79.4,cols[i%10],.95);clerk.g.rotation.y=0;}
+    eBox(2.7,3.1,2.2,0xe8dcc3,x,1.55,-106.6,{roughness:.8});
+    eBox(2,1.25,.14,0x164e63,x,2,-105.45,{transparent:true,opacity:.65,emissive:0xffedb5,emissiveIntensity:.6});
+    eBox(2.9,.22,2.4,0x991b1b,x,3.22,-106.6);
+    const clerk=person(x,-107.4,cols[i%10],.95);clerk.g.rotation.y=0;}
   const secSign=signPlane('安檢入口 SECURITY','#14532d','#dcfce7',11,1.8);
-  secSign.position.set(17,4.9,-77.2);
+  secSign.position.set(17,4.9,-105.2);
   const gateArms=[];
   for(let i=0;i<5;i++){const x=11+i*3;
-    eBox(.55,2.6,.9,0x334155,x,1.3,-78.4,{metalness:.55});
-    eBox(2.2,.32,.7,0x1f2937,x+1.1,2.75,-78.4,{metalness:.55});
-    eSph(.15,0x22c55e,x,2.85,-78.4,{emissive:0x22c55e,emissiveIntensity:2});
-    const arm=eBox(1.7,.09,.09,0xef4444,x+1.35,1.05,-78.4,{metalness:.5});
+    eBox(.55,2.6,.9,0x334155,x,1.3,-106.4,{metalness:.55});
+    eBox(2.2,.32,.7,0x1f2937,x+1.1,2.75,-106.4,{metalness:.55});
+    eSph(.15,0x22c55e,x,2.85,-106.4,{emissive:0x22c55e,emissiveIntensity:2});
+    const arm=eBox(1.7,.09,.09,0xef4444,x+1.35,1.05,-106.4,{metalness:.5});
     gateArms.push({arm,ph:i*1.3});
-    const guard=person(x+1.5,-79.6,0x1e3a8a);guard.g.rotation.y=0;}
+    const guard=person(x+1.5,-107.6,0x1e3a8a);guard.g.rotation.y=0;}
   // cheering flags around the plaza + banners on the podium
   const flags=[];
   for(let i=0;i<10;i++){const x=-31.5+i*7;
-    eCyl(.07,6.4,0x94a3b8,x,3.2,-74.4,{metalness:.7});
-    const f=eBox(2.3,1.35,.07,cols[i%10],x+1.2,5.6,-74.4,{roughness:.9});
+    eCyl(.07,6.4,0x94a3b8,x,3.2,-102.4,{metalness:.7});
+    const f=eBox(2.3,1.35,.07,cols[i%10],x+1.2,5.6,-102.4,{roughness:.9});
     flags.push({f,ph:i*1.1});}
   for(let i=0;i<7;i++){
     const b=signPlane(['加油 GO!','史塔克隊','必勝','全壘打','應援','大巨蛋','球迷日'][i],
@@ -7062,7 +7140,7 @@ function animate(){
     ['速食 FAST FOOD','#991b1b','#fee2e2'],['咖啡 COFFEE','#312e81','#ddd6fe']];
   domeShops.forEach(([name,bg,fg],i)=>{
     const sd=i<3?-1:1,k=i%3;
-    const x=sd*(RX+8.5),z=-107+k*11;
+    const x=sd*(RX+8.5),z=-135+k*11;
     eBox(9,4.6,8,0xe8dcc3,x,2.3,z,{roughness:.82});
     eBox(9.6,.4,8.6,0x1f2937,x,4.82,z);
     const s=signPlane(name,bg,fg,8,1.6);
@@ -7080,12 +7158,12 @@ function animate(){
   /* ---------- front recreation plaza: benches, trees, strollers ---------- */
   const plazaPeople=[];
   for(let i=0;i<7;i++){const x=-27+i*9;
-    if(typeof cityBench==='function')cityBench(x,-74.6,Math.PI);
-    eCyl(.16,2.6,0x6b4226,x+4.4,1.3,-79.6,{roughness:.95});
-    const leaf=eSph(1.5,0x27a04c,x+4.4,3.6,-79.6,{roughness:.95});leaf.scale.y=.85;
+    if(typeof cityBench==='function')cityBench(x,-102.6,Math.PI);
+    eCyl(.16,2.6,0x6b4226,x+4.4,1.3,-107.6,{roughness:.95});
+    const leaf=eSph(1.5,0x27a04c,x+4.4,3.6,-107.6,{roughness:.95});leaf.scale.y=.85;
     if(window.__foliage)window.__foliage.push(leaf);}
   for(let i=0;i<16;i++){
-    const p=person(-30+Math.random()*60,-76.5+Math.random()*3.4,cols[i%10],
+    const p=person(-30+Math.random()*60,-104.5+Math.random()*3.4,cols[i%10],
       i%5===4?.68:1);
     plazaPeople.push({p,x:p.g.position.x,z:p.g.position.z,
       dir:Math.random()<.5?-1:1,sp:1.1+Math.random()*1.3,
@@ -7093,14 +7171,14 @@ function animate(){
   // fan crowd: queue lanes to gates, density by event cycle
   const fans=[];
   for(let lane=0;lane<5;lane++)for(let i=0;i<9;i++){
-    const p=person(11+lane*3,-80.5-i*1.55,cols[(lane+i)%10],i%6===5?.68:1);
+    const p=person(11+lane*3,-108.5-i*1.55,cols[(lane+i)%10],i%6===5?.68:1);
     p.g.rotation.y=Math.PI;
     if(i%3===0){const fl=box(.85,.55,.05,cols[(lane+3)%10],.62,2.15,.1,p.g,{roughness:.9});
       p.flag=fl;}
     fans.push({p,lane,slot:i,ph:Math.random()*9});}
   const dispersers=[];
   for(let i=0;i<14;i++){
-    const p=person(0,-79,cols[i%10],i%5===4?.7:1);
+    const p=person(0,-107,cols[i%10],i%5===4?.7:1);
     dispersers.push({p,f:Math.random(),lane:i%5});}
   let eventPhase=0; // 0 queue-in, 1 game (plaza quieter), 2 dispersing
   CITY.updaters.push((dt,t)=>{
@@ -7111,7 +7189,7 @@ function animate(){
       o.p.g.visible=(i%10)/10<density;
       if(!o.p.g.visible)return;
       const advance=eventPhase===0?(t*.55+o.slot*0)%1.55:0;
-      o.p.g.position.z=-80.5-o.slot*1.55+advance;
+      o.p.g.position.z=-108.5-o.slot*1.55+advance;
       o.p.g.position.x=11+o.lane*3+Math.sin(t*1.4+o.ph)*.14;
       o.p.armR.rotation.x=o.p.flag?-2.4+Math.sin(t*5+o.ph)*.5:-.4+Math.sin(t*2+o.ph)*.3;
       o.p.armL.rotation.x=-.4+Math.cos(t*2.2+o.ph)*.3;
@@ -7122,7 +7200,7 @@ function animate(){
       if(eventPhase!==2)return;
       o.f=(o.f+dt*.05)%1;
       const x=(11+o.lane*3)+(o.f*(o.lane<2?-52:52));
-      o.p.g.position.set(x,0,-79.5-o.f*3+Math.sin(o.f*9+o.lane)*1.2);
+      o.p.g.position.set(x,0,-107.5-o.f*3+Math.sin(o.f*9+o.lane)*1.2);
       o.p.g.rotation.y=o.lane<2?-Math.PI/2:Math.PI/2;
       walkPose(o.p,t,8.4,.6);
     });
@@ -7159,37 +7237,56 @@ function animate(){
 
 
   /* ---------- replanned access: driveways, walkway, helipads beside dome ---------- */
-  eBox(11,.12,15,0x2a323d,52,.05,-71,{roughness:.95});               // parking driveway to z=-64 road
-  eBox(.3,.05,14,0xfacc15,52,.14,-71,{emissive:0xfacc15,emissiveIntensity:.5});
-  eBox(36,.12,11,0x2a323d,-52,.05,-70,{roughness:.95});              // bus terminal apron to road
-  eBox(9,.1,13,0x8d9db0,0,.07,-69.5,{roughness:.95});                // pedestrian walkway plaza->road
-  for(let i=0;i<5;i++)eBox(7,.05,.9,0xf8fafc,0,.14,-66.5-i*1.6,{emissive:0xffffff,emissiveIntensity:.45});
+  eBox(11,.12,15,0x2a323d,52,.05,-99,{roughness:.95});               // parking driveway to z=-104 road
+  eBox(.3,.05,14,0xfacc15,52,.14,-99,{emissive:0xfacc15,emissiveIntensity:.5});
+  eBox(36,.12,11,0x2a323d,-52,.05,-98,{roughness:.95});              // bus terminal apron to road
+  eBox(9,.1,13,0x8d9db0,0,.07,-97.5,{roughness:.95});                // pedestrian walkway plaza->road
+  for(let i=0;i<5;i++)eBox(7,.05,.9,0xf8fafc,0,.14,-94.5-i*1.6,{emissive:0xffffff,emissiveIntensity:.45});
   const walkSign=signPlane('大巨蛋廣場 DOME PLAZA','#0b2a4a','#ffd76a',13,2);
-  walkSign.position.set(0,4.6,-66);
-  eCyl(.13,4.6,0x475569,-5.5,2.3,-66,{metalness:.6});eCyl(.13,4.6,0x475569,5.5,2.3,-66,{metalness:.6});
+  walkSign.position.set(0,4.6,-94);
+  eCyl(.13,4.6,0x475569,-5.5,2.3,-94,{metalness:.6});eCyl(.13,4.6,0x475569,5.5,2.3,-94,{metalness:.6});
   // helicopter pads retained beside the dome (join rooftop pad network)
-  if(typeof roofPad==='function'){roofPad(-44,.32,-70);roofPad(44,.32,-70);}
+  if(typeof roofPad==='function'){roofPad(-44,.32,-98);roofPad(44,.32,-98);}
   const heliSign=signPlane('直升機停機坪 HELIPAD','#1e3a8a','#dbeafe',12,1.9);
-  heliSign.position.set(0,3.2,-61.5);
+  heliSign.position.set(0,3.2,-89.5);
+
+  /* boundary marker: dome sits on the north map edge */
+  eBox(150,.18,1.2,0xfacc15,0,.12,-144.6,{emissive:0xfacc15,emissiveIntensity:.55});
+  const edgeSign=signPlane('北邊界 · 大巨蛋 NORTH EDGE DOME','#0b2a4a','#ffd76a',18,2.2);
+  edgeSign.position.set(0,5.4,-143.2);
+  eCyl(.14,5.4,0x475569,-7,2.7,-143.2,{metalness:.6});eCyl(.14,5.4,0x475569,7,2.7,-143.2,{metalness:.6});
+  /* old dome site becomes north central park (no blank land) */
+  eBox(92,.13,30,0x1e6b38,0,.04,-82,{roughness:1});
+  eBox(92,.15,3,0x8d9db0,0,.08,-82,{roughness:.95});
+  eBox(3,.15,30,0x8d9db0,0,.08,-82,{roughness:.95});
+  const parkSign=signPlane('北側中央公園 NORTH PARK','#14532d','#dcfce7',15,2);
+  parkSign.position.set(0,4.4,-68.5);
+  eCyl(.13,4.4,0x6b4226,-6,2.2,-68.5);eCyl(.13,4.4,0x6b4226,6,2.2,-68.5);
+  for(let i=0;i<8;i++){const px=-38+i*11;
+    if(typeof cityBench==='function')cityBench(px,-79.5,Math.PI);
+    eCyl(.16,2.6,0x6b4226,px+4,1.3,-86,{roughness:.95});
+    const leaf=eSph(1.6,0x27a04c,px+4,3.7,-86,{roughness:.95});leaf.scale.y=.85;
+    if(window.__foliage)window.__foliage.push(leaf);}
+  if(typeof addVenue==='function')addVenue(0,-82,'在北側中央公園散步休憩',3);
 
   /* ---------- parking beside the dome: two-way driveway, cars in/out ---------- */
-  const PK={x:52,z:-96};
+  const PK={x:52,z:-124};
   eBox(30,.16,34,0x2a3442,PK.x,.06,PK.z,{roughness:.95});
   const pkSign=signPlane('大巨蛋停車場 DOME PARKING','#1e3a8a','#dbeafe',15,2.2);
-  pkSign.position.set(PK.x,5.2,-78.4);
-  eCyl(.14,5.2,0x475569,PK.x-6,2.6,-78.4,{metalness:.6});
-  eCyl(.14,5.2,0x475569,PK.x+6,2.6,-78.4,{metalness:.6});
+  pkSign.position.set(PK.x,5.2,-106.4);
+  eCyl(.14,5.2,0x475569,PK.x-6,2.6,-106.4,{metalness:.6});
+  eCyl(.14,5.2,0x475569,PK.x+6,2.6,-106.4,{metalness:.6});
   // two-way driveway arrows + entry/exit gates
   for(let i=0;i<4;i++){
-    const a1=eCone(.85,2,0xf8fafc,PK.x-2.6,.16,-83-i*6,{emissive:0xffffff,emissiveIntensity:.45});
+    const a1=eCone(.85,2,0xf8fafc,PK.x-2.6,.16,-111-i*6,{emissive:0xffffff,emissiveIntensity:.45});
     a1.rotation.x=-Math.PI/2;a1.scale.y=.18;
-    const a2=eCone(.85,2,0xfacc15,PK.x+2.6,.16,-101+i*6,{emissive:0xfacc15,emissiveIntensity:.45});
+    const a2=eCone(.85,2,0xfacc15,PK.x+2.6,.16,-129+i*6,{emissive:0xfacc15,emissiveIntensity:.45});
     a2.rotation.x=Math.PI/2;a2.scale.y=.18;}
-  eBox(.18,.06,26,0xfacc15,PK.x,.15,-96,{emissive:0xfacc15,emissiveIntensity:.5});
+  eBox(.18,.06,26,0xfacc15,PK.x,.15,-124,{emissive:0xfacc15,emissiveIntensity:.5});
   [[PK.x-2.6,'入口 IN'],[PK.x+2.6,'出口 OUT']].forEach(([x,txt])=>{
-    const s=signPlane(txt,'#14532d','#dcfce7',4.6,1.2);s.position.set(x,3.4,-79.6);
-    eBox(.7,2.5,.7,0x334155,x+2.1,1.25,-79.6,{metalness:.55});
-    const bar=eBox(3.6,.12,.12,0xef4444,x+.4,2.2,-79.6,{metalness:.5});
+    const s=signPlane(txt,'#14532d','#dcfce7',4.6,1.2);s.position.set(x,3.4,-107.6);
+    eBox(.7,2.5,.7,0x334155,x+2.1,1.25,-107.6,{metalness:.55});
+    const bar=eBox(3.6,.12,.12,0xef4444,x+.4,2.2,-107.6,{metalness:.5});
     gateArms.push({arm:bar,ph:x});});
   const stallLines=[];
   for(let r=0;r<3;r++)for(let i=0;i<6;i++){
@@ -7218,26 +7315,26 @@ function animate(){
     domeCars.forEach(o=>{
       o.f=(o.f+dt*o.speed)%1;
       const f=o.f;let x,z,ry;
-      if(f<.3){const k=f/.3;x=PK.x-2.6;z=-73-k*16;ry=Math.PI;} // in
+      if(f<.3){const k=f/.3;x=PK.x-2.6;z=-101-k*16;ry=Math.PI;} // in
       else if(f<.45){const k=(f-.3)/.15;
-        x=(PK.x-2.6)+(o.stallX-(PK.x-2.6))*k;z=-89+(o.stallZ+89)*k;
-        ry=Math.PI+(Math.atan2(o.stallX-(PK.x-2.6),o.stallZ+89)-Math.PI)*k;}
+        x=(PK.x-2.6)+(o.stallX-(PK.x-2.6))*k;z=-117+(o.stallZ+117)*k;
+        ry=Math.PI+(Math.atan2(o.stallX-(PK.x-2.6),o.stallZ+117)-Math.PI)*k;}
       else if(f<.68){x=o.stallX;z=o.stallZ;ry=Math.PI;}                              // parked
       else if(f<.83){const k=(f-.68)/.15;
-        x=o.stallX+((PK.x+2.6)-o.stallX)*k;z=o.stallZ+(-89-o.stallZ)*k;
-        ry=Math.atan2((PK.x+2.6)-o.stallX,-89-o.stallZ);}
-      else{const k=(f-.83)/.17;x=PK.x+2.6;z=-89+k*16;ry=0;}                          // out
+        x=o.stallX+((PK.x+2.6)-o.stallX)*k;z=o.stallZ+(-117-o.stallZ)*k;
+        ry=Math.atan2((PK.x+2.6)-o.stallX,-117-o.stallZ);}
+      else{const k=(f-.83)/.17;x=PK.x+2.6;z=-117+k*16;ry=0;}                          // out
       o.g.position.set(x,.55,z);o.g.rotation.y=ry;
     });
   });
 
   /* ---------- bus terminal beside the dome ---------- */
-  const BT={x:-52,z:-89};
+  const BT={x:-52,z:-117};
   eBox(30,.16,20,0x334155,BT.x,.06,BT.z,{roughness:.95});
   const btSign=signPlane('巴士車站 BUS TERMINAL','#1e3a8a','#dbeafe',16,2.4);
-  btSign.position.set(BT.x,6.4,-78.6);
-  eCyl(.15,6.4,0x475569,BT.x-7,3.2,-78.6,{metalness:.6});
-  eCyl(.15,6.4,0x475569,BT.x+7,3.2,-78.6,{metalness:.6});
+  btSign.position.set(BT.x,6.4,-106.6);
+  eCyl(.15,6.4,0x475569,BT.x-7,3.2,-106.6,{metalness:.6});
+  eCyl(.15,6.4,0x475569,BT.x+7,3.2,-106.6,{metalness:.6});
   // terminal canopy + bays + waiting hall glass
   eBox(28,.35,15,0x1e40af,BT.x,6.1,BT.z-1,{metalness:.45,roughness:.4});
   [[-13,-7],[13,-7],[-13,5],[13,5]].forEach(([dx,dz])=>
@@ -7299,12 +7396,12 @@ function animate(){
     termBuses.forEach(o=>{
       o.f=(o.f+dt*o.speed)%1;
       const f=o.f;let x,z,ry,dwell=false;
-      if(f<.28){const k=f/.28;x=o.bayX-14*(1-k);z=-71-18*k;
+      if(f<.28){const k=f/.28;x=o.bayX-14*(1-k);z=-99-18*k;
         ry=Math.PI+(Math.atan2(14,-18)-Math.PI)*Math.min(1,k*1.6);}        // arrive
       else if(f<.62){x=o.bayX;z=BT.z;ry=Math.PI;dwell=true;}               // bay dwell
       else if(f<.9){const k=(f-.62)/.28;x=o.bayX+14*k;z=BT.z+18*k;
         ry=Math.PI+(Math.atan2(14,18)-Math.PI)*Math.min(1,k*1.6);}         // depart
-      else{x=o.bayX+14;z=-71;ry=Math.PI/2;}                                 // on street
+      else{x=o.bayX+14;z=-99;ry=Math.PI/2;}                                 // on street
       o.g.position.set(x,.06,z);o.g.rotation.y=ry;
       o.doorOpen=clamp(o.doorOpen+(dwell?dt*2:-dt*2),0,1);
       o.doors.forEach(({d1,d2,dz})=>{
@@ -7337,9 +7434,9 @@ function animate(){
     });
   });
   if(typeof addVenue==='function'){
-    addVenue(BT.x,-77,'在大巨蛋巴士車站搭車',4);
-    addVenue(0,-76,'在大巨蛋前廣場休憩散步',4);
-    addVenue(PK.x,-77,'在大巨蛋停車場停車',2);
+    addVenue(BT.x,-105,'在大巨蛋巴士車站搭車',4);
+    addVenue(0,-104,'在大巨蛋前廣場休憩散步',4);
+    addVenue(PK.x,-105,'在大巨蛋停車場停車',2);
   }
 
   /* ---------- animals relocated & kept on grassland ---------- */
@@ -7422,7 +7519,7 @@ function animate(){
     parking:{...PK,parked:parked.length,moving:domeCars.length,twoWay:true},
     busTerminal:{...BT,buses:termBuses.length},
     fans:fans.length,plazaPeople:plazaPeople.length,
-    relocatedAnimals:relocated.length,relocatedToEdge:true,animalPlaza:[meadow.x,meadow.z],helipadsBesideDome:[[-44,-70],[44,-70]],
+    relocatedAnimals:relocated.length,relocatedToEdge:true,animalPlaza:[meadow.x,meadow.z],helipadsBesideDome:[[-44,-98],[44,-98]],mapNorthEdge:-146,domeNorthEdge:CZ-RZ,boundaryGap:(CZ-RZ)-(-146),
     get eventPhase(){return ['queue-in','game','dispersing'][eventPhase];},
     get termBoard(){return termBoard;},
     get termAlight(){return termAlight;},
@@ -7655,6 +7752,10 @@ function animate(){
     cyl(.26,.3,.55,0x2563eb,0,1.05,-.3,g);sph(.29,0xf2c49b,0,1.58,-.3,g);
     const aL=cyl(.07,.08,.6,0x2563eb,-.36,1.1,.25,g);aL.rotation.x=1.1;
     const aR=cyl(.07,.08,.6,0x2563eb,.36,1.1,.25,g);aR.rotation.x=1.1;
+    cyl(.24,.29,.55,0xec4899,0,1.02,-1.05,g);sph(.28,0xffd9c2,0,1.55,-1.05,g); // passenger
+    const pL=cyl(.07,.08,.58,0xec4899,-.34,1.05,-.55,g);pL.rotation.x=1.15;
+    const pR=cyl(.07,.08,.58,0xec4899,.34,1.05,-.55,g);pR.rotation.x=1.15;
+    box(.58,.32,.16,0xf97316,0,1.1,-1.05,g);
     return g;
   }
   function bananaBoat(){
@@ -7665,7 +7766,9 @@ function animate(){
     for(let i=0;i<4;i++){const z=1.5-i*1;
       cyl(.24,.29,.55,cols[i%10],0,1.05,z,g);
       sph(.28,0xffd9c2,0,1.56,z,g);
-      box(.6,.34,.16,0xf97316,0,1.12,z,g);}                        // life vests
+      box(.6,.34,.16,0xf97316,0,1.12,z,g);                        // life vests
+      const hL=cyl(.07,.08,.55,cols[i%10],-.36,1.05,z+.28,g);hL.rotation.x=1;
+      const hR=cyl(.07,.08,.55,cols[i%10],.36,1.05,z+.28,g);hR.rotation.x=1;} // holding on
     return g;
   }
   function canoe(color){
@@ -7674,9 +7777,14 @@ function animate(){
     const bow=cyl(.04,.42,1,color,0,.34,2.2,g,{roughness:.55});
     bow.rotation.x=Math.PI/2;bow.scale.x=.85;
     cyl(.24,.29,.55,0x16a34a,0,.82,-.4,g);sph(.28,0xf2c49b,0,1.34,-.4,g);
+    box(.58,.32,.16,0xf97316,0,.9,-.4,g);
+    cyl(.24,.29,.55,0xf59e0b,0,.82,1.05,g);sph(.28,0xffd9c2,0,1.34,1.05,g); // second paddler
+    box(.58,.32,.16,0xf97316,0,.9,1.05,g);
     const paddle=cyl(.035,.035,1.7,0x8a5a2e,.62,.75,-.3,g);paddle.rotation.z=.7;
     box(.3,.5,.06,0xd6a35c,1.15,.25,-.3,g);
-    return {g,paddle};
+    const paddle2=cyl(.035,.035,1.7,0x8a5a2e,-.62,.75,1.15,g);paddle2.rotation.z=-.7;
+    box(.3,.5,.06,0xd6a35c,-1.15,.25,1.15,g);
+    return {g,paddle,paddle2};
   }
   function sailboat(color){
     const g=new THREE.Group();town.add(g);
@@ -7689,7 +7797,11 @@ function animate(){
     sail.rotation.y=.12;
     const jib=box(.06,3.2,1.7,color,0,2.9,1.95,g,{roughness:.9});
     jib.rotation.y=-.1;
-    cyl(.24,.29,.55,0xdc2626,0,1.2,-1.8,g);sph(.28,0xffd9c2,0,1.72,-1.8,g);
+    cyl(.24,.29,.55,0xdc2626,0,1.2,-1.8,g);sph(.28,0xffd9c2,0,1.72,-1.8,g); // skipper
+    const sArm=cyl(.07,.08,.6,0xdc2626,.36,1.3,-1.45,g);sArm.rotation.x=1;
+    cyl(.24,.29,.55,0x2563eb,.35,1.15,.15,g);sph(.28,0xf2c49b,.35,1.67,.15,g); // crew
+    cyl(.24,.29,.55,0x22c55e,-.35,1.15,-.9,g);sph(.28,0xffd9c2,-.35,1.67,-.9,g); // passenger
+    box(.58,.32,.16,0xf97316,.35,1.22,.15,g);box(.58,.32,.16,0xf97316,-.35,1.22,-.9,g);
     return g;
   }
   const craft=[
@@ -7754,11 +7866,12 @@ function animate(){
       o.g.rotation.z=Math.sin(t*2.1+o.ph)*.07;
       o.g.rotation.x=Math.sin(t*1.7+o.ph)*.045;
       if(o.paddle)o.paddle.rotation.x=Math.sin(t*2.6+o.ph)*.55;
+      if(o.paddle2)o.paddle2.rotation.x=Math.sin(t*2.6+o.ph+Math.PI)*.55;
     });
   });
   window.__eastBeach={
     zones:ZONES.length,swimmers:swimmers.length,sunbathers:sunbathers.length,
-    craft:craft.map(c=>c.kind),boardwalkWalkers:walkers.length,
+    craft:craft.map(c=>c.kind),peopleOnCraft:'jetski2/banana4/canoe2/sail3/canal4',boardwalkWalkers:walkers.length,
     facilities:['沙灘','海水波浪','躺椅遮陽傘','沙灘排球','救生員瞭望台',
       '沖洗淋浴','更衣室','租借泳圈浮板','水上摩托車','香蕉船','獨木舟',
       '帆船','浮潛區','兒童戲水池','沙雕','貝殼','椰子樹','步道','沙堡'],
@@ -8185,7 +8298,7 @@ function animate(){
 
 /* final detail pass: clear trees clipping new facilities / driveways */
 (function clearClippingTrees(){
-  const zones=[[-70,70,-118,-66],            // dome + plaza + parking + bus + helipads
+  const zones=[[-72,72,-146,-88],            // boundary dome + plaza + parking + bus + helipads
     [113,146,-102,-26],[113,146,26,102],     // airport four districts
     [74,110,-19,19],                          // outdoor cinema
     [76,108,102,126],[76,108,-126,-102],      // market / music plaza
@@ -8368,6 +8481,135 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
 });
+
+
+/* Fill the four almost-empty green blocks (Jack 2026-12-24): extreme fill,
+   distinct lively themes, residents active, one nameplate each. */
+(function fillGreenBlocks(){
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc];
+  function folks(cx,cz,w,d,n,act){
+    const arr=[];
+    for(let i=0;i<n;i++){const p=miniPerson(cols[i%8]);
+      p.tx=cx+(Math.random()-.5)*(w-4);p.tz=cz+(Math.random()-.5)*(d-4);p.ph=Math.random()*9;
+      p.g.position.set(p.tx,0,p.tz);arr.push(p);}
+    CITY.updaters.push((dt,t)=>arr.forEach(p=>{
+      const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,dist=Math.hypot(dx,dz);
+      if(dist<.4){if(Math.random()<dt*.3){p.tx=cx+(Math.random()-.5)*(w-4);p.tz=cz+(Math.random()-.5)*(d-4);}}
+      else{p.g.position.x+=dx/dist*dt*2;p.g.position.z+=dz/dist*dt*2;p.g.rotation.y=Math.atan2(dx,dz);}
+      const sw=Math.sin(t*7.5+p.ph);
+      p.armL.rotation.x=sw*.65;p.armR.rotation.x=-sw*.65;
+      p.legL.rotation.x=-sw*.6;p.legR.rotation.x=sw*.6;
+      p.g.position.y=Math.abs(Math.sin(t*7.5+p.ph))*.07;}));
+    if(act)addVenue(cx,cz,act,4);
+    return arr;
+  }
+  function stalls(cx,cz,n,ry=0){
+    for(let i=0;i<n;i++){const x=cx+(i-(n-1)/2)*6.4;
+      eBox(4.6,2.6,3,0xe8dcc3,x,1.3,cz,{roughness:.85});
+      const aw=eBox(5,.16,3.6,cols[i%8],x,2.85,cz,{roughness:.9});aw.rotation.x=.22;
+      eBox(4.2,.5,1,cols[(i+3)%8],x,1.05,cz+1.9,{roughness:.8});}
+  }
+  function tables(cx,cz,nx,nz){
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+      const x=cx+(i-(nx-1)/2)*6,z=cz+(j-(nz-1)/2)*5.4;
+      eCyl(1.15,.14,0xf8fafc,x,.78,z);eCyl(.09,2.6,0x475569,x,1.3,z,{metalness:.5});
+      eCone(1.9,1,cols[(i+j)%8],x,2.95,z,{roughness:.9});
+      for(let k=0;k<3;k++){const a=k/3*Math.PI*2;
+        eBox(.7,.75,.7,0x9a5a2e,x+Math.cos(a)*1.7,.38,z+Math.sin(a)*1.7,{roughness:.9});}}
+  }
+  // 1) NORTH forest block (52,-84) -> glamping / camping resort
+  (function(){const cx=52,cz=-84;
+    eBox(28,.15,24,0xc9b189,cx,.1,cz,{roughness:1});
+    for(let i=0;i<6;i++){const x=cx-10+(i%3)*10,z=cz-6+Math.floor(i/3)*12;
+      const tent=eCone(2.6,3,cols[i%8],x,1.5,z,{roughness:.9});tent.scale.z=.85;
+      eBox(1.1,1.5,.14,0x1f2937,x,.75,z+2.05);
+      eCyl(.5,.5,0x78350f,x+2.6,.25,z+1.6);}
+    eCyl(1.6,.5,0x57534e,cx,.25,cz);eCone(1,1.6,0xf97316,cx,1.1,cz,{emissive:0xf97316,emissiveIntensity:1.6});
+    stalls(cx,cz+10,3);tables(cx,cz-1,2,1);
+    venueSign('北邊露營區',cx,cz+13.5,0,'#14532d','#dcfce7');
+    folks(cx,cz,26,22,12,'在北邊露營區露營烤肉');})();
+  // 2) NORTHEAST forest block (92,-84) -> forest cafe market + treehouses
+  (function(){const cx=92,cz=-84;
+    eBox(28,.15,24,0x8a7a5c,cx,.1,cz,{roughness:1});
+    stalls(cx,cz-8,4);tables(cx,cz+2,4,2);
+    for(let i=0;i<3;i++){const x=cx-10+i*10,z=cz+9;
+      eCyl(.35,4.6,0x6b4226,x,2.3,z);
+      eBox(4.4,2.8,4,0xd6a35c,x,5.6,z,{roughness:.85});
+      const roof=eCone(3.4,1.8,0x991b1b,x,7.9,z,{roughness:.9});roof.scale.z=.8;
+      eBox(1,1.4,.14,0x164e63,x,5.6,z+2.05);}
+    venueSign('東北森林咖啡市集',cx,cz+13.5,0,'#713f12','#fef3c7');
+    folks(cx,cz,26,22,14,'在東北森林咖啡市集喝咖啡逛市集');})();
+  // 3) WEST pet park block (-130,0) -> pet amusement park
+  (function(){const cx=-130,cz=0;
+    eBox(26,.15,34,0x3fa34d,cx,.1,cz,{roughness:1});
+    for(let i=0;i<5;i++){const z=cz-12+i*6; // agility hurdles + tunnels
+      eBox(3.4,.18,.5,cols[i%8],cx-6,1,z);
+      eBox(.18,1,.5,0x475569,cx-7.6,.5,z);eBox(.18,1,.5,0x475569,cx-4.4,.5,z);
+      const tun=eCyl(1.1,3.4,cols[(i+2)%8],cx+5,1.1,z,{roughness:.8});
+      tun.rotation.x=Math.PI/2;}
+    eCyl(3.6,.5,0x22d3ee,cx,.25,cz+13,{transparent:true,opacity:.8,emissive:0x0891b2,emissiveIntensity:.5});
+    stalls(cx,cz-15,3);
+    venueSign('西邊寵物樂園',cx,cz+17.5,0,'#6d28d9','#ede9fe');
+    folks(cx,cz,24,32,12,'在西邊寵物樂園遛狗玩耍');})();
+  // 4) NORTH-CENTRAL old dome green (0,-82) -> night market + stage (fills park)
+  (function(){const cx=0,cz=-82;
+    stalls(cx,cz-9,6);stalls(cx,cz+9,6);tables(cx,cz,5,2);
+    eBox(14,1,6,0x4a044e,cx-30,.5,cz,{roughness:.8});
+    eBox(14,5,.4,0x1f2937,cx-30,3.4,cz-3.2);
+    for(let i=0;i<5;i++){const p=miniPerson(cols[i%8]);
+      p.g.position.set(cx-34+i*2,1,cz);p.ph=i*1.7;
+      CITY.updaters.push((dt,t)=>{p.armL.rotation.x=-2.4+Math.sin(t*4.6+p.ph)*.7;
+        p.armR.rotation.x=-2.4+Math.cos(t*4.6+p.ph)*.7;
+        p.g.position.y=1+Math.abs(Math.sin(t*4.6+p.ph))*.22;});}
+    venueSign('北邊美食夜市',cx,cz+14.5,0,'#7f1d1d','#fee2e2');
+    folks(cx,cz,70,24,16,'在北邊美食夜市吃東西看表演');})();
+  window.__greenFill={blocks:[
+    {where:'北邊 (52,-84)',theme:'露營區'},
+    {where:'東北 (92,-84)',theme:'森林咖啡市集'},
+    {where:'西邊 (-130,0)',theme:'寵物樂園'},
+    {where:'北邊中央 (0,-82)',theme:'美食夜市'}]};
+})();
+
+/* Cardinal directions + one clear nameplate per area (Jack 2026-12-24):
+   fixed compass (north = -z), big edge signs, clutter small signs hidden. */
+(function cardinalAndLabels(){
+  const hud=document.createElement('div');
+  hud.style.cssText='position:fixed;right:12px;bottom:118px;z-index:12;width:74px;height:74px;'+
+    'border-radius:50%;background:rgba(6,18,38,.82);border:2px solid rgba(255,215,106,.75);'+
+    'color:#e8f2ff;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;pointer-events:none';
+  hud.innerHTML='<div id="compassDial" style="position:absolute;inset:0">'+
+    '<div style="position:absolute;left:50%;top:2px;transform:translateX(-50%);color:#ffd76a;font-weight:900;font-size:15px">北</div>'+
+    '<div style="position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:12px">南</div>'+
+    '<div style="position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:12px">東</div>'+
+    '<div style="position:absolute;left:5px;top:50%;transform:translateY(-50%);font-size:12px">西</div>'+
+    '<div style="position:absolute;left:50%;top:16px;transform:translateX(-50%);color:#ef4444;font-size:17px;line-height:1">▲</div></div>'+
+    '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:#ffd76a"></div>';
+  document.body.appendChild(hud);
+  const dial=hud.querySelector('#compassDial');
+  const edge=(txt,x,z,ry)=>{const sg=signPlane(txt,'#0b2a4a','#ffd76a',20,3);
+    sg.position.set(x,7,z);sg.rotation.y=ry;
+    eCyl(.16,7,0x475569,x-Math.cos(ry)*8,3.5,z+Math.sin(ry)*8,{metalness:.6});
+    eCyl(.16,7,0x475569,x+Math.cos(ry)*8,3.5,z-Math.sin(ry)*8,{metalness:.6});};
+  edge('北邊 NORTH',-92,-143,0);
+  edge('南邊 SOUTH',92,143,Math.PI);
+  edge('東邊 EAST · 機場海灘',158,-52,-Math.PI/2);
+  edge('西邊 WEST',-158,52,Math.PI/2);
+  // one clear nameplate per area: hide clutter small signs (width<=8.5 planes)
+  let hiddenSigns=0,keptSigns=0;
+  scene.traverse(o=>{
+    if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.material&&o.material.map){
+      const w=o.geometry.parameters?o.geometry.parameters.width:0;
+      if(w>0&&w<=8.5){o.visible=false;hiddenSigns++;}
+      else if(w>8.5)keptSigns++;
+    }});
+  CITY.updaters.push(()=>{
+    const dx=camera.position.x-controls.target.x,dz=camera.position.z-controls.target.z;
+    dial.style.transform='rotate('+(-Math.atan2(dx,dz)*180/Math.PI)+'deg)';
+  });
+  window.__cardinal={north:'-z',compass:true,edgeSigns:['北邊','南邊','東邊','西邊'],
+    hiddenSmallSigns:hiddenSigns,keptNameplates:keptSigns};
+})();
+
 window.__setCam=(px,py,pz,tx,ty,tz)=>{camGoal=null;camera.position.set(px,py,pz);controls.target.set(tx,ty,tz);controls.update();};
 window.__starkReady=true;
 </script>
