@@ -5503,6 +5503,472 @@ function animate(){
 /* Instancing pass: merge repeated static opaque box/cyl meshes that sit
    directly under scene/town into InstancedMesh (one draw call per group).
    Animated/transparent/named/foliage meshes are excluded. */
+
+/* =====================================================================
+   CONTINUOUS DETAIL PASS 2026-12-23 23:11 (Jack)
+   Every facility / environment / corner pushed toward real-life level:
+   street furniture, tactile paving, drains, hydrants, bus stops, tower
+   lobby + rooftop plant, plaza pigeons + kiosk, sports props, pool deck,
+   picnic/stall steam, animal-park hay + fence, forest trail, airport
+   ground detail, canal + bridges + boats (south edge), community garden
+   (north edge), roadworks, shop open/closed neon by period, steam/smoke
+   wisps. Static repeats are InstancedMesh (1 draw call per type) so mesh
+   count stays controlled; adaptive quality + label LOD unchanged.
+   ===================================================================== */
+(function continuousDetail(){
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc,0xfb923c,0x84cc16];
+  const dummy=new THREE.Object3D();let instTypes=0,instTotal=0;
+  function inst(geo,color,spots,o={}){
+    if(!spots.length)return null;
+    const im=new THREE.InstancedMesh(geo,mat(color,o),spots.length);
+    spots.forEach((s,i)=>{dummy.position.set(s[0],s[1],s[2]);
+      dummy.rotation.set(s[6]||0,s[7]||0,s[8]||0);
+      dummy.scale.set(s[3],s[4],s[5]);dummy.updateMatrix();
+      im.setMatrixAt(i,dummy.matrix);});
+    im.instanceMatrix.needsUpdate=true;im.receiveShadow=true;town.add(im);
+    instTypes++;instTotal+=spots.length;return im;
+  }
+  const S=(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>[x,y,z,sx,sy,sz,rx,ry,rz];
+  function person(x,z,color,scale=1){const p=miniPerson(color);
+    p.g.position.set(x,0,z);p.g.scale.setScalar(scale);p.ph=Math.random()*9;return p;}
+  function walkPose(p,t,sp=8,amp=.6){const sw=Math.sin(t*sp+p.ph);
+    p.armL.rotation.x=sw*amp;p.armR.rotation.x=-sw*amp;
+    p.legL.rotation.x=-sw*amp;p.legR.rotation.x=sw*amp;
+    p.g.position.y=Math.abs(Math.sin(t*sp+p.ph))*.06;}
+
+  /* ---------- streets: manholes, drains, tactile paving, reflectors ---------- */
+  const manholes=[],drains=[],tactile=[],reflectors=[],bollards=[],hydrants=[],
+        bins=[],binLids=[],planters=[],planterFlowers=[],hedges=[];
+  EW_ROADS.forEach(z=>{for(let x=-140;x<=140;x+=17.5){
+    manholes.push(S(x+((z*7)%5),.1,z+((x*3)%3)-1,.55,.07,.55));
+    drains.push(S(x+8,.1,z-5.6,1.5,.07,.5),S(x+8,.1,z+5.6,1.5,.07,.5));}});
+  NS_ROADS.forEach(x=>{for(let z=-112;z<=112;z+=19){
+    manholes.push(S(x+((z*5)%3)-1,.1,z,.55,.07,.55));}});
+  EW_ROADS.forEach(z=>NS_ROADS.forEach(x=>{
+    [[-5.8,-5.8],[5.8,-5.8],[-5.8,5.8],[5.8,5.8]].forEach(([dx,dz])=>{
+      for(let i=0;i<3;i++)for(let j=0;j<2;j++)
+        tactile.push(S(x+dx+(i-1)*.42,.12,z+dz+(j-.5)*.42,.3,.06,.3));});
+    bollards.push(S(x-6.4,.45,z-6.4,.16,.9,.16),S(x+6.4,.45,z+6.4,.16,.9,.16));
+  }));
+  for(let x=-56;x<=56;x+=4)reflectors.push(S(x,.13,24,.34,.08,.34),S(x,.13,-24,.34,.08,.34));
+  // hydrants, bins, planters along main streets
+  for(let x=-120;x<=120;x+=30){hydrants.push(S(x,.42,29.8,.3,.85,.3),S(x+15,.42,-29.8,.3,.85,.3));}
+  for(let x=-108;x<=108;x+=18){bins.push(S(x,.5,30.6,.42,1,.42),S(x+9,.5,-30.6,.42,1,.42));
+    binLids.push(S(x,1.06,30.6,.48,.12,.48),S(x+9,1.06,-30.6,.48,.12,.48));}
+  for(let x=-50;x<=50;x+=10){if(Math.abs(x)<8)continue;
+    planters.push(S(x,.4,31.8,2.6,.8,1),S(x,.4,-31.8,2.6,.8,1));
+    for(let i=0;i<5;i++){planterFlowers.push(
+      S(x-1+i*.5,.95,31.8,.24,.24,.24),S(x-1+i*.5,.95,-31.8,.24,.24,.24));}}
+  for(let x=-140;x<=140;x+=7){hedges.push(S(x,.55,122,3.4,1.1,1.2),S(x,.55,-122,3.4,1.1,1.2));}
+  inst(_geo.cyl,0x374151,manholes,{metalness:.5,roughness:.6});
+  inst(_geo.box,0x1f2937,drains,{metalness:.45});
+  inst(_geo.box,0xfacc15,tactile,{roughness:.9});
+  inst(_geo.box,0xf8fafc,reflectors,{emissive:0xffffff,emissiveIntensity:.7});
+  inst(_geo.cyl,0x475569,bollards,{metalness:.6});
+  inst(_geo.cyl,0xdc2626,hydrants,{roughness:.5});
+  inst(_geo.cyl,0x166534,bins,{roughness:.7});
+  inst(_geo.cyl,0x14532d,binLids,{roughness:.7});
+  inst(_geo.box,0x78716c,planters,{roughness:.95});
+  inst(_geo.sph,0xec4899,planterFlowers,{emissive:0xec4899,emissiveIntensity:.25});
+  inst(_geo.box,0x1d6b38,hedges,{roughness:1});
+  // hydrant caps + mailbox + newspaper boxes (few, detailed)
+  hydrants.forEach(s=>eSph(.2,0xfacc15,s[0],.95,s[2],{metalness:.5}));
+  [[-20,30.8],[38,-30.8],[-84,30.8]].forEach(([x,z])=>{
+    eBox(1.1,1.5,.9,0xdc2626,x,.95,z,{roughness:.5});
+    eBox(.8,.14,.1,0x7f1d1d,x,1.45,z+.47);
+    const s=signPlane('郵筒 POST','#991b1b','#ffffff',2.2,.6);s.position.set(x,2.15,z);});
+  // street name signs at main crossings
+  [['史塔克大道',-32,29],['中央公園路',32,-29],['機場路',72,29],['河濱路',-72,-29]]
+  .forEach(([name,x,z])=>{eCyl(.09,3.4,0x475569,x,1.7,z,{metalness:.6});
+    const s=signPlane(name,'#14532d','#ffffff',5.4,1.1);s.position.set(x,3.6,z);});
+  // speed bumps near plaza crossings
+  [-18,18].forEach(x=>{for(let i=0;i<6;i++)
+    eBox(1.1,.22,.9,i%2?0xfacc15:0x1f2937,x-2.75+i*1.1,.16,24,{roughness:.8});});
+
+  /* ---------- bus stops with waiting people + arriving bus hint ---------- */
+  const waiters=[];
+  [[-44,30.4,0],[44,-30.4,Math.PI],[-84,-30.4,Math.PI],[84,30.4,0]].forEach(([x,z,ry],bi)=>{
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;town.add(g);
+    box(6.4,.18,2.2,0x334155,0,2.9,0,g,{metalness:.4});
+    [-2.9,2.9].forEach(dx=>cyl(.09,.09,2.9,0x475569,dx,1.45,-.85,g,{metalness:.6}));
+    box(6,.9,.08,0x7dd3fc,0,1.5,-.95,g,{transparent:true,opacity:.3,roughness:.15});
+    box(5,.12,.6,0x9a5a2e,0,.62,-.45,g,{roughness:.85});
+    box(1.3,1.9,.12,0xf59e0b,3.6,1.35,0,g,{emissive:0xf59e0b,emissiveIntensity:.35});
+    const s=signPlane('公車站 BUS STOP','#1e3a8a','#dbeafe',5.6,1.1);
+    s.position.set(x,3.7,z);
+    for(let i=0;i<3;i++){const p=person(x-2+i*2,z+(ry? -1.6:1.6),cols[(bi*3+i)%10]);
+      p.g.rotation.y=ry?0:Math.PI;p.seat=i===1;waiters.push(p);
+      if(p.seat){p.g.position.y=.28;p.legL.rotation.x=-1.4;p.legR.rotation.x=-1.4;}}
+  });
+  CITY.updaters.push((dt,t)=>waiters.forEach(p=>{
+    if(p.seat){p.armR.rotation.x=-1.9+Math.sin(t*1.4+p.ph)*.25;} // phone
+    else{p.g.rotation.y+=(Math.sin(t*.4+p.ph)*.004);
+      p.armL.rotation.x=Math.sin(t*1.1+p.ph)*.14;}}));
+
+  /* ---------- tower: lobby ropes, directory, plants, rooftop plant ---------- */
+  const pots=[],potLeaves=[];
+  for(let f=0;f<6;f++){const y=f*FH;
+    [[-14.5,6.2],[14.5,6.2],[-14.5,-6.2],[14.5,-6.2]].forEach(([x,z])=>{
+      pots.push(S(x,y+.55,z,.5,1.1,.5));
+      potLeaves.push(S(x,y+1.65,z,.85,.95,.85));});}
+  inst(_geo.cyl,0xb45309,pots,{roughness:.85});
+  inst(_geo.sph,0x22c55e,potLeaves,{roughness:.95});
+  // lobby queue ropes + directory + red carpet
+  eBox(7,.06,16,0x991b1b,0,.24,10,{roughness:.95});
+  [-3.4,3.4].forEach(x=>{for(let z=4;z<=16;z+=4){
+    eCyl(.09,1,0xd4af37,x,.7,z,{metalness:.8,roughness:.3});
+    eSph(.14,0xd4af37,x,1.28,z,{metalness:.8});}
+    const rope=eBox(.09,.09,12,0x7f1d1d,x,1.12,10,{roughness:.9});});
+  const dir=signPlane('樓層導覽 DIRECTORY 1F-6F','#0b2a4a','#ffd76a',7.5,1.5);
+  dir.position.set(-11,2.6,7.6);
+  eBox(8,.5,2.6,0x1e293b,-11,.45,7.6,{metalness:.4});
+  // entrance canopy + revolving-door hint + planters
+  eBox(13,.35,5,0x0ea5e9,0,4.6,10.6,{transparent:true,opacity:.55,emissive:0x38bdf8,emissiveIntensity:.5});
+  [-5.8,5.8].forEach(x=>eCyl(.13,4.6,0x94a3b8,x,2.3,12.6,{metalness:.7}));
+  eCyl(1.5,3.4,0x7dd3fc,0,1.9,8.6,{transparent:true,opacity:.35,roughness:.12});
+  // rooftop: AC units, water tank, antenna beacon, helipad edge lights
+  const roofY=6*FH;
+  [[-12,-4],[-8,-4],[10,-5],[13,-5],[-12,4]].forEach(([x,z],i)=>{
+    eBox(3.2,1.7,2.4,0x94a3b8,x,roofY+1.1,z,{metalness:.55,roughness:.45});
+    eCyl(.75,.25,0x475569,x,roofY+2.05,z,{metalness:.6});});
+  eCyl(1.9,3.4,0xb45309,13.5,roofY+2.2,4.5,{roughness:.8});
+  eCone(2.2,1.2,0x92400e,13.5,roofY+4.5,4.5,{roughness:.85});
+  const beacon=eSph(.3,0xef4444,0,roofY+6.6,0,{emissive:0xef4444,emissiveIntensity:2.5});
+  const padLights=[];
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2;
+    padLights.push(S(Math.cos(a)*6.4,roofY+.45,Math.sin(a)*6.4,.17,.17,.17));}
+  inst(_geo.sph,0x22c55e,padLights,{emissive:0x22c55e,emissiveIntensity:2});
+  CITY.updaters.push((dt,t)=>{beacon.material=mat(0xef4444,
+    {emissive:0xef4444,emissiveIntensity:(Math.sin(t*3.2)>0?2.8:.25)});});
+
+  /* ---------- plaza: pigeons, kiosk, drinking fountain, bike rack ---------- */
+  const pigeons=[];
+  for(let i=0;i<14;i++){const g=new THREE.Group();
+    const bx=-26+rnd()*52,bz=36+rnd()*18;g.position.set(bx,0,bz);town.add(g);
+    const body=sph(.3,0x94a3b8,0,.34,0,g,{roughness:.9});body.scale.set(1,.85,1.35);
+    sph(.17,0x64748b,0,.55,.34,g);const beak=eCone(.06,.2,0xf59e0b,0,0,0);
+    beak.position.set(0,0,0);beak.visible=false;
+    const tail=box(.3,.05,.42,0x475569,0,.4,-.42,g);tail.rotation.x=-.5;
+    pigeons.push({g,bx,bz,ph:rnd()*9,sp:.5+rnd()});}
+  CITY.updaters.push((dt,t)=>pigeons.forEach(p=>{
+    const a=t*.14*p.sp+p.ph;
+    p.g.position.x=p.bx+Math.sin(a)*3.2;p.g.position.z=p.bz+Math.cos(a*.8)*2.4;
+    p.g.rotation.y=Math.atan2(Math.cos(a)*3.2,-Math.sin(a*.8)*1.9);
+    p.g.rotation.x=Math.max(0,Math.sin(t*3.4+p.ph))*.55; // pecking
+    if(Math.sin(t*.23+p.ph*3)>.965)p.g.position.y=.6+Math.sin(t*9+p.ph)*.2;
+    else p.g.position.y=0;}));
+  // info kiosk + clock + drinking fountain
+  eBox(3.4,3,3.4,0x0b2a4a,-40,1.5,52,{roughness:.6});
+  eCone(3,1.4,0xd4af37,-40,3.7,52,{metalness:.6,roughness:.35});
+  const kiosk=signPlane('遊客資訊 INFO','#0b2a4a','#ffd76a',4.6,1.1);
+  kiosk.position.set(-40,2.5,53.78);
+  eCyl(.16,5.6,0x334155,40,2.8,52,{metalness:.6});
+  eCyl(1.05,.35,0xf8fafc,40,5.9,52,{emissive:0xffffff,emissiveIntensity:.5});
+  const hourH=eBox(.12,.75,.1,0x111827,40,6.15,52.22);
+  const minH=eBox(.09,1,.1,0x111827,40,6.3,52.24);
+  CITY.updaters.push((dt,t)=>{hourH.rotation.z=-t*.05;minH.rotation.z=-t*.6;});
+  eCyl(.55,1.05,0x94a3b8,34,.55,36,{metalness:.6});
+  eSph(.3,0x7dd3fc,34,1.35,36,{transparent:true,opacity:.7,emissive:0x38bdf8,emissiveIntensity:.8});
+  // bike rack + parked bikes
+  const rackBars=[];
+  for(let i=0;i<6;i++)rackBars.push(S(-48+i*1.5,.55,33,.09,1.1,.09));
+  inst(_geo.cyl,0x475569,rackBars,{metalness:.65});
+  for(let i=0;i<4;i++){const x=-48+i*3,z=33.9,c=cols[i*2];
+    [ -.75,.75].forEach(dx=>{const w=eMesh(_geo.torus,0x1f2937,x+dx,.62,z,.62,.62,.62,{roughness:.6});
+      w.rotation.y=0;});
+    const frame=eBox(1.5,.09,.09,c,x,1.02,z,{metalness:.5});frame.rotation.z=.18;
+    eBox(.5,.09,.3,0x111827,x-.35,1.28,z);eBox(.09,.5,.09,0x475569,x+.72,1.15,z);}
+
+  /* ---------- sports props: basketball / baseball / track / pool / gym ---------- */
+  // basketball: ball rack, water cooler, scoreboard
+  eBox(4.6,.16,1.6,0x475569,-92,.5,72.5,{metalness:.5});
+  for(let i=0;i<5;i++)eSph(.42,0xea580c,-93.8+i*.95,1.05,72.5,{roughness:.75});
+  eCyl(.5,1.3,0xf8fafc,-86.5,.65,72.5);eCyl(.34,.7,0x38bdf8,-86.5,1.65,72.5,
+    {transparent:true,opacity:.75});
+  const sb=signPlane('HOME 48 : 45 GUEST','#111827','#facc15',8,1.7);
+  sb.position.set(-92,5.4,70.8);
+  // baseball: bat rack, helmet shelf, foul poles already? add dugout bench detail
+  for(let i=0;i<6;i++){const bat=eCyl(.06,1.7,0xd6a35c,80+i*.55,.95,74,{roughness:.8});
+    bat.rotation.z=.28;}
+  for(let i=0;i<4;i++)eSph(.34,cols[i],88+i*.9,1.15,73.6,{roughness:.4});
+  eBox(4.4,.14,1,0x475569,89.4,.75,73.6,{metalness:.5});
+  // track: hurdles row + starting blocks + cone markers
+  const hurdles=[],hurdleLegs=[];
+  for(let i=0;i<6;i++){const x=-104+i*4.6;
+    hurdles.push(S(x,1.02,-76,1.9,.3,.1));
+    hurdleLegs.push(S(x-.8,.5,-76,.09,1,.09),S(x+.8,.5,-76,.09,1,.09));}
+  inst(_geo.box,0xf8fafc,hurdles,{roughness:.6});
+  inst(_geo.box,0x334155,hurdleLegs,{metalness:.5});
+  const cones=[];
+  for(let i=0;i<10;i++)cones.push(S(-106+i*3.1,.4,-92.5,.42,.8,.42));
+  inst(_geo.cone,0xf97316,cones,{roughness:.7});
+  // pool deck: lane ropes floats, kickboards, towel rack, shower
+  const floats=[];
+  for(let lane=0;lane<4;lane++)for(let i=0;i<12;i++)
+    floats.push(S(-60+lane*5.2,.62,76+i*1.45,.22,.22,.22));
+  inst(_geo.sph,0xef4444,floats,{roughness:.6});
+  for(let i=0;i<6;i++)eBox(1.1,.12,.7,cols[i],-64.5,.35+i*.16,90,{roughness:.8});
+  eCyl(.09,2.6,0x94a3b8,-40,1.3,92,{metalness:.65});
+  eSph(.34,0x7dd3fc,-40,2.85,92,{transparent:true,opacity:.65,emissive:0x38bdf8,emissiveIntensity:.7});
+  for(let i=0;i<4;i++)eBox(1.5,1.9,.08,cols[i+2],-66+i*1.8,1.15,72.6,{roughness:.95});
+  eBox(7.6,.1,.1,0x475569,-63.3,2.2,72.6,{metalness:.6});
+  // gym zones: weight plates stack, medicine balls, water station
+  [[-92,44],[92,-44]].forEach(([cx,cz])=>{
+    for(let i=0;i<5;i++)eCyl(.55-i*.05,.22,0x1f2937,cx+12.5,.25+i*.24,cz+9,{metalness:.55});
+    for(let i=0;i<4;i++)eSph(.42,cols[i+1],cx-12.5+i*1.05,.45,cz+9.5,{roughness:.8});
+    eCyl(.5,1.3,0xf8fafc,cx+13,.65,cz-9);eCyl(.34,.7,0x38bdf8,cx+13,1.65,cz-9,
+      {transparent:true,opacity:.75});});
+
+  /* ---------- picnic / stalls steam + crates + string lights ---------- */
+  function steam(x,y,z,n=90,spread=1.1,rise=3.4){
+    const pos=new Float32Array(n*3),seed=[];
+    for(let i=0;i<n;i++)seed.push(Math.random());
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xf1f5f9,
+      size:.34,transparent:true,opacity:.4,depthWrite:false}));
+    pts.position.set(x,y,z);town.add(pts);
+    CITY.updaters.push((dt,t)=>{for(let i=0;i<n;i++){
+      const f=(seed[i]+t*.16)%1;
+      pos[i*3]=Math.sin((f*6+seed[i]*9))*spread*f;
+      pos[i*3+1]=f*rise;pos[i*3+2]=Math.cos(f*5+seed[i]*7)*spread*f*.7;}
+      geo.attributes.position.needsUpdate=true;});
+    return pts;
+  }
+  steam(92,2.6,44);steam(-92,2.6,114);steam(0,2.8,58.5,70,.9,2.8);
+  steam(54,3.2,12,60,.8,2.6); // gas-station shop vent wisp
+  // string lights over picnic zones (instanced bulbs, glow at dusk/night)
+  const bulbs=[];
+  [[92,44],[-92,114]].forEach(([cx,cz])=>{
+    for(let r=0;r<3;r++)for(let i=0;i<13;i++){
+      const x=cx-13+i*2.15,z=cz-8+r*8;
+      bulbs.push(S(x,4.6-Math.sin(i/12*Math.PI)*.7,z,.17,.17,.17));}});
+  const bulbMesh=inst(_geo.sph,0xffd76a,bulbs,{emissive:0xffc46b,emissiveIntensity:1.2});
+  // crates + gas bottles beside stalls
+  const crates=[];
+  [[84,38],[100,50],[-100,108],[-84,120],[8,57],[-10,60]].forEach(([x,z])=>{
+    crates.push(S(x,.4,z,1.1,.8,1.1),S(x+.3,1.15,z+.2,.95,.7,.95,0,.4,0));});
+  inst(_geo.box,0xb45309,crates,{roughness:.9});
+  [[86,52],[-86,106]].forEach(([x,z])=>{
+    eCyl(.42,1.5,0x64748b,x,.75,z,{metalness:.6});eCyl(.16,.3,0x334155,x,1.65,z,{metalness:.6});});
+
+  /* ---------- animal park + forest trail detail ---------- */
+  const hay=[],fencePosts=[];
+  for(let i=0;i<9;i++)hay.push(S(-104+rnd()*26,.45,-12+rnd()*24,.95,.9,.95,Math.PI/2,0,0));
+  inst(_geo.cyl,0xe7c98a,hay,{roughness:1});
+  for(let x=-108;x<=-76;x+=4){fencePosts.push(S(x,.55,17.5,.14,1.1,.14),S(x,.55,-17.5,.14,1.1,.14));}
+  inst(_geo.box,0x8a5a2e,fencePosts,{roughness:.9});
+  eBox(33,.12,.12,0x9a5a2e,-92,.95,17.5,{roughness:.9});
+  eBox(33,.12,.12,0x9a5a2e,-92,.55,17.5,{roughness:.9});
+  eBox(33,.12,.12,0x9a5a2e,-92,.95,-17.5,{roughness:.9});
+  eBox(33,.12,.12,0x9a5a2e,-92,.55,-17.5,{roughness:.9});
+  // water trough + salt lick + bird houses on posts
+  eBox(3.4,.7,1.2,0x64748b,-98,.35,8,{metalness:.45});
+  eBox(3.1,.14,.95,0x22d3ee,-98,.72,8,{transparent:true,opacity:.8,emissive:0x0891b2,emissiveIntensity:.5});
+  [[-84,12],[-102,-8],[-88,-13]].forEach(([x,z])=>{
+    eCyl(.08,2.6,0x6b4226,x,1.3,z);eBox(.8,.9,.8,0xec4899,x,2.95,z,{roughness:.8});
+    eCone(.75,.6,0x92400e,x,3.65,z,{roughness:.85});eSph(.13,0x111827,x,2.95,z+.42);});
+  // forest parks: trail markers, mushroom clusters, fallen log, signposts
+  const shrooms=[];
+  [[92,-84],[52,-84]].forEach(([cx,cz])=>{
+    for(let i=0;i<16;i++)shrooms.push(S(cx+(rnd()-.5)*24,.22,cz+(rnd()-.5)*20,.3,.42,.3));
+    const log=eCyl(.5,7,0x6b4226,cx-6,.5,cz+6,{roughness:1});
+    log.rotation.z=Math.PI/2;log.rotation.y=.5;
+    eCyl(.09,2.4,0x6b4226,cx+8,1.2,cz-8);
+    const s=signPlane('步道 TRAIL →','#14532d','#dcfce7',4.6,1);
+    s.position.set(cx+8,2.6,cz-8);});
+  inst(_geo.cone,0xef4444,shrooms,{roughness:.85});
+
+  /* ---------- airport ground detail ---------- */
+  const chocks=[],conesA=[],bags=[];
+  [[122,-16],[138,-6],[124,12]].forEach(([x,z])=>{
+    chocks.push(S(x-2,.22,z+3.4,.7,.44,.5),S(x+2,.22,z+3.4,.7,.44,.5),
+                S(x-2,.22,z-3.4,.7,.44,.5),S(x+2,.22,z-3.4,.7,.44,.5));
+    for(let i=0;i<4;i++)bags.push(S(x+5.5,.4,z-2+i*1.25,1,.8,.85,0,rnd()*.6,0));});
+  for(let z=-56;z<=56;z+=14)conesA.push(S(144.5,.4,z,.42,.8,.42));
+  inst(_geo.box,0xfacc15,chocks,{roughness:.8});
+  inst(_geo.cone,0xf97316,conesA,{roughness:.7});
+  inst(_geo.box,0x2563eb,bags,{roughness:.8});
+  // fuel truck + belt loader + pushback tug on apron
+  function serviceVehicle(x,z,color,ry){
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;town.add(g);
+    box(4.6,1.5,1.9,color,0,1.15,0,g,{metalness:.35,roughness:.5});
+    box(1.5,1.3,1.8,0xe2e8f0,2.9,1.05,0,g,{metalness:.3});
+    box(.9,.7,1.6,0x164e63,3.35,1.35,0,g);
+    [[-1.7,-.95],[1.7,-.95],[-1.7,.95],[1.7,.95]].forEach(([dx,dz])=>{
+      const w=cyl(.48,.48,.3,0x111827,dx,.48,dz,g,{roughness:.9});w.rotation.x=Math.PI/2;});
+    const bc=sph(.16,0xf59e0b,2.9,1.95,0,g,{emissive:0xf59e0b,emissiveIntensity:2});
+    CITY.updaters.push((dt,t)=>{bc.material=mat(0xf59e0b,
+      {emissive:0xf59e0b,emissiveIntensity:Math.sin(t*6+x)>0?2.6:.3});});
+    return g;
+  }
+  serviceVehicle(131,-14,0xf8fafc,.4);serviceVehicle(127,4,0xf59e0b,-.3);
+  serviceVehicle(136,16,0x38bdf8,.9);
+  const belt=eBox(5.5,.35,1.1,0x334155,129,1.7,-9,{metalness:.5});belt.rotation.z=.32;
+
+  /* ---------- parking + gas detail ---------- */
+  const wheelStops=[];
+  for(let i=0;i<6;i++){wheelStops.push(S(44+i*4,.18,-20.6,1.7,.36,.35),
+                                       S(44+i*4,.18,-7.4,1.7,.36,.35));}
+  inst(_geo.box,0xfacc15,wheelStops,{roughness:.8});
+  const evSign=signPlane('電動車充電 EV CHARGE','#14532d','#86efac',7.5,1.4);
+  evSign.position.set(64,2.8,-21.5);
+  [-1.6,0,1.6].forEach(dx=>{eBox(.8,1.5,.6,0x166534,64+dx,.75,-20.4,{roughness:.6});
+    eSph(.14,0x22c55e,64+dx,1.62,-20.05,{emissive:0x22c55e,emissiveIntensity:2});});
+  // gas: air/water machine, vacuum, price totem detail, canopy edge lights
+  eBox(1.1,1.7,.8,0x2563eb,44.5,.85,19.5,{roughness:.55});
+  const airS=signPlane('打氣 AIR','#1e3a8a','#dbeafe',3.4,.9);airS.position.set(44.5,2.2,19.5);
+  eCyl(.55,1.5,0xdc2626,63.5,.75,19.5,{roughness:.55});
+  const canopyLights=[];
+  for(let i=0;i<9;i++)canopyLights.push(S(46.5+i*1.9,5.15,17.6,.2,.2,.2));
+  inst(_geo.sph,0xfff2c4,canopyLights,{emissive:0xffdf8a,emissiveIntensity:2});
+
+  /* ---------- shops / homes: open-closed neon, AC units, balconies ---------- */
+  const neonMats=[];
+  function neonSign(text,x,y,z,ry=0){
+    const s=signPlane(text,'#111827','#7ee2a8',5.2,1.15);
+    s.position.set(x,y,z);s.rotation.y=ry;neonMats.push(s.material);return s;
+  }
+  neonSign('營業中 OPEN',-54,3.4,13.4);neonSign('營業中 OPEN',54,3.2,4.4);
+  neonSign('24H 便利商店',-92,3.6,-30.5,Math.PI);neonSign('咖啡 COFFEE',92,3.6,30.5);
+  // AC outdoor units + water tanks on outer-ring rooftops (instanced)
+  const acUnits=[],tanks=[];
+  for(let i=0;i<46;i++){const x=-138+rnd()*252,z=rnd()<.5?-114+(rnd()-.5)*14:114+(rnd()-.5)*14;
+    if(x>112&&Math.abs(z)<70)continue;
+    acUnits.push(S(x,6.5+rnd()*7,z,1.15,.85,.55,0,rnd()<.5?0:Math.PI,0));}
+  for(let i=0;i<14;i++){const x=-130+rnd()*240,z=rnd()<.5?-114:114;
+    tanks.push(S(x,9.5+rnd()*6,z,1.15,1.9,1.15));}
+  inst(_geo.box,0xd6dde6,acUnits,{metalness:.45,roughness:.5});
+  inst(_geo.cyl,0xb45309,tanks,{roughness:.8});
+  // laundry lines on outer homes (colorful cloth, sways in wind)
+  const cloths=[];
+  for(let i=0;i<26;i++){const x=-132+rnd()*248,z=(rnd()<.5?-108:108)+(rnd()-.5)*6;
+    if(x>112)continue;
+    const c=eBox(1.15,1.35,.06,cols[i%10],x,4.6+rnd()*2.4,z,{roughness:.95});
+    cloths.push({c,ph:rnd()*9});}
+  CITY.updaters.push((dt,t)=>cloths.forEach(o=>{
+    o.c.rotation.x=Math.sin(t*(1.6+windAmt*3)+o.ph)*(.12+windAmt*.3);}));
+
+  /* ---------- canal south edge: water, bridges, boats, ducks, lamps ---------- */
+  eBox(300,.5,9,0x0e7490,0,-.05,133,{transparent:true,opacity:.88,roughness:.18,metalness:.3,
+    emissive:0x155e75,emissiveIntensity:.35});
+  eBox(300,.7,1.4,0x64748b,0,.3,128.2,{roughness:.9});
+  eBox(300,.7,1.4,0x64748b,0,.3,137.8,{roughness:.9});
+  const canalLamps=[];
+  for(let x=-140;x<=140;x+=14)canalLamps.push(S(x,2.5,128.2,.13,5,.13));
+  inst(_geo.cyl,0x334155,canalLamps,{metalness:.6});
+  const canalBulbs=canalLamps.map(s=>S(s[0],5.2,128.2,.3,.3,.3));
+  inst(_geo.sph,0xfff2c4,canalBulbs,{emissive:0xffdf8a,emissiveIntensity:1.6});
+  const canalSign=signPlane('河濱運河 CANAL','#155e75','#cffafe',11,1.8);
+  canalSign.position.set(0,3.4,127.4);
+  [-52,52].forEach(x=>{ // arched bridges
+    const deck=eBox(6,.5,13,0x9a5a2e,x,1.15,133,{roughness:.85});deck.rotation.x=0;
+    [-2.7,2.7].forEach(dx=>{eBox(.18,.9,13,0x6b4226,x+dx,1.85,133,{roughness:.9});
+      for(let i=0;i<7;i++)eBox(.14,1,.14,0x6b4226,x+dx,1.6,127.6+i*1.8,{roughness:.9});});
+    const bs=signPlane('景觀橋','#713f12','#fef3c7',4.4,1);bs.position.set(x,3.1,127.2);});
+  const boats=[];
+  for(let i=0;i<3;i++){const g=new THREE.Group();town.add(g);
+    const hull=box(5.6,.9,2,cols[i*3],0,.55,0,g,{roughness:.6});
+    const bow=cyl(.05,1,1.8,cols[i*3],3.4,.55,0,g,{roughness:.6});
+    bow.rotation.z=Math.PI/2;bow.scale.z=.9;
+    box(2.2,1.3,1.6,0xf8fafc,-.6,1.6,0,g,{roughness:.6});
+    box(2.5,.16,1.9,0x991b1b,-.6,2.35,0,g);
+    cyl(.07,.07,3.4,0x6b4226,1.5,2.4,0,g);
+    const sail=box(.06,2.4,1.7,0xf8fafc,1.5,2.5,.85,g,{roughness:.9});
+    boats.push({g,x:-120+i*85,dir:i%2?-1:1,sp:2.2+i*.7,ph:i*2.1});}
+  const ducks=[];
+  for(let i=0;i<8;i++){const g=new THREE.Group();town.add(g);
+    const b=sph(.34,0xf8fafc,0,.3,0,g);b.scale.set(1.25,.8,1);
+    sph(.2,0xf8fafc,.4,.58,0,g);const bk=box(.3,.09,.2,0xf59e0b,.66,.55,0,g);
+    ducks.push({g,x:-90+i*22,z:131.5+(i%3)*1.6,dir:i%2?-1:1,ph:i*1.3});}
+  CITY.updaters.push((dt,t)=>{
+    boats.forEach(b=>{b.x+=b.dir*b.sp*dt;
+      if(b.x>142)b.dir=-1;if(b.x<-142)b.dir=1;
+      b.g.position.set(b.x,.12+Math.sin(t*1.6+b.ph)*.09,b.dir>0?131.4:134.8);
+      b.g.rotation.y=b.dir>0?0:Math.PI;
+      b.g.rotation.z=Math.sin(t*1.3+b.ph)*.035;});
+    ducks.forEach(d=>{d.x+=d.dir*dt*1.15;
+      if(d.x>140)d.dir=-1;if(d.x<-140)d.dir=1;
+      d.g.position.set(d.x,.1+Math.sin(t*2.6+d.ph)*.06,d.z+Math.sin(t*.7+d.ph)*.5);
+      d.g.rotation.y=d.dir>0?0:Math.PI;});});
+  // canal-side strollers + fisher
+  const strollers=[];
+  for(let i=0;i<6;i++){const p=person(-110+i*42,126.6,cols[(i*2+1)%10]);
+    strollers.push({p,x:-110+i*42,dir:i%2?-1:1,sp:1.6+rnd()});}
+  const fisher=person(-30,127.6,0x166534);fisher.g.rotation.y=0;
+  const rod=eCyl(.035,4.6,0x6b4226,-30,1.9,129.6);rod.rotation.x=1.05;
+  CITY.updaters.push((dt,t)=>{strollers.forEach(s=>{s.x+=s.dir*s.sp*dt;
+      if(s.x>138)s.dir=-1;if(s.x<-138)s.dir=1;
+      s.p.g.position.x=s.x;s.p.g.rotation.y=s.dir>0?Math.PI/2:-Math.PI/2;
+      walkPose(s.p,t,7.4,.55);});
+    fisher.armR.rotation.x=-1.5+Math.sin(t*.8)*.14;});
+
+  /* ---------- community garden north edge ---------- */
+  const beds=[],crops=[];
+  for(let r=0;r<3;r++)for(let i=0;i<12;i++){const x=-110+i*19,z=-131+r*3.6;
+    beds.push(S(x,.35,z,7,.7,2.6));
+    for(let j=0;j<6;j++)crops.push(S(x-2.8+j*1.12,.95,z,.42,.55,.42));}
+  inst(_geo.box,0x5b3a1e,beds,{roughness:1});
+  inst(_geo.sph,0x22c55e,crops,{roughness:.95});
+  const gardenSign=signPlane('社區菜園 COMMUNITY GARDEN','#14532d','#dcfce7',13,1.9);
+  gardenSign.position.set(0,3,-126.4);
+  const gardeners=[];
+  for(let i=0;i<5;i++){const p=person(-88+i*40,-128.6,cols[i*2]);
+    p.g.rotation.y=Math.PI;gardeners.push(p);}
+  CITY.updaters.push((dt,t)=>gardeners.forEach(p=>{
+    p.g.rotation.x=.5+Math.sin(t*1.5+p.ph)*.22;
+    p.armR.rotation.x=-1.2+Math.sin(t*2.2+p.ph)*.5;}));
+  // greenhouse
+  eBox(12,3.6,7,0x7dd3fc,118,1.8,-130,{transparent:true,opacity:.35,roughness:.15});
+  const ghRoof=eCone(5.4,2.2,0x7dd3fc,118,4.7,-130,{transparent:true,opacity:.35,roughness:.15});
+  ghRoof.scale.z=.72;
+
+  /* ---------- roadworks corner: cones, barrier, digger, workers ---------- */
+  const rwCones=[];
+  for(let i=0;i<8;i++)rwCones.push(S(-38+i*2.2,.42,60.5,.45,.85,.45),S(-38+i*2.2,.42,67.5,.45,.85,.45));
+  inst(_geo.cone,0xf97316,rwCones,{roughness:.7});
+  eBox(9,.9,.25,0xf8fafc,-30,1,60.5,{roughness:.7});
+  for(let i=0;i<5;i++)eBox(1.1,.92,.27,0xef4444,-33.6+i*1.8,1,60.5,{roughness:.7});
+  const rwSign=signPlane('道路施工 ROAD WORK','#713f12','#fef3c7',7.5,1.5);
+  rwSign.position.set(-42,2.6,60.5);
+  const digger=new THREE.Group();digger.position.set(-28,0,64);town.add(digger);
+  box(3.6,1,2.2,0x334155,0,.55,0,digger,{roughness:.8});
+  box(2.4,1.5,2,0xf59e0b,-.3,1.8,0,digger,{metalness:.35});
+  box(1.1,1.2,1.7,0x164e63,-1,2.9,0,digger);
+  const armPivot=new THREE.Group();armPivot.position.set(1.1,2.3,0);digger.add(armPivot);
+  const arm=box(3.6,.5,.55,0xf59e0b,1.7,.5,0,armPivot,{metalness:.35});arm.rotation.z=-.35;
+  const bucket=box(1,.9,1.1,0x475569,3.6,-.7,0,armPivot,{metalness:.5});
+  eCone(1.6,1.3,0x8a5a2e,-22,.65,64,{roughness:1}); // dirt pile
+  const workers=[person(-25,61.5,0xf97316),person(-33,66.5,0xfacc15)];
+  workers.forEach(p=>{const hat=sph(.44,0xfacc15,0,2.02,0,p.g,{roughness:.5});hat.scale.y=.55;});
+  CITY.updaters.push((dt,t)=>{armPivot.rotation.z=Math.sin(t*.85)*.34-.1;
+    workers.forEach((p,i)=>{p.armR.rotation.x=-1.6+Math.sin(t*2.4+p.ph)*.7;
+      p.g.rotation.x=.28+Math.sin(t*2.4+p.ph)*.16;});});
+
+  /* ---------- period-driven life: neon + string lights + shop glow ---------- */
+  CITY.updaters.push((dt,t)=>{
+    const night=CITY.period==='夜晚',dusk=CITY.period==='黃昏'||CITY.period==='清晨';
+    const glow=night?1:dusk?.65:.25;
+    neonMats.forEach(m=>{m.color.setScalar(.45+glow*.75);});
+    if(bulbMesh)bulbMesh.material=mat(0xffd76a,
+      {emissive:0xffc46b,emissiveIntensity:.35+glow*1.9});
+  });
+
+  window.__continuousDetail20261223={instancedTypes:instTypes,instancedInstances:instTotal,
+    streets:'manholes/drains/tactile/reflectors/bollards/hydrants/bins/planters/hedges/mailboxes/street-signs/speed-bumps',
+    busStops:4,busWaiters:waiters.length,towerLobby:true,rooftopPlant:true,
+    plazaPigeons:pigeons.length,kioskClock:true,bikeRack:true,
+    sportsProps:true,poolDeck:true,steamWisps:4,stringLights:bulbs.length,
+    animalPark:'hay/fence/trough/birdhouses',forestTrail:true,
+    airportGround:'chocks/cones/bags/service-vehicles/belt-loader',
+    parkingGas:'wheel-stops/EV-charge/air-machine/canopy-lights',
+    shopsHomes:'open-neon/AC-units/water-tanks/laundry',
+    canal:'water/bridges/boats/ducks/strollers/fisher',
+    communityGarden:true,greenhouse:true,roadworks:true,
+    residents:TOWN.residents.length};
+})();
+
+
 (function instanceStatic(){
   const foliage=new Set([...(CITY.foliage||[]),...(window.__foliage||[])]);
   const groups=new Map();let before=0;
