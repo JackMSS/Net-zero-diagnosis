@@ -53,7 +53,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const W=34, D=17, FH=4.8, FLOORS=6;
+const W=34, D=17, FH=4.8, FLOORS=7;
 const floorY=i=>i*FH;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x050b18);
@@ -98,8 +98,8 @@ function label(text,color='#fff',scale=1){
 }
 
 /* ---------- building ---------- */
-const floorNames=['1F 大廳','2F','3F','4F','5F Iron Man 辦公室','6F 超大會議室'];
-const floorAccent=[0x22c55e,0xe63946,0x38bdf8,0xf472b6,0xf59e0b,0xffd76a];
+const floorNames=['1F 迎賓大廳','2F 辦公室','3F 辦公室','4F 辦公室','5F 辦公室','6F 決策層·戰情會議','7F Penthouse Lounge'];
+const floorAccent=[0x22c55e,0xe63946,0x38bdf8,0xf472b6,0xf59e0b,0xffd76a,0x67e8f9];
 for(let i=0;i<FLOORS;i++){
   const y=floorY(i);
   box(W,.35,D,0x7dd3fc,0,y,0,scene,{transparent:true,opacity:.16,depthWrite:false,emissive:0x38bdf8,emissiveIntensity:.18}); // glass slab
@@ -113,18 +113,18 @@ for(let i=0;i<FLOORS;i++){
   // ceiling lights
   for(let x=-12;x<=12;x+=8) box(3,.08,.7,0xfff2c4,x,y+FH-.25,0,scene,{emissive:0xffe9a8,emissiveIntensity:.9});
 }
-box(W+1.5,.35,D+1.5,0x7dd3fc,0,floorY(6)+.1,0,scene,{transparent:true,opacity:.14,depthWrite:false,emissive:0x38bdf8,emissiveIntensity:.25}); // glass roof
-const sign=label('STARK TOWER','#ffd76a',2.4); sign.position.set(0,floorY(6)+1.7,D/2); scene.add(sign);
-cyl(.16,.16,5,0x38bdf8,0,floorY(6)+3.4,0,scene,{emissive:0x38bdf8,emissiveIntensity:1.4});
-sph(.42,0x7dd3fc,0,floorY(6)+6,0,scene,{emissive:0x38bdf8,emissiveIntensity:2});
+box(W+1.5,.35,D+1.5,0x7dd3fc,0,floorY(7)+.1,0,scene,{transparent:true,opacity:.14,depthWrite:false,emissive:0x38bdf8,emissiveIntensity:.25}); // glass roof
+const sign=label('STARK TOWER','#ffd76a',2.4); sign.position.set(0,floorY(7)+1.7,D/2); scene.add(sign);
+cyl(.16,.16,5,0x38bdf8,0,floorY(7)+3.4,0,scene,{emissive:0x38bdf8,emissiveIntensity:1.4});
+sph(.42,0x7dd3fc,0,floorY(7)+6,0,scene,{emissive:0x38bdf8,emissiveIntensity:2});
 // ground + stars
 const ground=new THREE.Mesh(new THREE.CircleGeometry(70,40),mat(0x081426));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
 {const n=700,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*260;pos[i*3+1]=Math.random()*110-4;pos[i*3+2]=-60-Math.random()*90}
  const st=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xcfe8ff,size:.55}));
  st.geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));scene.add(st);}
 // two elevator shafts (left + right) so rides never crowd
-box(2.6,FH*6,2.6,0x7dd3fc,15.4,FH*3,6.4,scene,{transparent:true,opacity:.1,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.35});
-box(2.6,FH*6,2.6,0x7dd3fc,-15.4,FH*3,6.4,scene,{transparent:true,opacity:.1,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.35});
+box(2.6,FH*7,2.6,0x7dd3fc,15.4,FH*3.5,6.4,scene,{transparent:true,opacity:.1,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.35});
+box(2.6,FH*7,2.6,0x7dd3fc,-15.4,FH*3.5,6.4,scene,{transparent:true,opacity:.1,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.35});
 
 
 
@@ -133,18 +133,18 @@ box(2.6,FH*6,2.6,0x7dd3fc,-15.4,FH*3,6.4,scene,{transparent:true,opacity:.1,dept
   const topY=floorY(6);
   // tapered side fins (streamlined silhouette)
   [-1,1].forEach(sd=>{
-    for(let i=0;i<6;i++){
+    for(let i=0;i<7;i++){
       const fin=box(.55,FH+.15,D*.92-i*.55,0x38bdf8,sd*(W/2+.55-i*.28),floorY(i)+FH/2,-i*.35,scene,{transparent:true,opacity:.18,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.5,metalness:.55,roughness:.3});
       fin.rotation.y=sd*.03*i;
     }
     // glowing vertical light strips on front edges
-    box(.22,FH*6,.22,0x7dd3fc,sd*(W/2+.15),FH*3,D/2+.15,scene,{emissive:0x38bdf8,emissiveIntensity:1.6});
-    box(.16,FH*6,.16,0xffd76a,sd*(W/2-2.2),FH*3,D/2+.12,scene,{emissive:0xf59e0b,emissiveIntensity:.9});
+    box(.22,FH*7,.22,0x7dd3fc,sd*(W/2+.15),FH*3.5,D/2+.15,scene,{emissive:0x38bdf8,emissiveIntensity:1.6});
+    box(.16,FH*7,.16,0xffd76a,sd*(W/2-2.2),FH*3.5,D/2+.12,scene,{emissive:0xf59e0b,emissiveIntensity:.9});
   });
   // slanted crown + panoramic penthouse glass band (5F-6F brighter)
-  const crown=box(W*.72,.5,D*.8,0x38bdf8,-2,topY+1.15,-1,scene,{transparent:true,opacity:.2,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.5,metalness:.55,roughness:.3});
+  const crown=box(W*.72,.5,D*.8,0x38bdf8,-2,floorY(7)+1.15,-1,scene,{transparent:true,opacity:.2,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.5,metalness:.55,roughness:.3});
   crown.rotation.z=.055;
-  box(W,FH*2,.1,0xa5e3ff,0,floorY(4)+FH,D/2+.06,scene,{transparent:true,opacity:.1,emissive:0x38bdf8,emissiveIntensity:.25});
+  box(W,FH*2,.1,0xa5e3ff,0,floorY(5)+FH,D/2+.06,scene,{transparent:true,opacity:.1,emissive:0x38bdf8,emissiveIntensity:.25});
   // outstretched arc wing toward front-right with helipad (iconic Avengers Tower)
   const wing=new THREE.Group();scene.add(wing);
   const wingBody=box(15,.85,5.2,0x38bdf8,0,0,0,wing,{transparent:true,opacity:.24,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.55,metalness:.6,roughness:.28});
@@ -159,14 +159,14 @@ box(2.6,FH*6,2.6,0x7dd3fc,-15.4,FH*3,6.4,scene,{transparent:true,opacity:.1,dept
   const strut=cyl(.2,.28,9,0x24507c,W/2+8.5,topY-4.8,3.9,scene,{metalness:.6,emissive:0x0ea5e9,emissiveIntensity:.4});
   strut.rotation.z=.5;
   // big A logo on upper facade + STARK letters
-  const aLogo=label('A','#7dd3fc',4.6);aLogo.position.set(-W/2+4.6,topY-2.5,D/2+1.1);scene.add(aLogo);
+  const aLogo=label('A','#7dd3fc',4.6);aLogo.position.set(-W/2+4.6,floorY(7)-2.5,D/2+1.1);scene.add(aLogo);
   const aRing=new THREE.Mesh(new THREE.TorusGeometry(2.5,.17,12,48),mat(0x7dd3fc,{emissive:0x38bdf8,emissiveIntensity:1.7}));
-  aRing.position.set(-W/2+4.6,topY-2.5,D/2+.85);scene.add(aRing);
-  const stark=label('S T A R K','#ffd76a',2.1);stark.position.set(2.5,topY-2.5,D/2+1.1);scene.add(stark);
+  aRing.position.set(-W/2+4.6,floorY(7)-2.5,D/2+.85);scene.add(aRing);
+  const stark=label('S T A R K','#ffd76a',2.1);stark.position.set(2.5,floorY(7)-2.5,D/2+1.1);scene.add(stark);
   // arc reactor glowing ring on facade
   const reactor=new THREE.Mesh(new THREE.TorusGeometry(1.55,.3,14,44),mat(0xa5f3fc,{emissive:0x22d3ee,emissiveIntensity:2.6}));
-  reactor.position.set(W/2-4.2,topY-2.5,D/2+.8);scene.add(reactor);reactor.name='reactor';
-  sph(.62,0xecfeff,W/2-4.2,topY-2.5,D/2+.8,scene,{emissive:0x67e8f9,emissiveIntensity:2.8});
+  reactor.position.set(W/2-4.2,floorY(7)-2.5,D/2+.8);scene.add(reactor);reactor.name='reactor';
+  sph(.62,0xecfeff,W/2-4.2,floorY(7)-2.5,D/2+.8,scene,{emissive:0x67e8f9,emissiveIntensity:2.8});
   // podium base + entrance canopy
   box(W+7,1.1,D+7,0x38bdf8,0,-.35,1.5,scene,{transparent:true,opacity:.22,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.3});
   box(11,.35,4.5,0x38bdf8,0,3.1,D/2+2.1,scene,{transparent:true,opacity:.28,depthWrite:false,emissive:0x0ea5e9,emissiveIntensity:.5,metalness:.55});
@@ -262,7 +262,7 @@ function makeElevator(x,tag){
   const E={x,tag,floor:0,y:.18,state:'idle',queue:[],passengers:[],targetFloor:0,timer:0,doors:[],cab:new THREE.Group()};
   scene.add(E.cab);
   const sx=x>0?1:-1, doorX=x-sx*1.32;
-  for(let f=0;f<6;f++){
+  for(let f=0;f<7;f++){
     const y=floorY(f)+.18;
     box(.18,FH,.18,0x7dd3fc,doorX,y+FH/2-.18,5.15,scene,{emissive:0x38bdf8,emissiveIntensity:.9});
     box(.18,FH,.18,0x7dd3fc,doorX,y+FH/2-.18,7.65,scene,{emissive:0x38bdf8,emissiveIntensity:.9});
@@ -284,7 +284,7 @@ function makeElevator(x,tag){
   ELEVS.push(E);return E;
 }
 makeElevator(15.4,'A');makeElevator(-15.4,'B');
-function floorOfY(y){return Math.max(0,Math.min(5,Math.round((y-.18)/FH)));}
+function floorOfY(y){return Math.max(0,Math.min(6,Math.round((y-.18)/FH)));}
 function cancelRide(a){
   ELEVS.forEach(E=>{
     E.queue=E.queue.filter(q=>q.a!==a);
@@ -369,13 +369,13 @@ function updateElevator(dt){ELEVS.forEach(E=>updateOneElevator(E,dt));}
 
 /* ---------- fifteen agents ---------- */
 const AGENTS=[
- {name:'Rosé',floor:3,color:0xf472b6,body:0xdb2777,skin:0xffd9c2,spec:'統籌 Jack 各種研究案件',kind:'rose'},
+ {name:'Rosé',floor:5,color:0xf472b6,body:0xdb2777,skin:0xffd9c2,spec:'統籌 Jack 各種研究案件',kind:'rose'},
  {name:'Pika',floor:3,color:0xfacc15,body:0xfde047,skin:0xfde047,spec:'液態模擬與熱流研究',kind:'pika'},
  {name:'雷神索爾',floor:2,color:0x38bdf8,body:0x334155,skin:0xffd9c2,spec:'台灣大安區完整天氣預報',kind:'thor'},
  {name:'美國隊長',floor:2,color:0x60a5fa,body:0x1d4ed8,skin:0xffd9c2,spec:'美國最新新聞報導',kind:'cap'},
  {name:'神力女超人',floor:1,color:0xfb7185,body:0xb91c1c,skin:0xffd9c2,spec:'國際時事與新聞',kind:'ww'},
  {name:'Doctor Doom',floor:0,color:0x34d399,body:0x166534,skin:0x9ca3af,spec:'能源知識與能源議題',kind:'doom'},
- {name:'Tony Stark',floor:4,color:0xf5b942,body:0x1f2937,skin:0xffd9c2,spec:'熱流／散熱／機械／航太最新技術',kind:'tony'},
+ {name:'Tony Stark',floor:5,color:0xf5b942,body:0x1f2937,skin:0xffd9c2,spec:'熱流／散熱／機械／航太最新技術',kind:'tony'},
  {name:'小辣椒 Pepper',floor:4,color:0xfb923c,body:0x9a3412,skin:0xffe0cc,spec:'文書與 Office 簡報圖表',kind:'pepper'},
  {name:'緋紅女巫',floor:2,color:0xef4444,body:0x991b1b,skin:0xffe0cc,spec:'國際財經金融、黃金與外幣',kind:'witch'},
  {name:'鋼鐵人',floor:4,color:0xf87171,body:0xb91c1c,skin:0xf59e0b,spec:'SCI 論文與研究報告撰寫',kind:'ironman'},
@@ -383,7 +383,7 @@ const AGENTS=[
  {name:'夢幻',floor:3,color:0xf9a8d4,body:0xfbcfe8,skin:0xfbcfe8,spec:'歡樂氣氛、宇宙與星象',kind:'mew'},
  {name:'黑武士',floor:1,color:0xe5e7eb,body:0x111827,skin:0x111827,spec:'商業、企業、經營專業',kind:'vader'},
  {name:'奇異博士',floor:3,color:0xf97316,body:0x1e3a8a,skin:0xffd9c2,spec:'台灣法律（民事刑事科技）',kind:'strange'},
- {name:'綠巨人浩克',floor:2,color:0x22c55e,body:0x7e22ce,skin:0x22c55e,spec:'健康飲食、運動與保健',kind:'hulk'},
+ {name:'綠巨人浩克',floor:4,color:0x22c55e,body:0x7e22ce,skin:0x22c55e,spec:'健康飲食、運動與保健',kind:'hulk'},
 ];
 // desk slots per floor (back row)
 const deskSlots={};
@@ -407,6 +407,62 @@ AGENTS.forEach(a=>{
   sph(.24,0x22c55e,a.desk.x-.6,y+1.48,a.desk.z-.9);
 });
 
+
+/* ---------- seven-floor HQ: 15 private offices + penthouse + blue guide slots ---------- */
+function focusOffice(a){const d=a.desk;camGoal={pos:new THREE.Vector3(d.x+7,d.y+4.2,d.z+13),tgt:new THREE.Vector3(d.x-1,d.y+1.4,d.z)};}
+window.__focusOffice=i=>{focusOffice(AGENTS[i]);return AGENTS[i].name;};
+(function sevenFloorHQ(){
+  // diagonal arc-reactor-blue guide slots 1F -> roof along slanted silhouette
+  for(let i=0;i<26;i++){const t=i/25,y=.6+t*(floorY(7)-.4),x=-W/2+1.5+t*(W-3);
+    const g=box(1.5,.16,.16,0x67e8f9,x,y,D/2+.35,scene,{emissive:0x22d3ee,emissiveIntensity:2});g.rotation.z=Math.atan2(floorY(7),W);}
+  // titanium exoskeleton diagonal braces front
+  for(let i=0;i<7;i++){const y=floorY(i)+FH/2;
+    [-1,1].forEach(sd=>{const b=box(.32,FH*1.15,.32,0x9fb3c8,sd*(W/2-.4),y,D/2+.25,scene,{metalness:.85,roughness:.28});b.rotation.z=sd*.42;});}
+  // 15 private offices around desks (back row), glass partitions, nameplate, shelf, sofa, extra screens
+  AGENTS.forEach(a=>{
+    const d=a.desk,y=d.y,n=floorCount[a.floor],ow=n===1?11:(n===2?13.5:9.6);
+    const glassO={transparent:true,opacity:.16,depthWrite:false,emissive:0x38bdf8,emissiveIntensity:.22,metalness:.4,roughness:.15};
+    box(ow,FH-.5,.12,0xa5e3ff,d.x,y+(FH-.5)/2,-.6,scene,glassO);                 // front glass wall
+    box(.12,FH-.5,7.6,0xa5e3ff,d.x-ow/2,y+(FH-.5)/2,-4.4,scene,glassO);
+    box(.12,FH-.5,7.6,0xa5e3ff,d.x+ow/2,y+(FH-.5)/2,-4.4,scene,glassO);
+    box(ow,.18,.18,0xc7d2e0,d.x,y+FH-.65,-.6,scene,{metalness:.8,roughness:.3}); // titanium header
+    box(2.6,.1,1.1,0xfff2c4,d.x,y+FH-.85,-4.2,scene,{emissive:0xffe9a8,emissiveIntensity:1.5}); // warm light
+    const plate=label((a.floor+1)+'F · '+a.name,'#ffd76a',.95);plate.position.set(d.x,y+3.55,-.25);scene.add(plate);
+    // bookshelf + sofa + floating extra screens (desk stays left, side profile)
+    box(.7,3,3.4,0x5b3a1e,d.x+ow/2-.75,y+1.5,-5.6);
+    for(let r=0;r<3;r++)for(let bI=0;bI<4;bI++)box(.4,.72,.5,[0xdc2626,0x2563eb,0x16a34a,0xf59e0b][(r+bI)%4],d.x+ow/2-1.15,y+.75+r*1.0,-6.7+bI*.72);
+    box(1.3,.75,3,0x334155,d.x+ow/2-1.6,y+.55,-2.2);box(.35,1.1,3,0x1f2937,d.x+ow/2-1.05,y+.95,-2.2);
+    box(.08,.7,1.05,0x67e8f9,d.x-1.85,y+2.35,d.z-.95,scene,{emissive:0x22d3ee,emissiveIntensity:.9});
+    box(.08,.7,1.05,0xf472b6,d.x-1.85,y+2.35,d.z+.95,scene,{emissive:0xec4899,emissiveIntensity:.7});
+  });
+  // 1F hologram display + floating stairs
+  const hy=.18;
+  cyl(2.6,3,.5,0x164e63,0,hy+.25,1.8,scene,{metalness:.6});
+  const hg=sph(1.15,0x22d3ee,0,hy+2.3,1.8,scene,{transparent:true,opacity:.42,emissive:0x22d3ee,emissiveIntensity:1.5});hg.name='lobbyHolo';
+  const hr=new THREE.Mesh(new THREE.TorusGeometry(1.7,.09,10,44),mat(0x67e8f9,{emissive:0x22d3ee,emissiveIntensity:1.8}));
+  hr.rotation.x=Math.PI/2.4;hr.position.set(0,hy+2.3,1.8);scene.add(hr);
+  for(let i=0;i<8;i++)box(3.2,.18,1.05,0x9fd8ff,-12.5+i*.55,hy+.5+i*.52,3.4,scene,{transparent:true,opacity:.5,emissive:0x38bdf8,emissiveIntensity:.5,metalness:.5});
+  // 7F Penthouse Lounge: bar, sofas, tech display, palms; connects to cantilever pad (east)
+  const y7=floorY(6)+.18;
+  box(9,1.15,1.8,0x451a03,-9,y7+.58,-5.8);box(9.4,.16,2.1,0xf5b942,-9,y7+1.22,-5.8,scene,{metalness:.6,emissive:0xf59e0b,emissiveIntensity:.35});
+  for(let i=0;i<6;i++){cyl(.34,.34,.75,0x334155,-12.5+i*1.45,y7+.38,-4.2);cyl(.1,.14,.5,[0x22d3ee,0xf472b6,0xfacc15][i%3],-12.8+i*1.45,y7+1.55,-5.8,scene,{emissive:0xffffff,emissiveIntensity:.25});}
+  box(7,.9,2.2,0x7f1d3d,2,y7+.55,3.2);box(7,1.2,.45,0x5b1229,2,y7+1.05,4.25);
+  box(4.6,.9,2,0x1e3a8a,10.5,y7+.55,3.2);cyl(1.5,1.5,.18,0x5b3a1e,5.8,y7+.75,1.2);
+  for(let i=0;i<3;i++){cyl(.8,1,2.2,[0xb91c1c,0x475569,0x164e63][i],-3+i*3.4,y7+1.25,-6.4,scene,{metalness:.75,roughness:.25});
+    sph(.55,0xf59e0b,-3+i*3.4,y7+2.75,-6.4,scene,{metalness:.7});sph(.18,0x67e8f9,-3+i*3.4,y7+1.8,-5.5,scene,{emissive:0x22d3ee,emissiveIntensity:2.2});}
+  const lounge=label('7F PENTHOUSE LOUNGE','#67e8f9',1.25);lounge.position.set(0,y7+3.9,2);scene.add(lounge);
+  // small tech aircraft on cantilever pad + glowing guide lines
+  const px=W/2+12.1,pz=4.55,py=floorY(6)+.55;
+  const craft=new THREE.Group();craft.position.set(px,py+.75,pz);craft.rotation.y=-.5;scene.add(craft);
+  const fus=cyl(.55,.8,4.6,0xc7d2e0,0,0,0,craft,{metalness:.85,roughness:.22});fus.rotation.z=Math.PI/2;
+  sph(.62,0x164e63,1.5,.32,0,craft,{transparent:true,opacity:.75,emissive:0x22d3ee,emissiveIntensity:.7});
+  box(1.7,.14,4.6,0x334155,-.6,-.1,0,craft,{metalness:.7});
+  box(1.1,.9,.14,0xb91c1c,-2.2,.45,0,craft,{metalness:.6});
+  [-1,1].forEach(sd=>{const eng=cyl(.3,.36,1.3,0x1f2937,-1.9,-.15,sd*1.5,craft,{metalness:.7});eng.rotation.z=Math.PI/2;
+    sph(.22,0x67e8f9,-2.6,-.15,sd*1.5,craft,{emissive:0x22d3ee,emissiveIntensity:2.4});});
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;sph(.13,0x67e8f9,px+Math.cos(a)*2.75,py+.12,pz+Math.sin(a)*2.75,scene,{emissive:0x22d3ee,emissiveIntensity:2});}
+  window.__tower7={floors:FLOORS,offices:AGENTS.length,perFloor:[0,1,2,3,4,5,6].map(f=>AGENTS.filter(a=>a.floor===f).length),pad:[px,py,pz]};
+})();
 
 /* full facial features for every person: eyes, brows, nose, smiling mouth, cheeks */
 function addFace(g,cy,cz,sc=1,opts={}){
@@ -557,7 +613,7 @@ AGENTS.forEach((a,i)=>{
   a.queue=[];a.plan=null;a.pauseT=0;a.pendingPause=null;a.target=null;a.speed=3.4+Math.random()*1.4;a.phase=Math.random()*10;
 });
 const tony=AGENTS[6],pepper=AGENTS[7];
-let meeting=false,patrolFloor=4,patrolTimer=14;
+let meeting=false,patrolFloor=5,patrolTimer=14;
 
 function goTo(a,dest,speedMul=1){
   cancelRide(a);a.g.visible=true;
@@ -663,11 +719,11 @@ let camGoal=null;
 function focusFloor(f){
   document.querySelectorAll('#floors button').forEach((b,i)=>b.classList.toggle('on',i===f+2));
   if(f===-2)camGoal={pos:new THREE.Vector3(0,168,252),tgt:new THREE.Vector3(0,2,6)};
-  else if(f<0)camGoal={pos:new THREE.Vector3(33,25,61),tgt:new THREE.Vector3(3,13,0)};
+  else if(f<0)camGoal={pos:new THREE.Vector3(37,30,70),tgt:new THREE.Vector3(3,16,0)};
   else{const y=floorY(f)+1.6;camGoal={pos:new THREE.Vector3(13,y+5.5,34),tgt:new THREE.Vector3(0,y,0)};}
 }
 const floorsEl=document.getElementById('floors');
-['全城市（北上）','全棟','1F','2F','3F','4F','5F','6F 會議'].forEach((t,i)=>{
+['全城市（北上）','全棟','1F','2F','3F','4F','5F','6F 會議','7F Lounge'].forEach((t,i)=>{
   const b=document.createElement('button');b.textContent=t;if(i===1)b.classList.add('on');
   b.addEventListener('click',()=>focusFloor(i-2));floorsEl.appendChild(b);
 });
@@ -676,7 +732,7 @@ AGENTS.forEach(a=>{
   const d=document.createElement('div');d.className='agent';
   d.innerHTML='<span class="dot" style="background:#'+a.color.toString(16).padStart(6,'0')+'"></span>'+
     '<span><b>'+a.name+'</b> <span class="act"></span><br><span class="spec">'+a.spec+'</span></span>';
-  listEl.appendChild(d);a.actEl=d.querySelector('.act');
+  listEl.appendChild(d);a.actEl=d.querySelector('.act');d.style.cursor='pointer';d.title='點選特寫辦公室';d.addEventListener('click',()=>focusOffice(a));
 });
 const panel=document.getElementById('panel');
 document.getElementById('panelToggle').addEventListener('click',()=>{
@@ -3762,7 +3818,7 @@ function plazaBlock(cx,cz,w,d){
     }
     // living-space furnishing per floor: rug, sofa, table, plant, shelf
     const fy=y+.18;
-    eBox(9,.07,5.5,[0x7f1d3d,0x1e3a8a,0x14532d,0x713f12,0x312e81,0x7c2d12][i],8.5,fy+.04,2.6,{roughness:1});
+    eBox(9,.07,5.5,[0x7f1d3d,0x1e3a8a,0x14532d,0x713f12,0x312e81,0x7c2d12,0x164e63][i],8.5,fy+.04,2.6,{roughness:1});
     eBox(4.6,1.05,1.5,0x334155,8.5,fy+.55,4.6);eBox(4.6,1.15,.4,0x1f2937,8.5,fy+1.05,5.25);
     eBox(2.6,.16,1.3,0x5b3a1e,8.5,fy+.62,2.6);
     eCyl(.3,.38,.6,0xb45309,13.6,fy+.3,4.8);eSph(.62,0x22c55e,13.6,fy+1.15,4.8,{roughness:.95});
@@ -3776,8 +3832,8 @@ function plazaBlock(cx,cz,w,d){
   [-8.5,8.5].forEach(x=>{eBox(3.4,.8,1.4,0x334155,x,.4,D/2+3.4);
     for(let j=0;j<4;j++)eSph(.48,0x27a04c,x-1.2+j*.8,1.05,D/2+3.4,{roughness:.95});});
   eCyl(1.5,2.9,0x9fd8ff,0,1.65,D/2+1.2,{transparent:true,opacity:.4,emissive:0x38bdf8,emissiveIntensity:.4});
-  eBox(W+1.6,.7,.35,0x1e3a56,0,floorY(6)+.55,D/2+.7,{metalness:.5});
-  eBox(W+1.6,.7,.35,0x1e3a56,0,floorY(6)+.55,-D/2-.7,{metalness:.5});
+  eBox(W+1.6,.7,.35,0x1e3a56,0,floorY(7)+.55,D/2+.7,{metalness:.5});
+  eBox(W+1.6,.7,.35,0x1e3a56,0,floorY(7)+.55,-D/2-.7,{metalness:.5});
   // helipad safety railing posts
   for(let a=0;a<12;a++){const ang=a/12*Math.PI*2;
     eCyl(.05,.95,0xfacc15,W/2+12.1+Math.cos(ang)*3.15,floorY(6)+.85,4.55+Math.sin(ang)*3.15,{metalness:.6});}
@@ -4551,7 +4607,7 @@ function animate(){
   if(!meeting){
     patrolTimer-=dt;
     if(patrolTimer<=0&&!tony.queue.length){
-      patrolFloor=(patrolFloor+5)%6;if(patrolFloor===5)patrolFloor=4;
+      patrolFloor=(patrolFloor+6)%7;if(patrolFloor===5)patrolFloor=4;
       const y=floorY(patrolFloor)+.18;
       goTo(tony,new THREE.Vector3(-9+Math.random()*16,y,3.2),1.15);
       tony.state='patrol';tony.activity='巡視 '+(patrolFloor+1)+'F 中';
@@ -10643,7 +10699,7 @@ addEventListener('resize',()=>{
      yellow bloom tinting glass/palms/wet pavement. NW expansion;
      tower view kept clear. Three.js approximation, not UE5/Octane. */
   (function msgSphereOrbi(){
-    const cx=-128,cz=-64,R=30,cy=33;
+    const cx=-170,cz=-64,R=30,cy=33; // moved west to boundary (Jack 2026-12-24)
     /* clear the rebuilt footprint (NW convenience-store plots + nearby) */
     let hidden=0;scene.updateMatrixWorld(true);
     const wp=new THREE.Vector3();
@@ -11078,7 +11134,7 @@ addEventListener('resize',()=>{
   })();
 
   /* region list additions: B1 Orbi + A4 north station (click to fly) */
-  [['B1','MSG Sphere Orbi','西北便利商店區',-128,-64],
+  [['B1','MSG Sphere Orbi','西北邊界',-170,-64],
    ['A4','大巨蛋北站','北邊大巨蛋後方',58,-208]].forEach(r=>{
     REGIONS.push(r);
     window.__regionCodes.push({code:r[0],name:r[1],dir:r[2],x:r[3],z:r[4]});
@@ -11556,6 +11612,897 @@ addEventListener('resize',()=>{
   })();
 
 
+  /* ===== A10 Burj Khalifa + Downtown Dubai (Jack 2026-12-24): NE
+     expansion north of DXB, clear of runway approach (runways z-234/-215,
+     district z<=-275). Y-plan three wings, spiral setbacks, At The Top
+     decks, fountain lake, Dubai Mall, Address twin towers, Souk Al
+     Bahar, Sheikh Zayed Road towers + Museum of the Future. ===== */
+  (function burjDowntown(){
+    const BX=215,BZ=-338;
+    eBox(240,.22,128,0xd9c49a,BX,-.11,-334,{roughness:1});              // desert expansion land
+    eBox(26,.18,128,0x0e7490,338,-.05,-334,{roughness:.3,emissive:0x155e75,emissiveIntensity:.45}); // coastline sea east
+    eBox(240,.14,10,0xe6d3a8,BX,-.02,-276,{roughness:1});               // sand strip to airport
+    road(236,13,BX,-288);                                               // Sheikh Zayed Road multi-lane
+    road(236,7,BX,-372);road(8,92,118,-330);road(8,92,312,-330);
+    for(let x=112;x<=318;x+=15){palm(x,-279.5,.95);palm(x+7,-296.5,.9);}
+    /* --- Burj Khalifa: Y-plan wings spiralling up, silver-blue glass --- */
+    const glassM={metalness:.72,roughness:.18,emissive:0x7dd3fc,emissiveIntensity:.28};
+    const ledMats=[];
+    const LEVELS=20,TH=148;
+    for(let i=0;i<LEVELS;i++){
+      const t=i/LEVELS,y=.6+t*TH*.86,segH=TH*.86/LEVELS+.25;
+      const wingLen=15*(1-t*.82)+2.2,wingW=5.6*(1-t*.62)+1.1;
+      const coreR=3.4*(1-t*.72)+.55;
+      eCyl(coreR,segH,0xb9d2e8,BX,y+segH/2,BZ,glassM);
+      for(let wI=0;wI<3;wI++){
+        const a=wI*Math.PI*2/3+t*.85;                                   // spiral setback rotation
+        const wx=BX+Math.cos(a)*(wingLen/2+coreR*.45),wz=BZ+Math.sin(a)*(wingLen/2+coreR*.45);
+        const wing=eBox(wingLen,segH,wingW,0xa9c6de,wx,y+segH/2,wz,glassM);
+        wing.rotation.y=-a;
+        const rib=eBox(wingLen,.22,.22,0xe8f2fa,wx,y+segH-.1,wz,{metalness:.9,roughness:.2});
+        rib.rotation.y=-a;
+      }
+      if(i%2===0){const lm=new THREE.MeshStandardMaterial({color:0x123a5e,emissive:0x38bdf8,emissiveIntensity:1.2});
+        ledMats.push(lm);
+        const strip=new THREE.Mesh(new THREE.CylinderGeometry(coreR+.16,coreR+.16,.5,18,1,true),lm);
+        strip.position.set(BX,y+segH,BZ);town.add(strip);}              // vertical LED show bands
+    }
+    // At The Top observation decks 124 / 148
+    [[TH*.64,'124F AT THE TOP'],[TH*.78,'148F AT THE TOP SKY']].forEach(([dy,txt])=>{
+      const deck=eCyl(5.4,1.5,0xf5b942,BX,dy,BZ,{metalness:.7,roughness:.25,emissive:0xf59e0b,emissiveIntensity:.55});
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(5.4,.28,10,44),
+        mat(0xffd76a,{emissive:0xf59e0b,emissiveIntensity:1.6}));
+      ring.rotation.x=Math.PI/2;ring.position.set(BX,dy+.8,BZ);town.add(ring);
+      const lb=label(txt,'#ffd76a',1.15);lb.position.set(BX+9,dy+1.6,BZ);scene.add(lb);});
+    const spire=eCyl(.12,TH*.17,0xe8f2fa,BX,TH*.86+TH*.085,BZ,{metalness:.92,roughness:.15,emissive:0xbae6fd,emissiveIntensity:.8});
+    sph(.55,0xef4444,BX,TH*1.035,BZ,scene,{emissive:0xef4444,emissiveIntensity:2.4}); // aircraft beacon
+    eCyl(17,1.1,0x8a97a8,BX,.55,BZ,{roughness:.6,metalness:.4});        // podium
+    const bSign=label('A10 哈里發塔 BURJ KHALIFA · 828m','#bae6fd',2.1);
+    bSign.position.set(BX,TH*.5,BZ+20);scene.add(bSign);
+    /* --- Burj Lake + Dubai Fountain arc jets dancing --- */
+    const lake=eCyl(30,.35,0x155e8a,BX-4,.18,BZ+34,{roughness:.15,metalness:.35,emissive:0x0e4a6e,emissiveIntensity:.7});
+    lake.scale.set(1.35,1,.62);
+    const jets=[];
+    for(let i=0;i<26;i++){
+      const a=i/25*Math.PI*.95+Math.PI*.02;
+      const jx=BX-4+Math.cos(a)*30,jz=BZ+34+Math.sin(a)*13;
+      const jm=new THREE.MeshStandardMaterial({color:0xdff4ff,transparent:true,opacity:.72,
+        emissive:0xf5c542,emissiveIntensity:.85,roughness:.2});
+      const jet=new THREE.Mesh(new THREE.CylinderGeometry(.16,.5,1,7),jm);
+      jet.position.set(jx,.4,jz);town.add(jet);
+      const mist=sph(1.15,0xeaf7ff,jx,2,jz,scene,{transparent:true,opacity:.4,emissive:0xfde68a,emissiveIntensity:.6});
+      jets.push({jet,mist,ph:i*.55,max:9+((i*7)%5)*3.4});}
+    for(let i=0;i<9;i++){const jx=BX-26+i*6.5;
+      const jm=new THREE.MeshStandardMaterial({color:0xdff4ff,transparent:true,opacity:.75,emissive:0xf5c542,emissiveIntensity:1});
+      const jet=new THREE.Mesh(new THREE.CylinderGeometry(.2,.62,1,7),jm);
+      jet.position.set(jx,.4,BZ+34);town.add(jet);
+      jets.push({jet,mist:sph(1.4,0xeaf7ff,jx,2,BZ+34,scene,{transparent:true,opacity:.42,emissive:0xfde68a,emissiveIntensity:.7}),
+        ph:i*1.1+2,max:15+((i*3)%4)*4});}                              // 100m-class centre jets (scaled)
+    /* --- Dubai Mall + boardwalk + Address twin towers + Souk Al Bahar --- */
+    eBox(52,7,26,0xd8cfc0,BX-46,3.5,BZ+30,{roughness:.65});
+    const sky=eBox(46,.5,20,0x9fd8ff,BX-46,7.4,BZ+30,{transparent:true,opacity:.55,emissive:0x7dd3fc,emissiveIntensity:.6,metalness:.5});
+    for(let i=0;i<8;i++)eBox(.35,.7,20,0xe8f2fa,BX-66+i*5.7,7.7,BZ+30,{metalness:.8});
+    eBox(52,3.4,.35,0x9fd8ff,BX-46,2.4,BZ+43.2,{transparent:true,opacity:.65,emissive:0xffc46b,emissiveIntensity:.7});
+    const mallS=signPlane('杜拜購物中心 DUBAI MALL','#0b2a4a','#ffd76a',22,2.6);
+    mallS.position.set(BX-46,9.6,BZ+40);
+    eBox(64,.3,5,0x8a5a2e,BX-6,.25,BZ+52,{roughness:.9});               // wooden boardwalk
+    for(let x=BX-34;x<=BX+24;x+=9)palm(x,BZ+56,1.05);
+    [-1,1].forEach(sd=>{const tx=BX+44+sd*9;                            // Address Downtown twin towers
+      eBox(11,58,11,0xc4d4e4,tx,29,BZ+26,{metalness:.65,roughness:.25,emissive:0xffc46b,emissiveIntensity:.22});
+      eBox(12.4,2,12.4,0xf5b942,tx,59,BZ+26,{metalness:.7,emissive:0xf59e0b,emissiveIntensity:.5});
+      for(let y=5;y<56;y+=4.6)eBox(11.3,.5,11.3,0xffe9a8,tx,y,BZ+26,{emissive:0xffc46b,emissiveIntensity:.85});});
+    eBox(13,2.2,7,0x94a3b8,BX+44,52,BZ+26,{metalness:.7});              // sky bridge
+    const addrS=signPlane('ADDRESS DOWNTOWN','#1e293b','#fde68a',18,2.2);
+    addrS.position.set(BX+44,64,BZ+26);
+    // Souk Al Bahar: sandstone, arches, domes, wind towers
+    eBox(34,8,18,0xd9b98a,BX+58,4,BZ-16,{roughness:.9});
+    for(let i=0;i<6;i++){const ax=BX+45+i*5.4;
+      eBox(3.2,5.6,.4,0x5b3a1e,ax,2.8,BZ-6.8);
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(1.7,.34,8,20,Math.PI),mat(0xb08954,{roughness:.85}));
+      arch.position.set(ax,5.6,BZ-6.8);town.add(arch);}
+    [-10,0,10].forEach(dx=>{const dome=sph(4.6,0x2e7d6b,BX+58+dx,9.4,BZ-16,scene,{metalness:.45,roughness:.4});
+      dome.scale.y=.72;cyl(.16,.16,2.4,0xf5b942,BX+58+dx,13.4,BZ-16,scene,{metalness:.8,emissive:0xf59e0b,emissiveIntensity:.6});});
+    [-14,14].forEach(dx=>{eBox(3.4,15,3.4,0xc9a86a,BX+58+dx,7.5,BZ-22,{roughness:.9});
+      eBox(4.2,1,4.2,0x8a5a2e,BX+58+dx,15.4,BZ-22);});                  // wind towers
+    const soukS=signPlane('SOUK AL BAHAR 市集','#451a03','#fde68a',18,2.2);
+    soukS.position.set(BX+58,11,BZ-5);
+    /* --- Sheikh Zayed Road skyline + Museum of the Future + highway --- */
+    const skyCols=[0xb9d2e8,0xd8cfc0,0x9fb3c8,0xc4d4e4,0xe8dcc3];
+    for(let i=0;i<11;i++){
+      const x=112+i*20.5,h=26+((i*37)%38),gold=i%3===1;
+      if(Math.abs(x-BX)<26)continue;
+      eBox(11,h,11,skyCols[i%5],x,h/2,-308,{metalness:.6,roughness:.28,emissive:0xffc46b,emissiveIntensity:.18});
+      if(gold){eBox(12.2,h*.92,12.2,0xf5b942,x,h*.46,-308,{transparent:true,opacity:.28,emissive:0xf59e0b,emissiveIntensity:.5,metalness:.8});}
+      for(let y=4;y<h-2;y+=4.4)eBox(11.3,.45,11.3,0xffe9a8,x,y,-308,{emissive:0xffc46b,emissiveIntensity:.8});
+      if(i%4===2){const tw=eCyl(4.6,h*.8,0xa9c6de,x+9,h*.4,-312,{metalness:.65,roughness:.22,emissive:0x7dd3fc,emissiveIntensity:.3});
+        tw.scale.z=.72;}                                                // streamlined glass tower
+    }
+    // Museum of the Future: silver hollow elliptical torus with calligraphy bands
+    const mus=new THREE.Mesh(new THREE.TorusGeometry(10,4.6,16,44),
+      mat(0xd7e3ee,{metalness:.9,roughness:.18,emissive:0xbae6fd,emissiveIntensity:.35}));
+    mus.position.set(132,17,-352);mus.scale.set(1,1.28,.62);mus.rotation.y=.5;town.add(mus);
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
+      const glyph=eBox(1.7,.5,.3,0x164e63,132+Math.cos(a)*10.4,17+Math.sin(a)*13.2,-352+Math.sin(a)*2.5,
+        {emissive:0x22d3ee,emissiveIntensity:.9});glyph.rotation.z=a;}
+    eBox(26,2.4,16,0x8a97a8,132,1.2,-352,{metalness:.5});
+    const musS=signPlane('未來博物館 MUSEUM OF THE FUTURE','#0b2a4a','#bae6fd',20,2.3);
+    musS.position.set(132,34,-352);
+    // elevated interchange + traffic with drivers, signal at BX crossing
+    eBox(220,1,9,0x334155,BX,7.5,-282,{roughness:.8});
+    for(let x=112;x<=318;x+=24)eCyl(.7,7.5,0x64748b,x,3.75,-282,{metalness:.5});
+    const ramp=eBox(46,.9,7,0x334155,BX+34,3.9,-282,{roughness:.8});ramp.rotation.z=-.16;
+    const sigM=new THREE.MeshStandardMaterial({color:0x330000,emissive:0xef4444,emissiveIntensity:2});
+    [[BX-9,-280],[BX+9,-296]].forEach(([x,z])=>{eCyl(.14,5.6,0x334155,x,2.8,z,{metalness:.7});
+      eBox(.8,1.9,.8,0x111827,x,6.2,z);
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),sigM);
+      lamp.position.set(x,6.75,z);town.add(lamp);});
+    const traffic=[];
+    for(let i=0;i<16;i++){
+      const east=i%2===0,lane=east?-285.5:-290.5,up=i>=12;
+      const car=buildCar(cols[i%10],true);                              // every car occupied
+      car.position.set(104+((i*29)%224),up?8.55:.55,up?-282:lane);
+      car.rotation.y=east?Math.PI/2:-Math.PI/2;town.add(car);
+      traffic.push({car,east,sp:13+(i%5)*2.6,up});}
+    wander(BX-6,BZ+50,70,14,22,'在杜拜噴泉湖畔散步看水舞');
+    wander(BX-46,BZ+48,44,10,14,'在 Dubai Mall 露台逛街');
+    wander(BX+58,BZ-2,36,10,12,'在 Souk Al Bahar 市集購物');
+    venueSign('A10 哈里發塔 DOWNTOWN DUBAI',BX,BZ+62,0,'#0b2a4a','#bae6fd');
+    CITY.updaters.push((dt,t)=>{
+      // fountain dance: rhythmic jets + mist + golden light
+      jets.forEach(j=>{const h=Math.max(.6,(Math.sin(t*1.7+j.ph)*.5+.5)**1.6*j.max);
+        j.jet.scale.y=h;j.jet.position.y=.4+h/2;
+        j.mist.position.y=.6+h;j.mist.scale.setScalar(.8+h*.06);
+        j.jet.material.emissiveIntensity=.7+Math.sin(t*2.3+j.ph)*.45;});
+      // Burj LED light show flowing upward
+      ledMats.forEach((m,i)=>{const wave=Math.sin(t*2.6-i*.85);
+        m.emissive.setHSL(.55+wave*.09,.95,.55+wave*.14);
+        m.emissiveIntensity=1.1+wave*.9;});
+      mus.rotation.y=.5+Math.sin(t*.12)*.05;
+      // highway traffic, stop on red at BX crossing
+      const green=(t%14)<8.5;
+      sigM.emissive.setHex(green?0x22c55e:0xef4444);
+      traffic.forEach(c=>{
+        let sp=c.sp;
+        if(!c.up&&!green&&Math.abs(c.car.position.x-BX)<17&&
+           Math.sign(BX-c.car.position.x)===(c.east?1:-1))sp=0;
+        c.car.position.x+=(c.east?1:-1)*sp*dt;
+        if(c.car.position.x>330)c.car.position.x=102;
+        if(c.car.position.x<100)c.car.position.x=328;});
+    });
+    const r=['A10','哈里發塔 Downtown Dubai','東北杜拜',BX,BZ];
+    REGIONS.push(r);window.__regionCodes.push({code:r[0],name:r[1],dir:r[2],x:r[3],z:r[4]});
+    const b=document.createElement('button');
+    b.textContent=r[0]+' '+r[1]+' · '+r[2];
+    b.style.cssText='display:block;width:100%;text-align:left;background:rgba(11,42,74,.55);'+
+      'color:#bae6fd;border:0;border-bottom:1px solid rgba(125,211,252,.4);'+
+      'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
+    b.addEventListener('click',()=>{flyToRegion(r);
+      camGoal={pos:new THREE.Vector3(BX+95,86,BZ+150),tgt:new THREE.Vector3(BX,52,BZ)};});
+    listEl.insertBefore(b,listEl.firstChild);
+    window.__burj={region:'A10',heightM:828,modelH:TH,atTheTop:[124,148],
+      fountainJets:jets.length,mall:true,addressTwin:true,souk:true,
+      museumOfFuture:true,traffic:traffic.length,center:[BX,BZ]};
+  })();
+
+  /* ===== Super Dubai mega-district (Jack 2026-12-24): DXB + Downtown +
+     B7 + Al Garhoud/Deira fused continuous. Old airport hotel/office
+     towers removed, rebuilt as Terminal 3 + hotels + Emirates HQ +
+     red-line metro + Deira creek life. Road/metro link to A10. ===== */
+  (function superDubai(){
+    // remove old hotel/office blocks (B7 east towers + old airport hotels)
+    scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let removed=0;
+    const kill=[[205,262,-152,-130],[78,106,-174,-158],[224,252,-174,-158]];
+    scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
+      if(wp.y>1.2&&wp.y<34&&kill.some(([x0,x1,z0,z1])=>wp.x>x0&&wp.x<x1&&wp.z>z0&&wp.z<z1)){
+        o.visible=false;removed++;}}});
+    /* Terminal 3: silver wing wave titanium roof, tilted glass, cylinder concourse */
+    const T3X=150,T3Z=-168;
+    eBox(96,10,20,0xdbe7f2,T3X,5,T3Z,{metalness:.55,roughness:.25,emissive:0x7dd3fc,emissiveIntensity:.22});
+    for(let i=0;i<9;i++){const seg=eBox(12.5,1.1,26,0xe8f2fa,T3X-44+i*11,11.6+Math.sin(i/8*Math.PI)*3.2,T3Z,
+      {metalness:.9,roughness:.16});seg.rotation.z=Math.cos(i/8*Math.PI)*.34;}   // wing wave roof
+    const tilt=eBox(92,8,.4,0x9fd8ff,T3X,4.6,T3Z+10.6,{transparent:true,opacity:.6,emissive:0xffc46b,emissiveIntensity:.65,metalness:.5});
+    tilt.rotation.x=-.16;
+    const conc=eCyl(7,86,0xc4d4e4,T3X,7,T3Z-16,{metalness:.6,roughness:.22,emissive:0x7dd3fc,emissiveIntensity:.3});
+    conc.rotation.z=Math.PI/2;                                          // cylindrical concourse
+    const t3s=signPlane('第三航廈 TERMINAL 3 · Emirates','#7f1d1d','#ffffff',30,3.2);
+    t3s.position.set(T3X,14.5,T3Z+12);
+    // A380/777 fleet at stands + jet bridges + yellow ground fleet
+    const groundFleet=[];
+    for(let i=0;i<7;i++){const jx=96+i*19;
+      const j=jet(i%2?0xdc2626:0x16a34a,0xdc2626,i%2===0);
+      j.g.position.set(jx,0,-198);j.g.rotation.y=Math.PI;               // nose toward terminal
+      eBox(1.6,2.2,13,0xe2e8f0,jx+3.4,2.6,-190,{metalness:.45});       // jet bridge
+      for(let v=0;v<3;v++){const gv=eBox(2.6,1.3,1.5,0xfacc15,jx-5+v*4.6,.85,-191+v*2.2,{roughness:.6});
+        eBox(2.2,.7,1.3,0x164e63,jx-5+v*4.6,1.75,-191+v*2.2);
+        groundFleet.push({m:gv,x0:jx-5+v*4.6,ph:i+v});}
+      eBox(4.4,1.5,1.8,0xf8fafc,jx+6,.95,-194,{roughness:.6});}         // baggage train
+    /* Le Meridien + Millennium Airport Hotel: sandstone, palm court, pool, cafe */
+    [[92,'LE MERIDIEN 杜拜機場酒店'],[240,'MILLENNIUM AIRPORT HOTEL']].forEach(([hx,txt])=>{
+      eBox(26,13,16,0xe6d3a8,hx,6.5,-166,{roughness:.85});
+      eBox(27.4,1,17.4,0xb08954,hx,13.5,-166,{roughness:.8});
+      for(let wy=3;wy<12;wy+=2.8)for(let wx=hx-10;wx<=hx+10;wx+=3.6)
+        eBox(2.1,1.9,.16,0x9fd8ff,wx,wy,-157.9,{transparent:true,opacity:.7,emissive:0xffc46b,emissiveIntensity:.65});
+      const pool=eCyl(6.5,.4,0x22b8d8,hx,0.35,-150,{roughness:.15,emissive:0x0e7490,emissiveIntensity:.7});
+      pool.scale.set(1.5,1,.75);
+      for(let i=0;i<6;i++)palm(hx-12+i*4.8,-146.5,1);
+      for(let i=0;i<4;i++){eCyl(1.25,.16,0xf8fafc,hx-9+i*6,1.05,-153.5);
+        eCone(2,1.05,i%2?0x0e7490:0xf59e0b,hx-9+i*6,2.9,-153.5,{roughness:.7});}
+      const hs=signPlane(txt,'#451a03','#fde68a',20,2.4);hs.position.set(hx,15.2,-158);});
+    /* Emirates HQ: streamlined metal louvers + Mashrabiya geometry */
+    eBox(24,22,16,0xc4d4e4,234,11,-140,{metalness:.65,roughness:.24,emissive:0x7dd3fc,emissiveIntensity:.25});
+    for(let i=0;i<12;i++){const lv=eBox(25,.55,.5,0xe8f2fa,234,2+i*1.75,-131.6,{metalness:.9,roughness:.2});
+      lv.rotation.x=.5;}
+    for(let r=0;r<6;r++)for(let cI=0;cI<8;cI++)
+      eBox(1.7,1.7,.22,(r+cI)%2?0x164e63:0xf5b942,224.5+cI*2.7,3.4+r*3.1,-131.4,
+        {metalness:.6,emissive:(r+cI)%2?0x22d3ee:0xf59e0b,emissiveIntensity:.45});
+    const ehq=signPlane('杜拜航空總部 EMIRATES HQ','#7f1d1d','#ffffff',19,2.3);
+    ehq.position.set(234,24,-132);
+    /* Red-line metro shell station + silver driverless train link to Downtown A10 */
+    const shell=new THREE.Mesh(new THREE.TorusGeometry(9,3.4,12,30,Math.PI),
+      mat(0xe8f2fa,{metalness:.85,roughness:.2,emissive:0xbae6fd,emissiveIntensity:.4}));
+    shell.position.set(196,7,-152);shell.rotation.y=Math.PI/2;town.add(shell);
+    const ms2=signPlane('杜拜捷運紅線 RED LINE','#7f1d1d','#ffffff',17,2.2);
+    ms2.position.set(196,18.5,-152);
+    for(let z=-282;z<=-160;z+=16)eCyl(.4,8,0x94a3b8,224,4,z,{metalness:.55});
+    eBox(3,0.55,128,0x64748b,224,8.2,-221,{metalness:.5});              // metro link DXB<->Downtown
+    road(9,128,214,-221);                                               // Airport Rd link
+    const linkTrain=new THREE.Group();town.add(linkTrain);
+    for(let c=0;c<3;c++){box(2.6,2.7,11,0xe2e8f0,0,1.7,c*11.6,linkTrain,{metalness:.6,roughness:.3});
+      box(.14,1.05,10.4,0x164e63,1.32,2.05,c*11.6,linkTrain,{emissive:0x7dd3fc,emissiveIntensity:.7});
+      for(let p=0;p<4;p++)sph(.3,0xffd9c2,1.1,2.05,c*11.6-3.6+p*2.4,linkTrain);}
+    box(2.8,.55,34,0xdc2626,0,3.3,11.6,linkTrain);
+    // Airport Road interchange + white taxis / luxury cars, signal
+    eBox(196,1,8,0x334155,165,6.8,-126,{roughness:.8});
+    for(let x=76;x<=254;x+=24)eCyl(.65,6.8,0x64748b,x,3.4,-126,{metalness:.5});
+    const taxis=[];
+    for(let i=0;i<14;i++){const east=i%2===0;
+      const car=buildCar(i%3?0xf8fafc:0x111827,true);
+      car.position.set(72+((i*31)%190),i>=10?7.75:.55,i>=10?-126:(east?-121.5:-130.5));
+      car.rotation.y=east?Math.PI/2:-Math.PI/2;town.add(car);
+      taxis.push({car,east,sp:12+(i%4)*2.8,up:i>=10});}
+    /* Deira + Dubai Creek: apartments, mosque, neon shops, abra boats */
+    eBox(92,.2,86,0xe6d3a8,316,-.1,-128,{roughness:1});                 // Deira expansion land
+    const creek=eBox(17,.24,86,0x0e7490,292,.02,-128,{roughness:.18,emissive:0x155e75,emissiveIntensity:.65});
+    eBox(44,1,8,0x94a3b8,292,4.6,-112,{metalness:.5});                  // Al Garhoud bridge deck
+    for(let x=274;x<=310;x+=12)eCyl(.7,4.6,0x64748b,x,2.3,-112,{metalness:.5});
+    const bridgeCars=[];
+    for(let i=0;i<5;i++){const east=i%2===0;const car=buildCar(cols[i%10],true);
+      car.position.set(272+i*10,5.65,-112+(east?-1.8:1.8));
+      car.rotation.y=east?Math.PI/2:-Math.PI/2;town.add(car);
+      bridgeCars.push({car,east,sp:9+i});}
+    const abras=[];
+    for(let i=0;i<6;i++){const g=new THREE.Group();town.add(g);
+      box(2.2,.7,6.4,0x8a5a2e,0,.55,0,g,{roughness:.85});
+      box(1.9,.16,3.4,0xd9b98a,0,1.5,-.4,g);
+      [-1,1].forEach(sd=>cyl(.07,.07,1.1,0x5b3a1e,sd*.85,1,sd*0,g));
+      sph(.34,0xf8fafc,0,1.35,1.6,g);box(.55,.75,.4,0xf8fafc,0,.95,1.6,g); // abra driver kandura
+      for(let p=0;p<3;p++){sph(.3,0xffd9c2,-.5+p*.5,1.25,-1.4,g);box(.5,.65,.38,cols[(i+p)%10],-.5+p*.5,.9,-1.4,g);}
+      g.position.set(288+(i%3)*4,.25,-162+i*13);abras.push({g,ph:i*1.3,dir:i%2?1:-1});}
+    for(let i=0;i<8;i++){const x=318+(i%4)*11,z=-158+Math.floor(i/4)*34,h=10+(i%3)*3.5;
+      eBox(9.5,h,12,[0xf3e5cf,0xe8dcc3,0xfde8d7,0xe6d3a8][i%4],x,h/2,z,{roughness:.88});
+      for(let wy=2.6;wy<h-1;wy+=2.7)eBox(9.8,.5,12.3,0xffe9a8,x,wy,z,{emissive:0xffc46b,emissiveIntensity:.55});}
+    // Deira mosque + neon restaurant street
+    eBox(15,7,15,0xf8f3e6,330,3.5,-104,{roughness:.8});
+    const dd=eSph(6,0x2f9e8f,330,7.4,-104,{metalness:.35,roughness:.4});dd.scale.y=.8;
+    eCyl(.6,19,0xf8f3e6,320,9.5,-104,{roughness:.8});eCone(1.2,3,0x2f9e8f,320,20.4,-104);
+    ['阿拉伯餐廳','水煙咖啡','杜拜超市','黃金市集','香料市集','椰棗甜點'].forEach((txt,i)=>{
+      const x=306,z=-146+i*11;
+      eBox(9,5.5,9.5,[0xfde8d7,0xe6d3a8,0xf3e5cf][i%3],x,2.75,z,{roughness:.85});
+      const ns=signPlane(txt,['#831843','#164e63','#713f12'][i%3],'#ffffff',8.6,1.8);
+      ns.position.set(x,6.6,z);ns.rotation.y=-Math.PI/2;});
+    eBox(5,.28,74,0x8a5a2e,300.5,.22,-128,{roughness:.9});              // creek boardwalk
+    for(let z=-162;z<=-94;z+=11)palm(300.5,z,.95);
+    // Kandura + modern residents in Deira / Garhoud
+    const kandura=[];
+    for(let i=0;i<16;i++){const p=person(306+Math.random()*34,-152+Math.random()*52,
+      i%2?0xf8fafc:cols[i%10],.96);
+      if(i%2){const robe=cyl(.3,.52,1.15,0xf8fafc,0,.78,0,p.g);        // white kandura robe
+        sph(.42,0xf8fafc,0,1.92,-.05,p.g);                              // ghutra headdress
+        box(.5,.1,.5,0x111827,0,2.08,0,p.g);}                           // agal cord
+      p.tx=p.g.position.x;p.tz=p.g.position.z;p.pauseT=Math.random()*3;kandura.push(p);}
+    wander(165,-176,180,10,20,'在第三航廈出入境大廳活動');
+    wander(316,-126,44,60,18,'在 Deira 河畔步道散步');
+    venueSign('A11 第三航廈 TERMINAL 3',150,-154,0,'#7f1d1d','#ffffff');
+    venueSign('A12 Deira 杜拜河',316,-86,0,'#451a03','#fde68a');
+    CITY.updaters.push((dt,t)=>{
+      groundFleet.forEach(v=>{v.m.position.x=v.x0+Math.sin(t*.7+v.ph)*2.2;});
+      const f=(t*.022)%2,dir=f<1?1:-1;
+      linkTrain.position.set(224,8.5,dir>0?-278+f*118:-160-(f-1)*118);
+      linkTrain.rotation.y=dir>0?0:Math.PI;
+      const green=(t%13)<8;
+      taxis.forEach(c=>{let sp=c.sp;
+        if(!c.up&&!green&&Math.abs(c.car.position.x-165)<15&&
+           Math.sign(165-c.car.position.x)===(c.east?1:-1))sp=0;
+        c.car.position.x+=(c.east?1:-1)*sp*dt;
+        if(c.car.position.x>266)c.car.position.x=66;
+        if(c.car.position.x<64)c.car.position.x=264;});
+      bridgeCars.forEach(c=>{c.car.position.x+=(c.east?1:-1)*c.sp*dt;
+        if(c.car.position.x>314)c.car.position.x=270;
+        if(c.car.position.x<268)c.car.position.x=312;});
+      abras.forEach(a=>{a.g.position.z+=a.dir*dt*2.4;
+        a.g.position.y=.25+Math.sin(t*1.8+a.ph)*.09;
+        a.g.rotation.y=a.dir>0?0:Math.PI;
+        if(a.g.position.z>-90)a.dir=-1;if(a.g.position.z<-166)a.dir=1;});
+      kandura.forEach(p=>{const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
+        if(p.pauseT>0){p.pauseT-=dt;p.armR.rotation.x=-1.4+Math.sin(t*2+p.ph)*.3;}
+        else if(d<.5){p.pauseT=.8+Math.random()*3.5;
+          p.tx=306+Math.random()*34;p.tz=-152+Math.random()*52;}
+        else{p.g.position.x+=dx/d*dt*1.9;p.g.position.z+=dz/d*dt*1.9;
+          p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,7,.5);}});
+    });
+    // region list: rename B7/B9 in place, add A11/A12
+    listEl.querySelectorAll('button').forEach(b=>{
+      if(b.textContent.startsWith('B7 '))b.textContent='B7 杜拜機場商圈·Al Garhoud · 東北杜拜';
+      if(b.textContent.startsWith('B9 '))b.textContent='B9 杜拜機場城·Deira 生活圈 · 東北杜拜';});
+    [['A11','第三航廈 Terminal 3','東北杜拜',150,-168],
+     ['A12','Deira 杜拜河','東北杜拜',316,-128]].forEach(r=>{
+      REGIONS.push(r);window.__regionCodes.push({code:r[0],name:r[1],dir:r[2],x:r[3],z:r[4]});
+      const b=document.createElement('button');
+      b.textContent=r[0]+' '+r[1]+' · '+r[2];
+      b.style.cssText='display:block;width:100%;text-align:left;background:rgba(127,29,29,.4);'+
+        'color:#fecaca;border:0;border-bottom:1px solid rgba(248,113,113,.4);'+
+        'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
+      b.addEventListener('click',()=>flyToRegion(r));
+      listEl.insertBefore(b,listEl.firstChild);});
+    window.__superDubai={removedOldBlocks:removed,terminal3:true,parkedA380:7,
+      hotels:['Le Meridien','Millennium'],emiratesHQ:true,redLineShell:true,
+      deira:true,creekAbra:abras.length,kandura:kandura.length,
+      linkToDowntown:'metro+Airport Rd x214-224',regions:['A10','A11','A12','B7','B9']};
+  })();
+
+  /* ===== E7 movie characters parade + resident interaction ===== */
+  (function movieCharacters(){
+    const chars=[];
+    function char(kind,name,color,skin,scale=1.12){
+      const p=person(150,20,color,scale);p.kind=kind;p.name=name;
+      const g=p.g,lb=label(name,'#ffffff',.85);lb.position.set(0,2.85,0);g.add(lb);
+      if(kind==='vader'){sph(.5,0x111827,0,1.78,0,g);box(.95,1.7,.22,0x111827,0,1.0,-.42,g);
+        box(.55,.7,.16,0x1f2937,0,1.15,.4,g);sph(.09,0xef4444,-.15,1.3,.5,g,{emissive:0xef4444,emissiveIntensity:2});
+        sph(.09,0x22c55e,.15,1.3,.5,g,{emissive:0x22c55e,emissiveIntensity:2});
+        const saber=cyl(.045,.045,1.7,0xef4444,.62,1.35,.25,g,{emissive:0xef4444,emissiveIntensity:2.6});
+        saber.rotation.z=-.7;}
+      if(kind==='storm'){sph(.48,0xf8fafc,0,1.78,0,g);box(.62,.2,.1,0x111827,0,1.82,.42,g);
+        box(.7,.9,.5,0xf8fafc,0,1.0,0,g);box(.72,.22,.52,0x111827,0,.78,0,g);
+        const blaster=box(.14,.2,1.1,0x111827,.55,1.15,.35,g);}
+      if(kind==='optimus'||kind==='bee'){
+        const main=kind==='optimus'?0x1d4ed8:0xfacc15,acc=kind==='optimus'?0xdc2626:0x111827;
+        g.scale.setScalar(1.75);box(1.05,1.15,.62,main,0,1.15,0,g);box(1.1,.55,.66,acc,0,1.62,0,g);
+        box(.62,.62,.58,0x94a3b8,0,2.15,0,g);
+        sph(.11,0x67e8f9,-.17,2.22,.32,g,{emissive:0x22d3ee,emissiveIntensity:2.2});
+        sph(.11,0x67e8f9,.17,2.22,.32,g,{emissive:0x22d3ee,emissiveIntensity:2.2});
+        [-1,1].forEach(sd=>{box(.42,.95,.5,acc,sd*.78,1.25,0,g);
+          const wheel=cyl(.34,.34,.24,0x111827,sd*.82,.42,.1,g);wheel.rotation.z=Math.PI/2;
+          box(.16,.55,.16,0xc0c8d4,sd*.2,2.68,0,g);});
+        if(kind==='bee'){box(.9,.18,.66,0x111827,0,1.35,0,g);
+          [-1,1].forEach(sd=>{const door=box(.14,.9,.8,0xfacc15,sd*.72,1.95,-.3,g);door.rotation.z=sd*.8;});}
+        else{box(.8,.5,.14,0x9fd8ff,0,1.5,.36,g,{emissive:0x7dd3fc,emissiveIntensity:.7});
+          sph(.16,0x67e8f9,0,1.05,.38,g,{emissive:0x22d3ee,emissiveIntensity:2.4});}}
+      if(kind==='spidey'){sph(.46,0xdc2626,0,1.76,0,g);
+        [-1,1].forEach(sd=>{sph(.15,0xffffff,sd*.18,1.82,.38,g);sph(.07,0x111827,sd*.18,1.82,.5,g);});
+        box(.72,.95,.5,0xdc2626,0,1.02,0,g);box(.74,.5,.52,0x1d4ed8,0,.62,0,g);
+        for(let i=0;i<4;i++)box(.74,.05,.53,0x111827,0,.78+i*.24,0,g);
+        sph(.12,0x111827,0,1.28,.3,g);}
+      if(kind==='batman'){sph(.47,0x111827,0,1.78,0,g);
+        [-1,1].forEach(sd=>{const ear=cyl(.01,.13,.55,0x111827,sd*.28,2.32,0,g);});
+        box(1.15,1.85,.16,0x111827,0,.95,-.45,g);box(.72,.95,.5,0x1f2937,0,1.02,0,g);
+        box(.74,.2,.52,0xfacc15,0,.72,0,g);sph(.2,0xfacc15,0,1.32,.3,g);}
+      if(kind==='harry'||kind==='hermione'){
+        box(.78,1.25,.55,0x111827,0,.92,0,g);                            // robe
+        box(.5,.9,.14,kind==='harry'?0x7f1d1d:0x7c2d12,0,1.0,.3,g);     // scarf
+        const hair=sph(.46,kind==='harry'?0x1c1410:0x6b4226,0,1.92,-.06,g);hair.scale.y=.82;
+        if(kind==='hermione'){sph(.5,0x6b4226,-.32,1.55,-.12,g);sph(.5,0x6b4226,.32,1.55,-.12,g);
+          box(.55,.72,.16,0x7c2d12,-.58,1.0,.25,g);}                     // book
+        else{[-1,1].forEach(sd=>{const gl=new THREE.Mesh(new THREE.TorusGeometry(.15,.025,8,20),
+            mat(0x111827));gl.position.set(sd*.18,1.8,.42);g.add(gl);});  // round glasses
+          const scar=box(.05,.24,.04,0xb45309,.16,2.02,.4,g);scar.rotation.z=.5;} // lightning scar
+        const wand=cyl(.025,.035,.85,0x5b3a1e,.58,1.35,.3,g);wand.rotation.z=-.9;
+        sph(.09,0xfde68a,.92,1.68,.3,g,{emissive:0xf59e0b,emissiveIntensity:2});}
+      chars.push(p);return p;}
+    char('vader','黑武士',0x111827);char('storm','風暴兵',0xf8fafc);
+    char('storm','風暴兵',0xf8fafc);char('storm','風暴兵',0xf8fafc);
+    char('optimus','柯博文',0x1d4ed8);char('bee','大黃蜂',0xfacc15);
+    char('spidey','蜘蛛人',0xdc2626);char('batman','蝙蝠俠',0x1f2937);
+    char('harry','哈利波特',0x111827);char('hermione','妙麗',0x111827);
+    // themed zones inside E7 (upper lot y~6.3, lower/backlot y~0)
+    const zones=[[132,-38,6.3],[150,-20,6.3],[168,-38,6.3],[186,-8,3.2],[150,18,0],
+      [196,26,0],[222,-24,0],[238,34,0],[132,34,0],[168,44,0],[206,-48,0],[124,-6,6.3]];
+    const fans=[];
+    chars.forEach((p,i)=>{
+      const z0=zones[i%zones.length];
+      p.g.position.set(z0[0],z0[2],z0[1]);p.zone=i;p.state='walk';p.pauseT=0;
+      p.tx=z0[0];p.tz=z0[1];p.ty=z0[2];
+      // resident fans queueing for photos around each character
+      for(let f=0;f<3;f++){const fan=person(z0[0]+2.6+f*1.5,z0[1]+1.8,cols[(i+f)%10],f===2?.68:.95);
+        fan.g.position.y=z0[2];fan.host=p;fan.slot=f;fans.push(fan);}});
+    CITY.updaters.push((dt,t)=>{
+      chars.forEach((p,i)=>{
+        if(p.state==='interact'){p.pauseT-=dt;
+          const mode=Math.floor(t*.45+i)%4;                              // wave/photo/high-five/chat
+          if(mode===0){p.armR.rotation.x=-2.8+Math.sin(t*7+p.ph)*.55;p.armL.rotation.x=-.3;}
+          else if(mode===1){p.armR.rotation.x=-2.4;p.armL.rotation.x=-2.4;
+            p.g.position.y=p.ty+Math.abs(Math.sin(t*3.2+p.ph))*.14;}
+          else if(mode===2){p.armR.rotation.x=-2.9+Math.sin(t*9+p.ph)*.3;p.armL.rotation.x=-1.2;}
+          else{p.armR.rotation.x=-1.5+Math.sin(t*3.4+p.ph)*.45;
+            p.armL.rotation.x=-1.5+Math.cos(t*3.1+p.ph)*.45;}
+          p.g.rotation.y+=Math.sin(t*.9+p.ph)*dt*.7;
+          if(p.pauseT<=0){p.state='walk';
+            p.zone=(p.zone+1+Math.floor(Math.random()*5))%zones.length;
+            const z=zones[p.zone];
+            p.tx=z[0]+(Math.random()-.5)*10;p.tz=z[1]+(Math.random()-.5)*10;p.ty=z[2];}
+          return;}
+        const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
+        if(d<.7){p.state='interact';p.pauseT=4+Math.random()*5;}
+        else{const sp=(p.kind==='optimus'||p.kind==='bee')?2.0:2.6;
+          p.g.position.x+=dx/d*dt*sp;p.g.position.z+=dz/d*dt*sp;
+          p.g.position.y+=(p.ty-p.g.position.y)*Math.min(1,dt*1.6);
+          p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,7,.55);}});
+      fans.forEach(f=>{
+        const h=f.host,ang=Math.atan2(f.slot-1,2.2)+h.g.rotation.y;
+        const tx=h.g.position.x+Math.sin(ang)*(3+f.slot*1.4);
+        const tz=h.g.position.z+Math.cos(ang)*(3+f.slot*1.4);
+        f.g.position.x+=(tx-f.g.position.x)*Math.min(1,dt*2.2);
+        f.g.position.z+=(tz-f.g.position.z)*Math.min(1,dt*2.2);
+        f.g.position.y=h.g.position.y+(f.slot===2?Math.abs(Math.sin(t*6+f.ph))*.3:0);
+        f.g.rotation.y=Math.atan2(h.g.position.x-f.g.position.x,h.g.position.z-f.g.position.z);
+        if(h.state==='interact'){f.armR.rotation.x=-2.7+Math.sin(t*8+f.ph)*.5;
+          f.armL.rotation.x=-2.2+Math.cos(t*7+f.ph)*.4;}
+        else walkPose(f,t,7,.5);});
+    });
+    window.__movieChars={count:chars.length,
+      names:chars.map(c=>c.name),fans:fans.length,zones:zones.length,
+      interactions:['揮手','合照','擊掌','聊天'],randomRoutes:true};
+  })();
+
+  /* ===== B3 MSG Sphere controlled parking (Jack 2026-12-24): sphere
+     moved west to boundary (cx -128 -> -170); its right/east empty land
+     becomes a gated car park with full enter-park-exit simulation. ===== */
+  (function sphereParking(){
+    const PX=-104,PZ=-64;
+    scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let cleared=0;
+    scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
+      if(wp.x>-128&&wp.x<-78&&wp.z>-102&&wp.z<-26&&wp.y>1&&wp.y<22){o.visible=false;cleared++;}}});
+    eBox(54,.2,78,0x2b3038,PX,.12,PZ,{roughness:.95});                  // asphalt lot
+    eBox(54,.24,7,0x39434f,PX,.15,PZ,{roughness:.9});                   // central aisle
+    // perimeter fence + hedges
+    for(let x=PX-26;x<=PX+26;x+=4){eBox(.14,1.5,.14,0x94a3b8,x,.85,PZ-38,{metalness:.6});
+      eBox(.14,1.5,.14,0x94a3b8,x,.85,PZ+38,{metalness:.6});}
+    eBox(53,.12,.12,0xcbd5e1,PX,1.55,PZ-38,{metalness:.7});eBox(53,.12,.12,0xcbd5e1,PX,1.55,PZ+38,{metalness:.7});
+    for(let z=PZ-38;z<=PZ+38;z+=4)eBox(.14,1.5,.14,0x94a3b8,PX-26,.85,z,{metalness:.6});
+    // 24 numbered bays, arrows, speed bumps, crossing, accessible + EV bays
+    const slots=[];
+    for(let r=0;r<2;r++)for(let i=0;i<12;i++){
+      const sx=PX-23+i*4.2,sz=r?PZ+15:PZ-15;
+      slots.push({x:sx,z:sz,row:r,idx:r*12+i});
+      eBox(.16,.06,11,0xf8fafc,sx-1.9,.26,sz);eBox(.16,.06,11,0xf8fafc,sx+1.9,.26,sz);
+      eBox(3.9,.06,.16,0xf8fafc,sx,.26,sz+(r?5.5:-5.5));
+      const num=label(String(r*12+i+1).padStart(2,'0'),'#fde68a',.55);
+      num.position.set(sx,1.1,sz+(r?-6.4:6.4));scene.add(num);
+      if(i===0)eBox(3.6,.08,10.6,0x2563eb,sx,.24,sz,{emissive:0x2563eb,emissiveIntensity:.35}); // accessible
+      if(i===11){eBox(3.6,.08,10.6,0x16a34a,sx,.24,sz,{emissive:0x16a34a,emissiveIntensity:.35});
+        eBox(.7,1.5,.6,0x14532d,sx+1.5,.85,sz+(r?4.6:-4.6),{emissive:0x22c55e,emissiveIntensity:.7});}} // EV charger
+    for(let i=0;i<6;i++){const ax=PX-20+i*8.4;
+      eBox(2.6,.06,.7,0xfacc15,ax,.27,PZ,{emissive:0xfacc15,emissiveIntensity:.5});
+      const ah=eCone(1,1.8,0xfacc15,ax+2.1,.27,PZ,{emissive:0xfacc15,emissiveIntensity:.5});
+      ah.rotation.z=-Math.PI/2;ah.scale.y=.12;}
+    [-16,0,16].forEach(dx=>{for(let sI=0;sI<5;sI++)
+      eBox(.85,.22,6.4,sI%2?0x111827:0xfacc15,PX+dx,.3,PZ,{roughness:.8});}); // speed bumps
+    for(let i=0;i<6;i++)eBox(1.1,.06,6.8,0xf8fafc,PX+20,.27,PZ-3+i*1.25); // zebra crossing (rotated look)
+    for(let x=PX-22;x<=PX+22;x+=11){eCyl(.13,5.6,0x475569,x,2.8,PZ,{metalness:.65});
+      eSph(.34,0xfff2c4,x,5.85,PZ,{emissive:0xffe9a8,emissiveIntensity:1.7});}
+    /* gates: entry (south-east) + exit (north-east), booth, ticket, plate cam, remaining sign */
+    function gate(gz,txt){
+      eBox(3.2,3,3.2,0xe8dcc3,PX+29,1.5,gz,{roughness:.7});
+      eBox(3.8,.4,3.8,0x7c2d12,PX+29,3.2,gz);
+      eBox(2.4,1.5,.16,0x9fd8ff,PX+29,1.9,gz+(gz<PZ?1.65:-1.65),
+        {transparent:true,opacity:.7,emissive:0xffc46b,emissiveIntensity:.7});
+      const pivot=new THREE.Group();pivot.position.set(PX+26.5,1.15,gz-2.6);town.add(pivot);
+      for(let i=0;i<6;i++)box(.28,.34,1.05,i%2?0xf8fafc:0xdc2626,0,0,.55+i*1.08,pivot,{roughness:.5});
+      eBox(.9,1.5,.9,0xf59e0b,PX+26.5,.85,gz-3.1,{metalness:.5});       // barrier machine
+      eBox(.7,1.7,.7,0x334155,PX+24.6,.95,gz+3.4,{metalness:.55});      // ticket / sensor post
+      eSph(.17,0x22c55e,PX+24.6,1.95,gz+3.4,{emissive:0x22c55e,emissiveIntensity:2});
+      eCyl(.1,4.4,0x475569,PX+27.5,2.2,gz+4.2,{metalness:.65});
+      eBox(.85,.55,.7,0x111827,PX+27.5,4.55,gz+4.2);                    // plate-recognition camera
+      eSph(.12,0xef4444,PX+27.5,4.55,gz+3.8,{emissive:0xef4444,emissiveIntensity:2});
+      const s=signPlane(txt,'#14532d','#dcfce7',11,1.9);s.position.set(PX+29,5.4,gz);
+      return pivot;}
+    const entryBar=gate(PZ+9,'入口 ENTRANCE · 取票');
+    const exitBar=gate(PZ-9,'出口 EXIT · 繳費');
+    const remCv=document.createElement('canvas');remCv.width=512;remCv.height=160;
+    const remTex=new THREE.CanvasTexture(remCv);
+    const remSign=new THREE.Mesh(new THREE.PlaneGeometry(13,4),
+      new THREE.MeshBasicMaterial({map:remTex}));
+    remSign.position.set(PX+30,8.6,PZ);remSign.rotation.y=Math.PI/2;town.add(remSign);
+    eCyl(.18,8.6,0x475569,PX+30,4.3,PZ-4,{metalness:.65});
+    eCyl(.18,8.6,0x475569,PX+30,4.3,PZ+4,{metalness:.65});
+    let lastRem=-1;
+    function drawRemaining(n){if(n===lastRem)return;lastRem=n;
+      const g=remCv.getContext('2d');g.fillStyle='#04101f';g.fillRect(0,0,512,160);
+      g.strokeStyle='#22c55e';g.lineWidth=7;g.strokeRect(8,8,496,144);
+      g.fillStyle='#7ee2a8';g.font='bold 52px "PingFang TC",sans-serif';g.textAlign='center';
+      g.fillText('剩餘車位',256,64);g.fillStyle='#ffd76a';g.font='bold 72px sans-serif';
+      g.fillText(n+' / 24',256,138);remTex.needsUpdate=true;}
+    /* full simulation: queue -> ticket -> barrier -> find bay -> reverse
+       in -> occupants walk to Sphere -> return -> exit pay -> next car */
+    const simCars=[];
+    for(let i=0;i<8;i++){
+      const car=buildCar(cols[i%10],true);town.add(car);
+      const occ=[person(0,0,cols[(i+3)%10],.95),person(0,0,cols[(i+6)%10],i%3?.95:.7)];
+      occ.forEach(o=>{o.g.visible=false;});
+      simCars.push({car,occ,slot:slots[(i*3)%24],off:i*11.5,phase:'queue'});
+    }
+    const CYC=92,lerp=(a,b,f)=>a+(b-a)*f,ease=f=>f*f*(3-2*f);
+    function pose(c,t){
+      const slot=c.slot,gateIn={x:PX+24,z:PZ+9},gateOut={x:PX+24,z:PZ-9};
+      const aisle={x:slot.x,z:PZ+(slot.row?4.5:-4.5)};
+      let x,z,ry=Math.PI/2,occShow=false,occX=0,occZ=0;
+      if(t<10){const f=ease(t/10);x=lerp(PX+52,gateIn.x+7,f);z=gateIn.z;c.phase='queue';}
+      else if(t<15){x=gateIn.x+7-(t-10)*.9;z=gateIn.z;c.phase='ticket';}      // take ticket, barrier lifts
+      else if(t<24){const f=ease((t-15)/9);x=lerp(gateIn.x+2.5,aisle.x,f);
+        z=lerp(gateIn.z,aisle.z,f);ry=f<.25?Math.PI/2:Math.PI;c.phase='find';}
+      else if(t<32){const f=ease((t-24)/8);x=aisle.x;z=lerp(aisle.z,slot.z,f);
+        ry=slot.row?0:Math.PI;c.phase='reverse';}                            // reverse into bay
+      else if(t<58){x=slot.x;z=slot.z;ry=slot.row?0:Math.PI;c.phase='parked';
+        occShow=t>34&&t<56;
+        const wf=t<44?ease((t-34)/10):1-ease((t-46)/10);
+        occX=lerp(slot.x+2.6,PX-34,wf);occZ=lerp(slot.z,PZ+16,wf);}          // walk to Sphere & back
+      else if(t<66){const f=ease((t-58)/8);x=slot.x;z=lerp(slot.z,aisle.z,f);
+        ry=slot.row?Math.PI:0;c.phase='leaveBay';}
+      else if(t<76){const f=ease((t-66)/10);x=lerp(aisle.x,gateOut.x+2.5,f);
+        z=lerp(aisle.z,gateOut.z,f);ry=Math.PI/2;c.phase='toExit';}
+      else if(t<82){x=gateOut.x+2.5+(t-76)*.8;z=gateOut.z;c.phase='pay';}    // pay, barrier lifts
+      else{const f=ease((t-82)/10);x=lerp(gateOut.x+7.5,PX+56,f);z=gateOut.z;c.phase='gone';}
+      c.car.position.set(x,.55,z);c.car.rotation.y=ry;
+      c.occ.forEach((o,oi)=>{o.g.visible=occShow;
+        if(occShow){o.g.position.set(occX+oi*1.3,0,occZ+oi*.9);
+          o.g.rotation.y=t<44?-Math.PI/2:Math.PI/2;walkPose(o,t,7.5,.55);}});
+      return c.phase;}
+    CITY.updaters.push((dt,t)=>{
+      let parked=0,entryOpen=0,exitOpen=0;
+      simCars.forEach(c=>{const ph=pose(c,(t+c.off)%CYC);
+        if(ph==='parked')parked++;
+        if(ph==='ticket'||ph==='find')entryOpen=1;
+        if(ph==='pay'||ph==='gone')exitOpen=1;});
+      entryBar.rotation.x+=(((entryOpen?-1.25:0))-entryBar.rotation.x)*Math.min(1,dt*3.2);
+      exitBar.rotation.x+=(((exitOpen?-1.25:0))-exitBar.rotation.x)*Math.min(1,dt*3.2);
+      drawRemaining(24-parked);
+      window.__sphereParking={region:'B3',sphereCentre:[-170,-64],westBoundary:true,
+        bays:24,parked,remaining:24-parked,cars:simCars.length,cleared,
+        phases:simCars.map(c=>c.phase),gated:true};
+    });
+    venueSign('B3 MSG Sphere 停車場',PX,PZ+42,0,'#14532d','#dcfce7');
+    const r=['B3','MSG Sphere 停車場','西北邊界 Sphere 右側',PX,PZ];
+    REGIONS.push(r);window.__regionCodes.push({code:r[0],name:r[1],dir:r[2],x:r[3],z:r[4]});
+    const b=document.createElement('button');
+    b.textContent=r[0]+' '+r[1]+' · '+r[2];
+    b.style.cssText='display:block;width:100%;text-align:left;background:rgba(20,83,45,.45);'+
+      'color:#bbf7d0;border:0;border-bottom:1px solid rgba(74,222,128,.4);'+
+      'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
+    b.addEventListener('click',()=>flyToRegion(r));
+    listEl.insertBefore(b,listEl.firstChild);
+  })();
+
+  /* ===== Autonomous needs-driven crowd (Jack 2026-12-24): identity +
+     need state machines, dynamic avoidance, social encounters, props,
+     day/night density. Layered over the existing 200 residents. ===== */
+  (function autonomousCrowd(){
+    const IDENT=['上班族','遊客','當地居民','慢跑者','外送員','購物家庭'];
+    const NEEDS=['通勤','找咖啡廳','逛街','拍照','休息','搭捷運','攔計程車','看全息台'];
+    const SPOTS=[ // [x,z,need] plaza / main street / lobby / downtown / deira
+      [0,44,'看全息台'],[-24,52,'找咖啡廳'],[24,52,'逛街'],[-44,44,'拍照'],
+      [44,44,'休息'],[0,24,'通勤'],[-70,154,'逛街'],[30,154,'找咖啡廳'],
+      [215,-282,'拍照'],[196,-152,'搭捷運'],[165,-158,'攔計程車'],[316,-120,'逛街'],
+      [-104,-24,'拍照'],[150,18,'拍照'],[92,0,'休息'],[-92,96,'休息']];
+    const agents=[];
+    function outfit(p,i){
+      const kind=i%5;
+      if(kind===0){box(.62,.85,.3,0x1f2937,.62,.75,.1,p.g);}              // briefcase 商務
+      else if(kind===1){cyl(.11,.13,.3,0xf8fafc,.55,1.05,.25,p.g);}       // coffee cup
+      else if(kind===2){const robe=cyl(.3,.54,1.2,0xf8fafc,0,.78,0,p.g); // 中東長袍
+        sph(.42,0xf8fafc,0,1.94,-.05,p.g);box(.5,.1,.5,0x111827,0,2.1,0,p.g);}
+      else if(kind===3){box(.55,.8,.32,cols[(i+4)%10],0,1.05,-.45,p.g);  // backpack 背包客
+        box(.7,1.05,.45,cols[(i+7)%10],.75,.55,-.35,p.g);}               // suitcase
+      else{box(.6,.75,.35,cols[(i+2)%10],.62,.8,.15,p.g);}                // shopping bag
+      p.g.scale.setScalar((.82+((i*37)%40)/100)*(i%9===8?.68:1));        // height/build variety
+    }
+    for(let i=0;i<84;i++){
+      const spot=SPOTS[i%SPOTS.length];
+      const p=person(spot[0]+(Math.random()-.5)*16,spot[1]+(Math.random()-.5)*10,
+        cols[(i*3)%10],1);
+      outfit(p,i);
+      p.ident=IDENT[i%IDENT.length];p.need=NEEDS[(i*5)%NEEDS.length];
+      p.state='go';p.pauseT=Math.random()*4;p.speed=p.ident==='慢跑者'?4.6:
+        p.ident==='上班族'?3.4:1.6+Math.random()*1.4;
+      p.tx=spot[0];p.tz=spot[1];p.socialCd=6+Math.random()*14;p.partner=null;
+      agents.push(p);
+    }
+    // couples / parent-child / friends: linked pairs walk together
+    const pairs=[];
+    for(let i=0;i<12;i++){const a=agents[i*2],b=agents[i*2+1];
+      b.partner=a;a.partner=b;pairs.push([a,b,i%3]);}
+    function pickNeed(p){
+      p.need=NEEDS[Math.floor(Math.random()*NEEDS.length)];
+      const cand=SPOTS.filter(s=>s[2]===p.need);
+      const s=cand.length?cand[Math.floor(Math.random()*cand.length)]:
+        SPOTS[Math.floor(Math.random()*SPOTS.length)];
+      // random offset + occasional detour waypoint: never fixed routes
+      p.tx=s[0]+(Math.random()-.5)*18;p.tz=s[1]+(Math.random()-.5)*12;
+      if(Math.random()<.45){p.mx=(p.g.position.x+p.tx)/2+(Math.random()-.5)*36;
+        p.mz=(p.g.position.z+p.tz)/2+(Math.random()-.5)*28;p.hasMid=true;}
+      else p.hasMid=false;
+      p.state='go';
+    }
+    CITY.updaters.push((dt,t)=>{
+      const period=(window.__dayInfo&&window.__dayInfo.period)||'day';
+      const night=period==='night'||period==='深夜';
+      const dusk=period==='dusk'||period==='黃昏';
+      let active=0,social=0;
+      agents.forEach((p,i)=>{
+        // density by time: night only sparse walkers + night duty visible
+        const onDuty=p.ident==='外送員'||i%11===0;
+        const visible=!night||onDuty||i%4===0;
+        p.g.visible=visible;if(!visible)return;active++;
+        p.socialCd-=dt;
+        // social encounter: nearby agent -> face each other, gesture, nod
+        if(p.state==='go'&&p.socialCd<=0&&!p.partner){
+          const near=agents.find(q=>q!==p&&q.g.visible&&q.state==='go'&&!q.partner&&
+            Math.hypot(q.g.position.x-p.g.position.x,q.g.position.z-p.g.position.z)<3.2);
+          if(near){p.state='social';near.state='social';
+            p.pauseT=near.pauseT=2.5+Math.random()*3;
+            p.socialWith=near;near.socialWith=p;social++;}
+          p.socialCd=9+Math.random()*16;
+        }
+        if(p.state==='social'){
+          const q=p.socialWith;
+          if(q){p.g.rotation.y=Math.atan2(q.g.position.x-p.g.position.x,
+            q.g.position.z-p.g.position.z);}
+          p.armR.rotation.x=-1.6+Math.sin(t*4.2+p.ph)*.55;              // gesture talk
+          p.armL.rotation.x=-1.1+Math.cos(t*3.6+p.ph)*.45;
+          p.g.position.y=Math.abs(Math.sin(t*2.6+p.ph))*.05;             // nodding bounce
+          p.pauseT-=dt;
+          if(p.pauseT<=0){p.state='go';p.socialWith=null;pickNeed(p);}
+          return;
+        }
+        if(p.state==='act'){                                             // micro-interaction at spot
+          p.pauseT-=dt;
+          const m=p.need;
+          if(m==='拍照'){p.armR.rotation.x=-2.2;p.armL.rotation.x=-2.2;
+            p.g.rotation.y+=Math.sin(t*.8+p.ph)*dt*.6;}                  // look up + photo
+          else if(m==='找咖啡廳'){p.armR.rotation.x=-1.9+Math.sin(t*1.8+p.ph)*.25;
+            p.armL.rotation.x=-1.4;}                                     // sip / phone
+          else if(m==='休息'){p.legL.rotation.x=-1.3;p.legR.rotation.x=-1.3;
+            p.armR.rotation.x=-1.2+Math.sin(t*1.4+p.ph)*.2;}             // bench read
+          else if(m==='攔計程車'){p.armR.rotation.x=-2.9+Math.sin(t*6+p.ph)*.4;}
+          else if(m==='搭捷運'){p.armR.rotation.x=-1.7;}                  // tap card
+          else{p.armR.rotation.x=-2.6+Math.sin(t*5+p.ph)*.5;}            // wave / look
+          if(p.pauseT<=0){p.legL.rotation.x=0;p.legR.rotation.x=0;pickNeed(p);}
+          return;
+        }
+        // go: dynamic avoidance + social distance (no clipping)
+        const gx=p.hasMid?p.mx:p.tx,gz=p.hasMid?p.mz:p.tz;
+        let dx=gx-p.g.position.x,dz=gz-p.g.position.z;
+        const dist=Math.hypot(dx,dz);
+        if(dist<1.1){if(p.hasMid)p.hasMid=false;
+          else{p.state='act';p.pauseT=3+Math.random()*6;return;}}
+        dx/=dist;dz/=dist;
+        let ax=0,az=0;
+        agents.forEach(q=>{if(q===p||!q.g.visible)return;
+          const ox=p.g.position.x-q.g.position.x,oz=p.g.position.z-q.g.position.z;
+          const od=Math.hypot(ox,oz);
+          if(od>0.01&&od<1.7){ax+=ox/od*(1.7-od)*1.6;az+=oz/od*(1.7-od)*1.6;}});
+        // zebra crossing: look both ways + pause on red phase
+        const nearCross=Math.abs(p.g.position.z-24)<2.5&&Math.abs(p.g.position.x)<7;
+        if(nearCross&&(t%14)>8.5){p.g.rotation.y=Math.sin(t*2.2+p.ph)*.9;
+          p.armL.rotation.x=p.armR.rotation.x=-.25;return;}
+        const sp=p.speed*(0.82+Math.sin(t*.9+p.ph)*.28)*(dusk&&p.ident==='上班族'?1.25:1);
+        p.g.position.x+=(dx+ax)*dt*sp;p.g.position.z+=(dz+az)*dt*sp;
+        p.g.rotation.y=Math.atan2(dx+ax,dz+az);
+        const phone=p.ident==='上班族'&&Math.sin(t*.5+p.ph)>.55;
+        walkPose(p,t,p.ident==='慢跑者'?10.5:7.2,p.ident==='慢跑者'?.85:.55);
+        if(phone)p.armR.rotation.x=-1.55;                                // walk + phone
+      });
+      // linked pairs: hold hands / parent-child hop / friends chat-walk
+      pairs.forEach(([a,b,kind])=>{
+        if(!a.g.visible||!b.g.visible)return;
+        const tx=a.g.position.x+Math.cos(a.g.rotation.y)*1.05;
+        const tz=a.g.position.z-Math.sin(a.g.rotation.y)*1.05;
+        b.g.position.x+=(tx-b.g.position.x)*Math.min(1,dt*3);
+        b.g.position.z+=(tz-b.g.position.z)*Math.min(1,dt*3);
+        b.g.rotation.y=a.g.rotation.y;
+        if(kind===1)b.g.position.y=Math.abs(Math.sin(t*7+b.ph))*.22;     // child hopping
+        if(kind===2){b.armR.rotation.x=-1.6+Math.sin(t*4+b.ph)*.5;}      // chatting
+      });
+      window.__crowdAI={agents:agents.length,active,period,
+        identities:IDENT,needs:NEEDS,pairs:pairs.length,
+        states:agents.reduce((m,p)=>{m[p.state]=(m[p.state]||0)+1;return m;},{})};
+    });
+  })();
+
+  /* ===== G6 mega professional baseball stadium (Jack 2026-12-24):
+     pool inside old G6 removed; farmers market H6 + skate plaza +
+     convenience/fruit shops merged into one large stadium, expanded. */
+  (function megaBaseball(){
+    const CX=96,CZ=112;
+    scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let removed=0;
+    scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
+      if(wp.x>34&&wp.x<162&&wp.z>52&&wp.z<178&&wp.y<30){o.visible=false;removed++;}}});
+    eBox(140,.22,132,0x2e7d46,CX,-.1,CZ,{roughness:1});                 // expansion ground
+    /* fan-shaped field: home plate south, outfield north */
+    const HX=CX,HZ=CZ+34;
+    const field=eCyl(52,.3,0x2f9e4f,HX,.15,HZ,{roughness:.95});
+    field.scale.set(1.18,1,1);
+    for(let i=0;i<10;i++){const stripe=eBox(7,.34,86,i%2?0x35b45a:0x2a8f47,
+      HX-44+i*9.8,.2,HZ-16,{roughness:.95});}                            // checker mow stripes
+    const dirt=eCyl(15,.42,0xa0522d,HX,.24,HZ-9,{roughness:1});dirt.scale.set(1,1,.82); // infield dirt
+    const mound=eCyl(3.4,1.05,0xb5651d,HX,.55,HZ-13,{roughness:1});
+    eBox(2.2,.22,.7,0xf8fafc,HX,1.12,HZ-13);                            // pitching rubber
+    eBox(1.1,.8,.8,0xd6c9a8,HX+3.4,.55,HZ-10.5);                        // rosin bag box
+    const bases=[[HX,HZ],[HX+11,HZ-11],[HX,HZ-22],[HX-11,HZ-11]];
+    bases.forEach(([x,z],i)=>{eBox(1.5,.32,1.5,0xf8fafc,x,.42,z);
+      if(i===0){eBox(2.6,.1,3.4,0xffffff,x-2.6,.3,z);eBox(2.6,.1,3.4,0xffffff,x+2.6,.3,z);}});
+    [[HX,HZ,HX+11,HZ-11],[HX+11,HZ-11,HX,HZ-22],[HX,HZ-22,HX-11,HZ-11],[HX-11,HZ-11,HX,HZ],
+     [HX,HZ,HX+46,HZ-46],[HX,HZ,HX-46,HZ-46]].forEach(([x1,z1,x2,z2])=>{
+      const len=Math.hypot(x2-x1,z2-z1);
+      const line=eBox(len,.12,.42,0xffffff,(x1+x2)/2,.34,(z1+z2)/2);
+      line.rotation.y=-Math.atan2(z2-z1,x2-x1);});                       // chalk lines
+    for(let i=0;i<40;i++)eSph(.28,0x8a4520,HX+(Math.random()-.5)*24,.36,HZ-9+(Math.random()-.5)*20,
+      {roughness:1}).scale.y=.3;                                         // cleat marks
+    /* outfield wall 330/400, ads, foul poles, warning track */
+    for(let i=0;i<=22;i++){const a=Math.PI*(.08+.84*i/22);
+      const x=HX+Math.cos(a)*58,z=HZ-Math.sin(a)*52;
+      const seg=eBox(8.6,4.6,1.1,0x14532d,x,2.3,z,{roughness:.8});
+      seg.rotation.y=-a+Math.PI/2;
+      const ad=eBox(7.6,2.6,.3,cols[i%10],x,2.6,z-.75,{emissive:cols[i%10],emissiveIntensity:.5});
+      ad.rotation.y=-a+Math.PI/2;
+      const tr=eBox(8.6,.36,4.4,0xa0522d,x,.22,z+3.4,{roughness:1});tr.rotation.y=-a+Math.PI/2;}
+    [['330',HX-52,HZ-38],['400',HX,HZ-56],['330',HX+52,HZ-38]].forEach(([txt,x,z])=>{
+      const lb=label(txt,'#ffffff',1.7);lb.position.set(x,6.4,z);scene.add(lb);});
+    [-1,1].forEach(sd=>{eCyl(.32,26,0xfacc15,HX+sd*46,13,HZ-46,{metalness:.5,emissive:0xf59e0b,emissiveIntensity:.6});
+      eBox(2.6,7,.3,0xfacc15,HX+sd*44.6,20,HZ-46,{emissive:0xf59e0b,emissiveIntensity:.5});});
+    /* dugouts, bullpen, protective net */
+    [-1,1].forEach(sd=>{eBox(20,2.6,5,0x334155,HX+sd*24,1.1,HZ+8,{roughness:.8});
+      eBox(20.6,.5,5.6,0x14532d,HX+sd*24,2.65,HZ+8);
+      for(let i=0;i<6;i++){eBox(.5,1.7,.5,0x8a5a2e,HX+sd*24-7+i*2.8,1.15,HZ+6.2);
+        sph(.42,cols[i%10],HX+sd*24-7+i*2.8,2.25,HZ+6.2,scene);}});
+    const net=eBox(34,9,.14,0xcbd5e1,HX,5.2,HZ+7,{transparent:true,opacity:.22,depthWrite:false});
+    [-38,38].forEach(dx=>{eCyl(2.6,.8,0xb5651d,HX+dx,.45,HZ-34,{roughness:1});
+      eBox(1.8,.2,.6,0xf8fafc,HX+dx,.92,HZ-34);});                       // bullpen mounds
+    /* three-tier stands + white tensile roof + seats + fans */
+    const fans=[];
+    for(let tier=0;tier<3;tier++){
+      for(let i=0;i<=16;i++){const a=Math.PI*(.04+.92*i/16);
+        const r=62+tier*7,x=HX+Math.cos(a)*r*1.12,z=HZ+6-Math.sin(a)*(r-14);
+        if(z>HZ+22)continue;
+        const seg=eBox(11,2.6,6.4,tier%2?0x475569:0x64748b,x,3+tier*4.6,z,{roughness:.8});
+        seg.rotation.y=-a+Math.PI/2;
+        for(let sI=0;sI<4;sI++){const sx=x+(sI-1.5)*2.5*Math.sin(a),sz=z+(sI-1.5)*2.5*Math.cos(a);
+          eBox(1.7,1.1,1.7,cols[(i+tier+sI)%10],sx,4.8+tier*4.6,sz,{roughness:.7});}
+        if((i+tier)%2===0){const fan=person(x,0,cols[(i*3+tier)%10],.92);
+          fan.g.position.set(x,5.4+tier*4.6,z);fan.g.rotation.y=Math.atan2(HX-x,HZ-z);
+          fan.legL.rotation.x=-1.3;fan.legR.rotation.x=-1.3;fans.push(fan);}}}
+    for(let i=0;i<=12;i++){const a=Math.PI*(.06+.88*i/12);
+      const x=HX+Math.cos(a)*82,z=HZ+6-Math.sin(a)*62;
+      if(z>HZ+24)continue;
+      const roof=eBox(15,.4,13,0xf8fafc,x,21,z,{metalness:.35,roughness:.4,emissive:0xffffff,emissiveIntensity:.18});
+      roof.rotation.y=-a+Math.PI/2;roof.rotation.x=.24;
+      eCyl(.4,21,0x94a3b8,x,10.5,z+5,{metalness:.7});}
+    /* giant LED scoreboard + media + light towers */
+    const sbCv=document.createElement('canvas');sbCv.width=1024;sbCv.height=448;
+    const sbTex=new THREE.CanvasTexture(sbCv);
+    let inning=7,balls=2,strikes=1,homeScore=5,awayScore=4;
+    function drawBoard(){const g=sbCv.getContext('2d');
+      g.fillStyle='#04101f';g.fillRect(0,0,1024,448);
+      g.strokeStyle='#22c55e';g.lineWidth=7;g.strokeRect(10,10,1004,428);
+      g.fillStyle='#ffd76a';g.font='bold 64px "PingFang TC",sans-serif';g.textAlign='center';
+      g.fillText('史塔克棒球場  STARK BALLPARK',512,84);
+      g.fillStyle='#fff';g.font='bold 92px sans-serif';
+      g.fillText('AWAY '+awayScore+'  :  '+homeScore+' HOME',512,205);
+      g.fillStyle='#7ee2a8';g.font='bold 58px "PingFang TC",sans-serif';
+      g.fillText(inning+' 局下 · '+balls+' 壞 '+strikes+' 好 · 打者 .312 · 2 出局',512,310);
+      g.fillStyle='#f472b6';g.font='bold 52px "PingFang TC",sans-serif';
+      g.fillText('全壘打煙火秀 · 加油！',512,398);sbTex.needsUpdate=true;}
+    drawBoard();
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(38,16.6),
+      new THREE.MeshBasicMaterial({map:sbTex}));
+    board.position.set(HX,17,HZ-62);town.add(board);
+    eBox(39.5,18,1.4,0x111827,HX,17,HZ-63);
+    eBox(20,5,7,0x334155,HX,27.5,HZ-62,{roughness:.7});                 // media room
+    const lightMats=[];
+    for(let i=0;i<6;i++){const a=Math.PI*(.08+.84*i/5);
+      const x=HX+Math.cos(a)*74,z=HZ+2-Math.sin(a)*66;
+      eCyl(.5,30,0x64748b,x,15,z,{metalness:.7});
+      const lm=new THREE.MeshStandardMaterial({color:0xfff7d6,emissive:0xffedb5,emissiveIntensity:2.4});
+      lightMats.push(lm);
+      for(let r=0;r<3;r++)for(let cI=0;cI<4;cI++){
+        const lamp=new THREE.Mesh(new THREE.SphereGeometry(.62,10,8),lm);
+        lamp.position.set(x+(cI-1.5)*1.7,30.6+r*1.6,z);town.add(lamp);}}
+    /* live game: pitcher, batter, catcher, umpire, fielders, coach */
+    function player(x,z,color,cap){const p=person(x,z,color,1.02);
+      const c=sph(.44,cap,x,0,z,scene);c.position.set(0,1.92,0);p.g.add(c);
+      box(.55,.1,.5,cap,0,1.86,.48,p.g);return p;}
+    const pitcher=player(HX,HZ-13,0xf8fafc,0xdc2626);pitcher.g.position.y=1.05;
+    const batter=player(HX+2.2,HZ,0x2563eb,0x1d4ed8);
+    const catcher=player(HX,HZ+2.2,0x2563eb,0x111827);
+    catcher.legL.rotation.x=-1.9;catcher.legR.rotation.x=-1.9;catcher.g.position.y=-.35;
+    const umpire=player(HX,HZ+4.4,0x111827,0x111827);
+    const fielders=[[HX+11,HZ-11],[HX,HZ-22],[HX-11,HZ-11],[HX+24,HZ-24],[HX-24,HZ-24],
+      [HX+34,HZ-40],[HX,HZ-46],[HX-34,HZ-40]].map(([x,z],i)=>player(x,z,i%2?0xf8fafc:0xdc2626,0xdc2626));
+    const coach=player(HX-20,HZ+8,0x14532d,0x14532d);
+    const ball=sph(.3,0xffffff,HX,2.4,HZ-13,scene,{emissive:0xffffff,emissiveIntensity:.5});
+    const bat=cyl(.07,.13,2.5,0xd6a35c,0,0,0,batter.g);bat.position.set(.75,1.9,.2);bat.rotation.z=-.8;
+    const fireworks=[];
+    for(let i=0;i<26;i++){const f=sph(.34,cols[i%10],HX,42,HZ-40,scene,
+      {transparent:true,opacity:0,emissive:cols[i%10],emissiveIntensity:2.4});
+      fireworks.push({m:f,a:i/26*Math.PI*2,ph:i*.37});}
+    /* outer plaza: tickets, souvenir, food stalls, tree walk, queues */
+    [[-46,'售票亭 TICKETS'],[46,'紀念品店 SOUVENIR']].forEach(([dx,txt])=>{
+      eBox(15,6,11,0xf3e5c3,HX+dx,3,HZ+30,{roughness:.7});
+      eBox(16,.7,12,0x14532d,HX+dx,6.3,HZ+30);
+      const s=signPlane(txt,'#14532d','#dcfce7',14,2.2);s.position.set(HX+dx,8,HZ+30);});
+    ['熱狗','飲料','爆米花','雞排','啤酒','冰淇淋'].forEach((txt,i)=>{
+      const x=HX-34+i*13.6;
+      eBox(9,5,8,[0xfde8d7,0xdcfce7,0xfef3c7][i%3],x,2.5,HZ+44,{roughness:.75});
+      eBox(9.8,.5,8.8,cols[i%10],x,5.3,HZ+44);
+      const s=signPlane(txt,'#7c2d12','#ffffff',7.6,1.8);s.position.set(x,6.8,HZ+44);
+      for(let q=0;q<4;q++)person(x-2+q*1.4,HZ+39.5,cols[(i+q)%10],q===3?.7:.95);});
+    for(let x=HX-58;x<=HX+58;x+=11.6)palm(x,HZ+54,1.1);
+    wander(HX,HZ+38,104,16,26,'在棒球場外廣場排隊買票與美食');
+    venueSign('G6 史塔克大型棒球場',HX,HZ+62,0,'#14532d','#dcfce7');
+    CITY.updaters.push((dt,t)=>{
+      const cyc=t%9,wind=cyc<2.2,pitch=cyc>=2.2&&cyc<3.1,hit=cyc>=3.1&&cyc<6.4;
+      pitcher.armR.rotation.x=wind?-2.9+Math.sin(cyc/2.2*Math.PI)*1.4:-.6;
+      pitcher.armL.rotation.x=wind?-1.8:-.4;
+      pitcher.g.rotation.y=Math.PI+(wind?Math.sin(cyc*2.8)*.35:0);
+      batter.armR.rotation.x=hit?-2.7+Math.sin((cyc-3.1)*7)*1.5:-2.1+Math.sin(t*2.4)*.18;
+      batter.armL.rotation.x=batter.armR.rotation.x+.35;
+      catcher.armR.rotation.x=cyc<2.2?-1.5+Math.sin(t*6)*.5:-2.3;       // signs then glove
+      umpire.armR.rotation.x=cyc>=3.1&&cyc<4.2?-2.9:-.35;               // strike call
+      if(pitch){const f=(cyc-2.2)/.9;
+        ball.position.set(HX,2.5-f*.5,HZ-13+f*13);}
+      else if(hit){const f=(cyc-3.1)/3.3;
+        ball.position.set(HX+Math.sin(f*2.2)*18,2+Math.sin(f*Math.PI)*26,HZ-f*48);}
+      else ball.position.set(HX,2.5,HZ-13);
+      fielders.forEach((p,i)=>{const chase=hit?Math.sin((cyc-3.1)*2+i)*3.2:Math.sin(t*1.7+i*1.3)*.8;
+        p.g.position.x+=Math.sin(t*2.1+i)*dt*chase*.4;
+        p.armR.rotation.x=hit?-2.6+Math.sin(t*7+i)*.5:-.5;});
+      coach.armR.rotation.x=-2.7+Math.sin(t*6.5)*.55;
+      coach.armL.rotation.x=-2.7+Math.cos(t*6.5)*.55;
+      const homer=cyc>=5.6&&cyc<8.6;
+      fans.forEach((fan,i)=>{
+        if(homer){fan.g.position.y=5.4+Math.floor(i%3)*4.6+Math.abs(Math.sin(t*7+fan.ph))*.3;
+          fan.armR.rotation.x=-2.9+Math.sin(t*9+fan.ph)*.5;
+          fan.armL.rotation.x=-2.9+Math.cos(t*9+fan.ph)*.5;}
+        else fan.armR.rotation.x=-1.8+Math.sin(t*3.4+fan.ph)*.6;});
+      fireworks.forEach(f=>{const fT=homer?(cyc-5.6)/3:0;
+        f.m.material.opacity=homer?Math.max(0,1-fT):0;
+        f.m.position.set(HX+Math.cos(f.a)*fT*26,40+Math.sin(fT*Math.PI)*13+Math.sin(f.ph)*3,
+          HZ-42+Math.sin(f.a)*fT*18);});
+      if(Math.floor(t)%9===0&&cyc<dt*1.2){strikes=(strikes+1)%3;if(!strikes)balls=(balls+1)%4;drawBoard();}
+      window.__baseball={region:'G6',poolRemoved:true,merged:['H6農夫市場','滑板廣場','24H便利商店','水果雜貨鋪'],
+        removed,fielders:fielders.length,fans:fans.length,score:[awayScore,homeScore],
+        inning,balls,strikes,phase:wind?'windup':pitch?'pitch':hit?'hit':'reset',center:[HX,HZ]};
+    });
+    // region list: G6 renamed in place, H6 removed (merged), views added
+    listEl.querySelectorAll('button').forEach(b=>{
+      if(b.textContent.startsWith('G6 ')){b.textContent='G6 史塔克大型棒球場 · 東南合併擴建';
+        b.onclick=()=>{camGoal={pos:new THREE.Vector3(HX+72,72,HZ+104),tgt:new THREE.Vector3(HX,4,HZ-12)};};}
+      if(b.textContent.startsWith('H6 '))b.remove();});
+    const gi=window.__regionCodes.findIndex(r=>r.code==='H6');
+    if(gi>=0)window.__regionCodes.splice(gi,1);
+    const gr=window.__regionCodes.find(r=>r.code==='G6');
+    if(gr){gr.name='史塔克大型棒球場';gr.x=HX;gr.z=HZ;}
+    [['G6 本壘視角',HX+16,7,HZ+30,HX,2,HZ-14],
+     ['G6 投手丘視角',HX,4.5,HZ-4,HX,2,HZ+2],
+     ['G6 看台視角',HX-52,26,HZ+34,HX,2,HZ-20]].forEach(([txt,px,py,pz,tx,ty,tz])=>{
+      const b=document.createElement('button');
+      b.textContent=txt+' · 東南';
+      b.style.cssText='display:block;width:100%;text-align:left;background:rgba(20,83,45,.45);'+
+        'color:#bbf7d0;border:0;border-bottom:1px solid rgba(74,222,128,.4);'+
+        'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
+      b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(px,py,pz),
+        tgt:new THREE.Vector3(tx,ty,tz)};});
+      listEl.insertBefore(b,listEl.firstChild);});
+  })();
+
   /* ===== detail enrichment: flags, signs of life, random interactions ===== */
   for(let i=0;i<12;i++){const x=76+i*16;
     eCyl(.09,7,0x94a3b8,x,3.5,-150,{metalness:.6});
@@ -11584,6 +12531,52 @@ addEventListener('resize',()=>{
     window.__basketballFans=fans.length;})();
   window.__detailPass={airportFolks:folks.length,randomIdleVariety:true,
     paceDrift:true,flags:12};
+})();
+
+/* ===== UI consolidation (Jack 2026-12-24): one left button, default
+   collapsed; groups: buildings/regions, floors/city, meeting, agents.
+   Clicking again collapses everything. Mobile-friendly, no blocking. */
+(function consolidateUI(){
+  const style=document.createElement('style');
+  style.textContent=
+   '#mainMenuBtn{position:fixed;left:10px;top:86px;z-index:30;border:1.5px solid rgba(255,215,106,.8);'+
+   'background:rgba(6,18,38,.92);color:#ffd76a;border-radius:13px;padding:11px 15px;font-size:15px;'+
+   'font-weight:900;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}'+
+   '#mainMenu{position:fixed;left:10px;top:138px;z-index:29;width:min(272px,78vw);max-height:calc(100vh - 160px);'+
+   'overflow-y:auto;background:rgba(6,18,38,.94);border:1.5px solid rgba(96,180,255,.55);border-radius:15px;'+
+   'padding:10px;display:none;backdrop-filter:blur(8px)}'+
+   '#mainMenu.open{display:block}'+
+   '#mainMenu h3{color:#ffd76a;font-size:13px;letter-spacing:.08em;margin:10px 2px 6px}'+
+   '#mainMenu h3:first-child{margin-top:2px}'+
+   '#mainMenu #presets,#mainMenu #floors{position:static;transform:none;display:flex;flex-wrap:wrap;gap:6px}'+
+   '#mainMenu #regionPanel{position:static;width:auto!important;max-height:none}'+
+   '#mainMenu #regionList{max-height:34vh!important}'+
+   '#mainMenu #meetingBtn{width:100%;font-size:15px;padding:11px}'+
+   '#mainMenu #panel{position:static;width:auto;max-height:30vh}'+
+   '#panelToggle{display:none!important}'+
+   '@media(max-width:640px){#mainMenuBtn{top:64px;padding:9px 12px;font-size:14px}'+
+   '#mainMenu{top:112px;max-height:calc(100vh - 132px)}}';
+  document.head.appendChild(style);
+  const btn=document.createElement('button');btn.id='mainMenuBtn';
+  btn.textContent='☰ 選單';document.body.appendChild(btn);
+  const menu=document.createElement('div');menu.id='mainMenu';document.body.appendChild(menu);
+  function group(title,el){if(!el)return;
+    const h=document.createElement('h3');h.textContent=title;menu.appendChild(h);
+    menu.appendChild(el);}
+  group('🏙 建築／區域編號（點選前往）',document.getElementById('regionPanel'));
+  group('🎥 景點快捷',document.getElementById('presets'));
+  group('🏢 史塔克大樓樓層／全城市',document.getElementById('floors'));
+  group('📣 會議',document.getElementById('meetingBtn'));
+  group('👥 十五位 Agent（點選特寫辦公室）',document.getElementById('panel'));
+  const panel=document.getElementById('panel');
+  if(panel)panel.style.display='block';
+  let open=false;
+  function setOpen(v){open=v;menu.classList.toggle('open',open);
+    btn.textContent=open?'✕ 收起選單':'☰ 選單';
+    window.__uiMenu={open,groups:5,defaultCollapsed:true};}
+  btn.addEventListener('click',()=>setOpen(!open));
+  window.__toggleMenu=()=>{setOpen(!open);return open;};
+  setOpen(false);
 })();
 
 window.__setCam=(px,py,pz,tx,ty,tz)=>{camGoal=null;camera.position.set(px,py,pz);controls.target.set(tx,ty,tz);controls.update();};
