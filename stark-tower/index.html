@@ -1098,13 +1098,13 @@ function tSph(r,c,x,y,z,o={}){return sph(r,c,x,y,z,town,o)}
 /* Region numbering (Jack 2026-12-24): row letter north->south (A northmost),
    column number west->east. Code prefixes the region's single nameplate. */
 const REGION_CODES={
- '東北植物園':'A6','東北主題樂園':'A7','東北海景飯店':'A8','東北海濱市集':'A9',
- '滑板公園 SKATE PARK':'B2','史塔克大巨蛋 STARK DOME':'B4','音樂廣場 MUSIC PLAZA':'B6','東北水上樂園':'B9',
+ '杜拜機場北跑道':'A6','杜拜機場南跑道':'A7','杜拜國際機場航廈':'A8','杜拜機場塔台':'A9',
+ '滑板公園 SKATE PARK':'B2','史塔克大巨蛋 STARK DOME':'B4','音樂廣場 MUSIC PLAZA':'B6','杜拜機場城':'B9',
  '操場 TRACK':'C2','北邊美食夜市':'C4','北邊露營區':'C5','東北森林咖啡市集':'C6',
- '史塔克百貨 STARK MALL':'C7','機場塔台 CONTROL TOWER':'C8',
+ '史塔克百貨 STARK MALL':'C7','東邊轉運站':'C8',
  '動物活動廣場 ANIMAL PLAZA':'D4','北海灘 NORTH BEACH':'D6','史塔克影城 CINEMA':'D7',
  '西邊寵物樂園':'E1','史塔克大樓 STARK TOWER':'E4','戶外電影院 OUTDOOR CINEMA':'E6',
- '大巨蛋海灘 DOME BEACH':'E6','史塔克機場 STARK AIRPORT':'E7',
+ '大巨蛋海灘 DOME BEACH':'E6','東邊會展科技園':'E7','杜拜國際機場':'A8',
  '瑜伽草坪 YOGA LAWN':'F3','史塔克大樓前廣場 STARK PLAZA':'F4','花園綠地 FLOWER GARDEN':'F5',
  '南灣 SOUTH BAY':'F6','機場美食街夜市 NIGHT MARKET':'F7',
  '西邊籃球場':'G2','游泳池 SWIMMING POOL · 溫水':'G3','棒球場 BASEBALL':'G6',
@@ -1244,7 +1244,7 @@ function signPlane(text,bg,fg,w=7,h=1.6){
     tCyl(.14,.14,3.4,0x475569,x-10.5,1.7,z+7.6);
   })();
   function parkedCar(x,z,color,rotY=0){
-    const g=buildCar(color,false);g.position.set(x,.48,z);g.rotation.y=rotY;town.add(g);return g;
+    const g=buildCar(color,true);g.position.set(x,.48,z);g.rotation.y=rotY;town.add(g);return g;
   }
   (function parking(){
     const x=54,z=-14;
@@ -2035,8 +2035,8 @@ function basketballCourt(cx,cz){
       strand.rotation.z=Math.cos(na)*.22;strand.rotation.x=-Math.sin(na)*.22;} // net strands
   });
   venueSign('西邊籃球場',cx,cz+14.5,0,'#7c2d12','#ffedd5');
-  const cols=[0xef4444,0x3b82f6,0xf8fafc,0xf59e0b,0x22c55e,0x111827];
-  const players=cols.map((c,i)=>{const p=miniPerson(c);
+  const cols=[0xef4444,0xdc2626,0xf87171,0x3b82f6,0x2563eb,0x60a5fa]; // red team 0-2, blue team 3-5
+  const players=cols.map((c,i)=>{const p=miniPerson(c);p.team=i<3?0:1;
     p.tx=cx+(rnd()-.5)*20;p.tz=cz+(rnd()-.5)*15;p.ph=rnd()*9;
     p.g.position.set(p.tx,0,p.tz);return p;});
   const ball=eSph(.42,0xea580c,cx,1,cz,{roughness:.7});
@@ -2045,23 +2045,29 @@ function basketballCourt(cx,cz){
   const sbTex=new THREE.CanvasTexture(sbCv);
   const sbMesh=new THREE.Mesh(new THREE.PlaneGeometry(9,2.1),
     new THREE.MeshBasicMaterial({map:sbTex}));
-  sbMesh.position.set(cx,5.6,cz-13.5);town.add(sbMesh);
-  let score=0,shots=0;
+  sbMesh.scale.set(1.5,1.35,1);sbMesh.position.set(cx,6,cz-13.8);town.add(sbMesh);
+  let teamScore=[0,0],shots=0,rounds=1,lastScorer=-1;
   function drawScore(){const g=sbCv.getContext('2d');
     g.fillStyle='#111827';g.fillRect(0,0,512,118);
     g.strokeStyle='#facc15';g.lineWidth=6;g.strokeRect(5,5,502,108);
-    g.font='bold 52px "PingFang TC","Microsoft JhengHei",sans-serif';
-    g.textAlign='center';g.textBaseline='middle';g.fillStyle='#facc15';
-    g.fillText('進球 '+score+' / 投籃 '+shots,256,62);sbTex.needsUpdate=true;}
+    g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 30px "PingFang TC","Microsoft JhengHei",sans-serif';g.fillStyle='#facc15';
+    g.fillText('🏀 三對三 · 先達60分重開 · 第'+rounds+'局',256,28);
+    g.font='bold 56px "PingFang TC","Microsoft JhengHei",sans-serif';
+    g.fillStyle='#f87171';g.fillText('紅隊 '+teamScore[0],128,82);
+    g.fillStyle='#fff';g.fillText(':',256,82);
+    g.fillStyle='#60a5fa';g.fillText(teamScore[1]+' 藍隊',384,82);
+    sbTex.needsUpdate=true;}
   drawScore();
   // real play: everyone moves; ball goes to whoever -> that player dribbles,
   // passes or shoots a parabola THROUGH the rim and net; nearest rebounds.
   let holder=0,phase='dribble',phaseT=0,phaseDur=1.4,shooter=-1,receiver=-1;
   const from=new THREE.Vector3(),to=new THREE.Vector3();
   const hoops=[new THREE.Vector3(cx-11.2,3.15,cz),new THREE.Vector3(cx+11.2,3.15,cz)];
-  function pickHoop(p){return hoops[p.g.position.x<cx?0:1];}
+  function pickHoop(p){return hoops[p.team===0?1:0];} // red attacks right, blue attacks left
   function startPass(){phase='pass';phaseT=0;phaseDur=.75;
-    do{receiver=Math.floor(Math.random()*players.length);}while(receiver===holder);
+    const mates=players.map((q,i)=>i).filter(i=>i!==holder&&players[i].team===players[holder].team);
+    receiver=mates[Math.floor(Math.random()*mates.length)];
     from.copy(ball.position);}
   function startShot(){phase='shoot';phaseT=0;phaseDur=1.05;shooter=holder;shots++;
     from.copy(ball.position);to.copy(pickHoop(players[holder]));drawScore();}
@@ -2074,6 +2080,13 @@ function basketballCourt(cx,cz){
         p.tx=hoop.x+(hoop.x<cx?5.5:-5.5)+Math.sin(t*.7+p.ph)*2.2;
         p.tz=cz+Math.sin(t*.9+p.ph)*4.5;
       }
+      if(!isHolder&&phase==='dribble'){
+        const hp2=players[holder].g.position;
+        if(p.team!==players[holder].team){ // defender marks holder / nearest attacker
+          p.tx=hp2.x+(i%3-1)*2.6;p.tz=hp2.z+((i*7)%5-2)*1.7;}
+        else{const hoop=pickHoop(p); // teammate spacing on attacking side
+          p.tx=hoop.x+(hoop.x<cx?7.5:-7.5)+Math.sin(t*.6+p.ph)*2.6;
+          p.tz=cz+(i%3-1)*6.5+Math.cos(t*.5+p.ph)*1.8;}}
       const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
       const sp=(phase==='rebound'&&i===receiver)?5.2:2.9;
       if(d<.45){if(!isHolder){p.tx=cx+(rnd()-.5)*21;p.tz=cz+(rnd()-.5)*16;}}
@@ -2108,7 +2121,9 @@ function basketballCourt(cx,cz){
         ball.position.y=from.y+(to.y-from.y)*k+Math.sin(k*Math.PI)*2.6;}
       else{const k=(f-.78)/.22; // drop straight through the net
         ball.position.set(to.x,to.y-k*1.15,to.z);}
-      if(f>=1){score++;drawScore();phase='bounce';phaseT=0;phaseDur=.85;
+      if(f>=1){const tm=players[shooter].team;teamScore[tm]++;lastScorer=shooter;
+        if(teamScore[tm]>=60){teamScore=[0,0];rounds++;} // reach 60 -> restart scoring
+        drawScore();phase='bounce';phaseT=0;phaseDur=.85;
         from.copy(ball.position);
         to.set(to.x+(Math.random()-.5)*5,.45,to.z+(Math.random()-.5)*6);}
     }else if(phase==='bounce'){
@@ -2127,7 +2142,8 @@ function basketballCourt(cx,cz){
       if(Math.hypot(rp.x-ball.position.x,rp.z-ball.position.z)<1||phaseT>phaseDur){
         holder=receiver;phase='dribble';phaseT=0;phaseDur=.9+Math.random()*1.1;}
     }
-    window.__basketball={score,shots,phase,holder,players:players.length,
+    window.__basketball={teamScore:[...teamScore],rounds,lastScorer,shots,phase,holder,
+      players:players.length,teams:'3v3 red attacks right, blue attacks left',target:60,
       ball:[+ball.position.x.toFixed(1),+ball.position.y.toFixed(1),+ball.position.z.toFixed(1)]};
   });
   addVenue(cx,cz+15.5,'在籃球場打球',3);
@@ -4132,7 +4148,7 @@ function plazaBlock(cx,cz,w,d){
   add('mew',g=>{sph(.17,0xf9a8d4,1.05,.42,-.5,g);});              // tail tip
 })();
 
-(function airport(){
+(function airportRemoved(){return; // old east airport deleted (Jack: Dubai airport in NE)
   // clear perimeter trees that would stand on the taxiway
   CITY.trees.forEach(tr=>{if(Math.abs(tr.position.x-147)<1.2&&Math.abs(tr.position.z)<72)tr.visible=false;});
   const RX=158;                 // runway centreline x, far east edge
@@ -4385,7 +4401,7 @@ function plazaBlock(cx,cz,w,d){
   const presets=document.createElement('div');presets.id='presets';document.body.appendChild(presets);
   [['全城市（北上）',[0,168,252],[0,2,6]],['南邊前廣場',[0,26,96],[0,4,30]],
    ['史塔克大樓',[33,25,61],[3,13,0]],['中央活動',[-6,52,-108],[-4,2,-38]],
-   ['東邊機場',[72,58,96],[128,4,-6]],['西北外圍住宅',[-70,54,-168],[-40,4,-112]],
+   ['杜拜國際機場',[120,86,-52],[185,4,-195]],['西北外圍住宅',[-70,54,-168],[-40,4,-112]],
    ['天空巡視',[-90,72,120],[0,18,0]],['大巨蛋（北邊界）',[0,58,-34],[0,8,-124]],['北邊動物廣場',[0,34,22],[0,3,-47]],['東邊機場商圈',[86,52,10],[130,4,0]],['東邊戶外電影院',[58,30,42],[94,6,0]]].forEach(([name,pos,tgt])=>{
     const b=document.createElement('button');b.textContent=name;
     b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(...pos),tgt:new THREE.Vector3(...tgt)};});
@@ -4406,7 +4422,7 @@ function plazaBlock(cx,cz,w,d){
       :'小鎮快訊：秋天楓紅落葉，居民在公園散步',
     ()=>`小鎮快訊：十五位 Agent 在史塔克大樓工作，休息時到前方廣場散步`,
   ];
-  news.push(()=>`小鎮快訊：機場飛機排隊起飛與降落，航廈與塔台運作中`);
+  news.push(()=>`小鎮快訊：東北杜拜國際機場飛機排隊起飛與降落，航廈與塔台運作中`);
   news.push(()=>`小鎮快訊：中央居民活動空間開放，瑜伽、花園、棋藝與運動休閒分區使用中`);
   let newsIdx=0,newsT=0,mmT=0;
   ticker.textContent=news[0]();
@@ -4689,7 +4705,7 @@ function animate(){
   if(hintEl)hintEl.textContent='拖曳旋轉 · 雙指縮放 · 左側「隨意移動」可拖曳平移到任何角落';
 
   /* ---------- 7. airport: second runway + apron signs + CCW route ---------- */
-  (function twinRunway(){
+  (function twinRunwayRemoved(){return; // old twin runway deleted
     eBox(52,.13,154,0x2f4a34,160,-.05,0,{roughness:1});               // extended airfield grass
     const RX2=171,RZ0=-62,RZ1=62;
     eBox(9.5,.18,RZ1-RZ0+10,0x232a33,RX2,.05,0,{roughness:.95});      // landing runway pavement
@@ -4727,7 +4743,7 @@ function animate(){
     sApron.position.set(131,3.2,19);
     eCyl(.12,3.2,0x475569,126,1.6,19);eCyl(.12,3.2,0x475569,136,1.6,19);
     // apron parking boxes + lead-in lines
-    [[122,-16],[138,-6],[124,12]].forEach(([x,z])=>{
+    [[122,-16],[138,-6],[124,12]].slice(0,0).forEach(([x,z])=>{
       eBox(13,.05,.35,0xfacc15,x,.16,z-5,yellow);eBox(13,.05,.35,0xfacc15,x,.16,z+5,yellow);
       eBox(.35,.05,10,0xfacc15,x-6.5,.16,z,yellow);eBox(.35,.05,10,0xfacc15,x+6.5,.16,z,yellow);});
     // extra parked jet on the apron
@@ -5915,7 +5931,7 @@ function animate(){
     chocks.push(S(x-2,.22,z+3.4,.7,.44,.5),S(x+2,.22,z+3.4,.7,.44,.5),
                 S(x-2,.22,z-3.4,.7,.44,.5),S(x+2,.22,z-3.4,.7,.44,.5));
     for(let i=0;i<4;i++)bags.push(S(x+5.5,.4,z-2+i*1.25,1,.8,.85,0,rnd()*.6,0));});
-  for(let z=-56;z<=56;z+=14)conesA.push(S(144.5,.4,z,.42,.8,.42));
+  for(let z=-56;z<=-999;z+=14)conesA.push(S(144.5,.4,z,.42,.8,.42));
   inst(_geo.box,0xfacc15,chocks,{roughness:.8});
   inst(_geo.cone,0xf97316,conesA,{roughness:.7});
   inst(_geo.box,0x2563eb,bags,{roughness:.8});
@@ -5932,9 +5948,8 @@ function animate(){
       {emissive:0xf59e0b,emissiveIntensity:Math.sin(t*6+x)>0?2.6:.3});});
     return g;
   }
-  serviceVehicle(131,-14,0xf8fafc,.4);serviceVehicle(127,4,0xf59e0b,-.3);
-  serviceVehicle(136,16,0x38bdf8,.9);
-  const belt=eBox(5.5,.35,1.1,0x334155,129,1.7,-9,{metalness:.5});belt.rotation.z=.32;
+  // old apron service vehicles removed with old airport
+  // old belt loader removed
 
   /* ---------- parking + gas detail ---------- */
   const wheelStops=[];
@@ -7980,7 +7995,7 @@ function animate(){
     eBox(9,.14,30,0x2a3442,CX+10.5,.06,cz,{roughness:.95});
     for(let i=0;i<6;i++){const z=cz-12.5+i*5;
       eBox(7,.05,.18,0xf8fafc,CX+10.5,.15,z-2.4,{emissive:0xffffff,emissiveIntensity:.35});
-      if(i%4!==2){const car=buildCar(cols[i%10],false);
+      if(i%4!==2){const car=buildCar(cols[i%10],true);
         car.position.set(CX+10.5,.55,z);car.rotation.y=Math.PI/2;town.add(car);}}
     const s=signPlane(label,'#1e3a8a','#dbeafe',9,1.6);
     s.position.set(CX+10.5,4.4,cz-15.6);
@@ -8229,24 +8244,58 @@ function animate(){
   let frame=0;
   CITY.updaters.push((dt,t)=>{
     frame++;
-    if(frame%4===0){ // animated movie picture ~15fps canvas
-      const hue=(t*14)%360;
+    if(frame%4===0){ // BLACKPINK slideshow (programmatic stage artwork, stable, no external image)
+      const slide=Math.floor(t/4)%4, fade=Math.min(1,(t%4)/.6);
+      const themes=[['#0b0b12','#ff5fa2','BLACKPINK','粉黑舞台 · PINK VENOM'],
+        ['#160a1e','#ff8fc7','BLACKPINK','演唱會現場 · BORN PINK'],
+        ['#0a1220','#ff4d8d','BLACKPINK','女團特寫 · HOW YOU LIKE THAT'],
+        ['#1a0a14','#ffb3d9','BLACKPINK','安可舞台 · SHUT DOWN']];
+      const th=themes[slide];
       const gr=g2.createLinearGradient(0,0,0,288);
-      gr.addColorStop(0,`hsl(${hue},75%,32%)`);gr.addColorStop(1,`hsl(${(hue+70)%360},80%,16%)`);
+      gr.addColorStop(0,th[0]);gr.addColorStop(1,'#2a0f22');
       g2.fillStyle=gr;g2.fillRect(0,0,512,288);
-      g2.fillStyle='rgba(255,255,255,.9)';
-      for(let i=0;i<40;i++)g2.fillRect((i*97+t*22)%512,(i*53)%150,3,3);   // stars drift
-      g2.fillStyle=`hsl(${(hue+180)%360},85%,62%)`;
-      g2.beginPath();g2.arc(120+Math.sin(t*.7)*70,190+Math.cos(t*1.1)*26,44,0,7);g2.fill(); // hero planet
-      g2.fillStyle='#fde68a';g2.beginPath();
-      g2.arc(390+Math.sin(t*.5)*46,84+Math.cos(t*.8)*20,30,0,7);g2.fill(); // sun/moon
-      g2.fillStyle='rgba(10,20,40,.85)';
-      g2.beginPath();g2.moveTo(0,288);
-      for(let x=0;x<=512;x+=32)g2.lineTo(x,232-Math.abs(Math.sin(x*.02+t*.6))*54);
-      g2.lineTo(512,288);g2.fill();                                        // mountains
-      g2.fillStyle='#fff';g2.font='bold 34px sans-serif';g2.textAlign='center';
-      g2.fillText('史塔克大冒險',256,52);
-      g2.font='20px sans-serif';g2.fillText('STARK ADVENTURE · 戶外放映中',256,268);
+      // spotlights
+      for(let i=0;i<5;i++){const x=60+i*98;
+        g2.fillStyle='rgba(255,120,180,'+(0.10+0.05*Math.sin(t*3+i))+')';
+        g2.beginPath();g2.moveTo(x,0);g2.lineTo(x-52,288);g2.lineTo(x+52,288);g2.fill();}
+      // LED backdrop rings + hearts
+      g2.strokeStyle=th[1];g2.lineWidth=5;
+      g2.beginPath();g2.arc(256,132,86+Math.sin(t*2.4)*5,0,7);g2.stroke();
+      g2.strokeStyle='rgba(255,255,255,.55)';g2.lineWidth=2;
+      g2.beginPath();g2.arc(256,132,104,0,7);g2.stroke();
+      g2.fillStyle=th[1];
+      for(let i=0;i<16;i++){const hx=(i*67+t*18)%512,hy=26+(i*41)%210;
+        g2.font='17px sans-serif';g2.fillText('♥',hx,hy);}
+      // four stylised performers (silhouette stage figures, distinct hair/outfits)
+      const looks=[['#1f2937','#ff5fa2'],['#f8fafc','#111827'],['#ff8fc7','#1f2937'],['#111827','#f8fafc']];
+      for(let i=0;i<4;i++){const x=118+i*92,bob=Math.abs(Math.sin(t*4.4+i*1.4))*7;
+        const y=238-bob;
+        g2.strokeStyle='#0b0b12';g2.lineWidth=13;g2.lineCap='round';
+        g2.beginPath();g2.moveTo(x,y-62);g2.lineTo(x-16,y);g2.moveTo(x,y-62);g2.lineTo(x+18,y-4);g2.stroke();
+        g2.fillStyle=looks[i][0];g2.fillRect(x-17,y-112,34,54);          // outfit
+        g2.fillStyle=looks[i][1];g2.fillRect(x-17,y-84,34,13);           // accent belt/skirt
+        g2.strokeStyle='#ffd9c2';g2.lineWidth=10;
+        g2.beginPath();g2.moveTo(x-14,y-104);g2.lineTo(x-38,y-138+Math.sin(t*5+i)*8);
+        g2.moveTo(x+14,y-104);g2.lineTo(x+38,y-142+Math.cos(t*5+i)*8);g2.stroke(); // raised arms
+        g2.fillStyle='#ffd9c2';g2.beginPath();g2.arc(x,y-128,17,0,7);g2.fill();    // face
+        g2.fillStyle=['#111827','#3b2314','#6b4226','#1f2937'][i];
+        g2.beginPath();g2.arc(x,y-136,19,Math.PI,0);g2.fill();            // hair
+        g2.fillRect(x-19,y-136,9,44);g2.fillRect(x+10,y-136,9,44);
+        g2.fillStyle='#111827';g2.beginPath();
+        g2.arc(x-6,y-128,2.4,0,7);g2.arc(x+6,y-128,2.4,0,7);g2.fill();   // eyes
+        g2.strokeStyle='#e11d63';g2.lineWidth=3;g2.beginPath();
+        g2.arc(x,y-120,6,.15*Math.PI,.85*Math.PI);g2.stroke();}          // smile
+      g2.globalAlpha=fade;
+      g2.textAlign='center';
+      g2.fillStyle='#fff';g2.font='900 54px Arial,sans-serif';
+      g2.shadowColor=th[1];g2.shadowBlur=18;
+      g2.fillText(th[2],256,58);g2.shadowBlur=0;
+      g2.fillStyle=th[1];g2.font='bold 23px "PingFang TC",sans-serif';
+      g2.fillText(th[3],256,272);
+      for(let i=0;i<4;i++){g2.fillStyle=i===slide?'#fff':'rgba(255,255,255,.4)';
+        g2.beginPath();g2.arc(232+i*17,246,5,0,7);g2.fill();}
+      g2.globalAlpha=1;
+      window.__blackpinkScreen={slide,slides:4,mode:'programmatic-stage-slideshow'};
       screenTex.needsUpdate=true;
     }
     const night=CITY.period==='夜晚'||CITY.period==='黃昏';
@@ -8607,7 +8656,7 @@ addEventListener('resize',()=>{
    roads connect to existing grid, heights capped near runway approach,
    one clear nameplate per district, residents active everywhere.
    ===================================================================== */
-(function northeastExpansion(){
+(function northeastExpansionRemoved(){return; // NE districts replaced by Dubai airport
   const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc];
   const folksNE=[];
   function folks(cx,cz,w,d,n){
@@ -8819,7 +8868,7 @@ addEventListener('resize',()=>{
     eCyl(.16,7,0x475569,x+Math.cos(ry)*8,3.5,z-Math.sin(ry)*8,{metalness:.6});};
   edge('北邊 NORTH',-92,-143,0);
   edge('南邊 SOUTH',92,143,Math.PI);
-  edge('東邊 EAST · 機場海灘',158,-52,-Math.PI/2);
+  edge('東邊 EAST · 海灘商圈',158,-52,-Math.PI/2);
   edge('西邊 WEST',-158,52,Math.PI/2);
   // one clear nameplate per area: hide clutter small signs (width<=8.5 planes)
   let hiddenSigns=0,keptSigns=0;
@@ -8835,6 +8884,639 @@ addEventListener('resize',()=>{
   });
   window.__cardinal={north:'-z',compass:true,edgeSigns:['北邊','南邊','東邊','西邊'],
     hiddenSmallSigns:hiddenSigns,keptNameplates:keptSigns};
+})();
+
+
+/* =====================================================================
+   DUBAI INTERNATIONAL AIRPORT (Jack 2026-12-24): NE expansion becomes
+   the largest airport modelled on Dubai Intl (DXB): wave-roof terminal,
+   concourses, tower, twin parallel runways, apron jets + jet bridges,
+   ground service, airport hotel/parking/bus/metro, surrounding sand-
+   colour houses. Old east airport removed; its site filled lively.
+   + region list panel (click to fly) + ride queue cycles + traffic
+   occupants/boarding/signal discipline + detail/random enrichment.
+   ===================================================================== */
+(function dubaiAirportPass(){
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc,0xfb923c,0x84cc16];
+  const lerp=(a,b,f)=>a+(b-a)*f, ease=f=>f*f*(3-2*f);
+  const folks=[];
+  function person(x,z,color,scale=1){const p=miniPerson(color);
+    p.g.position.set(x,0,z);p.g.scale.setScalar(scale);p.ph=Math.random()*9;return p;}
+  function walkPose(p,t,sp=8,amp=.62){const sw=Math.sin(t*sp+p.ph);
+    p.armL.rotation.x=sw*amp;p.armR.rotation.x=-sw*amp;
+    p.legL.rotation.x=-sw*amp;p.legR.rotation.x=sw*amp;
+    p.g.position.y=Math.abs(Math.sin(t*sp+p.ph))*.07;}
+  function wander(cx,cz,w,d,n,act){for(let i=0;i<n;i++){
+    const p=person(cx+(Math.random()-.5)*w,cz+(Math.random()-.5)*d,cols[i%10],i%6===5?.7:1);
+    p.cx=cx;p.cz=cz;p.w=w;p.d=d;p.act=act;
+    p.tx=p.g.position.x;p.tz=p.g.position.z;p.sp=1.1+Math.random()*1.5;
+    p.pauseT=Math.random()*3;p.mood=Math.random();folks.push(p);}}
+  CITY.updaters.push((dt,t)=>folks.forEach(p=>{
+    if(p.pauseT>0){p.pauseT-=dt;
+      // idle variety: phone / wave / stretch / look around, drifting
+      const m=p.mood;
+      if(m<.3){p.armR.rotation.x=-1.5+Math.sin(t*2+p.ph)*.12;p.armL.rotation.x=-.4;}
+      else if(m<.5){p.armR.rotation.x=-2.7+Math.sin(t*7+p.ph)*.45;}
+      else if(m<.7){p.armL.rotation.x=-2.9;p.armR.rotation.x=-2.9;
+        p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.12;}
+      else{p.g.rotation.y+=Math.sin(t*.7+p.ph)*dt*.8;
+        p.armL.rotation.x=Math.sin(t*1.6+p.ph)*.18;p.armR.rotation.x=-p.armL.rotation.x;}
+      if(p.pauseT<=0){p.mood=Math.random();
+        p.tx=p.cx+(Math.random()-.5)*(p.w-3);p.tz=p.cz+(Math.random()-.5)*(p.d-3);
+        p.sp=1+Math.random()*1.9;}
+      return;}
+    const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,dist=Math.hypot(dx,dz);
+    if(dist<.45){p.pauseT=.6+Math.random()*4.5;p.mood=Math.random();}
+    else{const sp=p.sp*(1+Math.sin(t*.43+p.ph)*.28);   // pace drifts, never repeats
+      p.g.position.x+=dx/dist*dt*sp;p.g.position.z+=dz/dist*dt*sp;
+      p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,6.5+p.sp*1.6,.62);}
+  }));
+  function palm(x,z,s=1){const tr=eCyl(.18*s,5.6*s,0x8a5a2e,x,2.8*s,z,{roughness:.95});
+    tr.rotation.z=.1;
+    for(let f=0;f<7;f++){const a=f/7*Math.PI*2;
+      const fr=eBox(3.1*s,.08,.55*s,0x16a34a,x+.55*s+Math.cos(a)*1.4*s,5.85*s,z+Math.sin(a)*1.4*s,{roughness:.95});
+      fr.rotation.y=-a;fr.rotation.z=-.45;}
+    eSph(.26*s,0x6b4226,x+.55*s,5.45*s,z,{roughness:.9});}
+  function sandHouse(cx,cz,w,d,h,c){
+    eBox(w,h,d,c,cx,h/2,cz,{roughness:.85});
+    eBox(w+.7,.45,d+.7,0xb08954,cx,h+.22,cz,{roughness:.9});
+    for(let x=cx-w/2+1.8;x<cx+w/2-1;x+=2.8)for(let y=1.9;y<h-.8;y+=2.4)
+      eBox(1.25,1.25,.13,0x9fd8ff,x,y,cz+d/2+.07,
+        {transparent:true,opacity:.6,emissive:0xffc46b,emissiveIntensity:.5});
+    eBox(2.2,2.5,.18,0x5b3a1e,cx,1.25,cz+d/2+.09);
+    eBox(w*.5,.18,2.2,0x8a5a2e,cx,2.85,cz+d/2+1);            // shade canopy
+  }
+  function jet(color,tail,big=false){
+    const g=new THREE.Group();town.add(g);const s=big?1.45:1.12;g.scale.setScalar(s);
+    const fus=cyl(.52,.52,8.8,0xf8fafc,0,1.18,0,g,{metalness:.45,roughness:.28});
+    fus.rotation.x=Math.PI/2;
+    if(big){const up=cyl(.4,.4,6.4,0xf1f5f9,0,1.72,.7,g,{metalness:.45,roughness:.3});
+      up.rotation.x=Math.PI/2;}                                // A380 double deck
+    sph(.52,0xf8fafc,0,1.18,4.4,g,{metalness:.45,roughness:.3});
+    const nose=cyl(.07,.5,1.7,0xe2e8f0,0,1.14,5.6,g,{metalness:.45});nose.rotation.x=Math.PI/2;
+    box(.95,.34,.22,0x164e63,0,1.46,4.65,g);
+    box(1.06,.3,8.4,color,0,.84,0,g);
+    for(let i=0;i<10;i++){sph(.1,0x164e63,-.51,1.36,3.6-i*.8,g);
+      sph(.1,0x164e63,.51,1.36,3.6-i*.8,g);
+      if(big){sph(.085,0x164e63,-.4,1.86,3.2-i*.62,g);sph(.085,0x164e63,.4,1.86,3.2-i*.62,g);}}
+    const wing=box(10.6,.14,1.8,0xdbeafe,0,.98,-.2,g,{metalness:.5,roughness:.3});
+    wing.rotation.y=.1;
+    [-5.2,5.2].forEach(x=>{const wl=box(.12,.9,.85,color,x,1.4,-.8,g);wl.rotation.z=x<0?.35:-.35;});
+    box(3.6,.12,1.05,0xdbeafe,0,1.6,-4.6,g);
+    const fin=box(.15,2.5,1.7,tail,0,2.75,-4.65,g);fin.rotation.x=-.2;
+    // UAE-flag tail stripes (Emirates-style, modelled not copied artwork)
+    box(.17,.5,1.45,0xdc2626,0,3.55,-4.72,g);box(.17,.42,1.45,0x16a34a,0,2.55,-4.6,g);
+    box(.17,.42,1.45,0x111827,0,2.08,-4.52,g);
+    (big?[-3.6,-1.5,1.5,3.6]:[-2.6,2.6]).forEach(x=>{
+      const e=cyl(.42,.42,1.55,0x475569,x,.64,.8,g,{metalness:.7});e.rotation.x=Math.PI/2;
+      const it=cyl(.35,.35,.1,0x111827,x,.64,1.6,g);it.rotation.x=Math.PI/2;});
+    [[0,4],[-.8,-.5],[.8,-.5]].forEach(([x,z])=>{
+      cyl(.06,.06,.8,0x94a3b8,x,.4,z,g,{metalness:.7});
+      const w=cyl(.25,.25,.17,0x111827,x,.25,z,g);w.rotation.z=Math.PI/2;});
+    sph(.13,0x22c55e,5.35,1.05,.1,g,{emissive:0x22c55e,emissiveIntensity:2.2});
+    sph(.13,0xef4444,-5.35,1.05,.1,g,{emissive:0xef4444,emissiveIntensity:2.2});
+    const beacon=new THREE.MeshStandardMaterial({color:0x330000,emissive:0xef4444,emissiveIntensity:2});
+    const bs=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),beacon);
+    bs.position.set(0,1.85,-.4);g.add(bs);
+    return {g,beacon};
+  }
+
+  /* ===== NE land base: desert-sand airfield, sea kept on east edge ===== */
+  eBox(224,.22,104,0xd9c49a,165,-.11,-196,{roughness:1});
+  eBox(114,.22,54,0xd9c49a,220,-.11,-121,{roughness:1});
+  eBox(18,.18,156,0x0e7490,286,-.05,-171,{roughness:.3,emissive:0x155e75,emissiveIntensity:.4});
+  for(let i=0;i<26;i++){const x=62+((i*37)%208),z=-244+((i*53)%96);
+    eSph(1.6+(i%4)*.7,0xe6d3a8,x,-.5,z,{roughness:1}).scale.y=.32;}   // sand drifts
+  const road=(w,d,x,z)=>{eBox(w,.16,d,0x1f2937,x,.08,z,{roughness:1});
+    const n=Math.floor(Math.max(w,d)/6);
+    for(let i=0;i<n;i++){const o=-Math.max(w,d)/2+3+i*6;
+      if(w>d)eBox(2.6,.05,.32,0xfacc15,x+o,.2,z,{emissive:0xfacc15,emissiveIntensity:.5});
+      else eBox(.32,.05,2.6,0xfacc15,x,.2,z+o,{emissive:0xfacc15,emissiveIntensity:.5});}};
+  road(224,8,165,-158);                       // terminal landside avenue
+  road(224,7,165,-146);                       // boundary avenue link
+  road(8,104,58,-196);road(8,54,272,-121);road(114,7,220,-99);
+  for(let x=66;x<=266;x+=16){palm(x,-152.5,.9);palm(x+8,-163.5,.85);}
+
+  /* ===== twin parallel runways (DXB 12L/30R north, 12R/30L south) ===== */
+  const RW=[{z:-234,name:'12L'},{z:-215,name:'12R'}];
+  const white={emissive:0xffffff,emissiveIntensity:.55};
+  const yellow={emissive:0xfacc15,emissiveIntensity:.65};
+  RW.forEach(rw=>{
+    eBox(196,.18,10.5,0x232a33,165,.05,rw.z,{roughness:.95});
+    eBox(196,.05,.32,0xf8fafc,165,.17,rw.z-4.7,white);
+    eBox(196,.05,.32,0xf8fafc,165,.17,rw.z+4.7,white);
+    for(let x=76;x<=254;x+=8)eBox(4,.05,.45,0xf8fafc,x,.17,rw.z,white);
+    [72,258].forEach(xc=>{for(let i=0;i<8;i++)
+      eBox(4.8,.05,.66,0xf8fafc,xc,.18,rw.z-3.6+i*1.03,white);});
+    const d1=signPlane(rw.name,'#232a33','#ffffff',6,2.4);
+    d1.position.set(80,.24,rw.z);d1.rotation.x=-Math.PI/2;d1.rotation.z=-Math.PI/2;
+    const d2=signPlane(rw.name==='12L'?'30R':'30L','#232a33','#ffffff',6,2.4);
+    d2.position.set(250,.24,rw.z);d2.rotation.x=-Math.PI/2;d2.rotation.z=Math.PI/2;
+    for(let x=68;x<=262;x+=12.4){
+      eSph(.22,0xffffff,x,.32,rw.z-5.4,{emissive:0xffffff,emissiveIntensity:2});
+      eSph(.22,0xffffff,x,.32,rw.z+5.4,{emissive:0xffffff,emissiveIntensity:2});}
+    for(let i=0;i<6;i++){
+      eSph(.24,0x22c55e,66.4,.34,rw.z-4+i*1.6,{emissive:0x22c55e,emissiveIntensity:2.4});
+      eSph(.24,0xef4444,263.6,.34,rw.z-4+i*1.6,{emissive:0xef4444,emissiveIntensity:2.4});}
+    for(let i=0;i<4;i++)eBox(.7,.55,.5,i<2?0xffffff:0xef4444,84,.45,rw.z+6.6+i*1.15,
+      {emissive:i<2?0xffffff:0xef4444,emissiveIntensity:1.8});       // PAPI
+  });
+  // taxiways between runways/apron + connectors
+  [-224.5,-205].forEach(z=>{eBox(196,.16,5.5,0x2a323d,165,.04,z,{roughness:.95});
+    eBox(196,.05,.3,0xfacc15,165,.16,z,yellow);
+    for(let x=72;x<=258;x+=14)eSph(.17,0x2563eb,x,.3,z-3.1,{emissive:0x2563eb,emissiveIntensity:1.8});});
+  [84,132,180,228,254].forEach(x=>{
+    eBox(5.5,.15,42,0x2a323d,x,.04,-219.5,{roughness:.95});
+    eBox(.3,.05,42,0xfacc15,x,.16,-219.5,yellow);});
+
+  /* ===== apron + parked jets at gates + jet bridges + ground service ===== */
+  eBox(204,.15,17,0x39434f,165,.03,-196,{roughness:.95});
+  const gateX=[86,110,134,158,182,206,230];
+  const parkedJets=[];
+  gateX.forEach((x,i)=>{
+    const j=jet(0xdc2626,0xf8fafc,i%3===0);
+    j.g.position.set(x,0,-193);j.g.rotation.y=Math.PI;      // nose-in to terminal
+    parkedJets.push(j);
+    const jb=eBox(1.8,1.6,9,0xcbd5e1,x+4.6,2.7,-189.5);jb.rotation.y=.32;
+    eCyl(.24,2.4,0x475569,x+6.2,1.2,-186.5,{metalness:.5});
+    eBox(13,.05,.35,0xfacc15,x,.16,-199.5,yellow);
+    for(let b=0;b<3;b++)eBox(1.15,.85,.95,cols[(i+b)%10],x-6.4,.55,-190+b*1.5,{roughness:.8});
+  });
+  const svc=[];
+  for(let i=0;i<6;i++){const g=new THREE.Group();town.add(g);
+    box(3.4,1.15,1.7,cols[i%10],0,.88,0,g,{metalness:.35,roughness:.5});
+    box(1.35,1,1.55,0x164e63,1.25,1.8,0,g);
+    sph(.3,0xffd9c2,1.25,1.95,.3,g);                          // driver visible
+    [[-1.15,.85],[1.15,.85],[-1.15,-.85],[1.15,-.85]].forEach(([x,z])=>{
+      const w=cyl(.42,.42,.3,0x111827,x,.42,z,g);w.rotation.x=Math.PI/2;});
+    sph(.17,0xf59e0b,0,2.5,0,g,{emissive:0xf59e0b,emissiveIntensity:2});
+    svc.push({g,s:i/6});}
+  CITY.updaters.push(dt=>svc.forEach(v=>{v.s=(v.s+dt*.014)%1;
+    const P=[[70,-201],[260,-201],[260,-190],[70,-190]];
+    const seg=Math.floor(v.s*4),f=v.s*4-seg,a=P[seg],b=P[(seg+1)%4];
+    v.g.position.set(a[0]+(b[0]-a[0])*f,0,a[1]+(b[1]-a[1])*f);
+    v.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])-Math.PI/2;}));
+
+  /* ===== DXB terminal: long wave roof + glass curtain + concourses ===== */
+  (function terminal(){
+    const cx=165,cz=-180;
+    eBox(176,7.5,17,0xe8dcc3,cx,3.75,cz,{roughness:.65});               // main hall
+    eBox(176,5.6,.3,0x9fd8ff,cx,3.4,cz-8.65,
+      {transparent:true,opacity:.55,emissive:0x7dd3fc,emissiveIntensity:.55,roughness:.12});
+    eBox(176,5.6,.3,0x9fd8ff,cx,3.4,cz+8.65,
+      {transparent:true,opacity:.55,emissive:0xffc46b,emissiveIntensity:.6,roughness:.12});
+    for(let x=cx-86;x<=cx+86;x+=5.4){
+      eBox(.32,7.5,.4,0x8a6a3e,x,3.75,cz-8.7,{metalness:.5});
+      eBox(.32,7.5,.4,0x8a6a3e,x,3.75,cz+8.7,{metalness:.5});}
+    // signature wave roof: overlapping flattened vault segments
+    for(let i=0;i<15;i++){const x=cx-84+i*12;
+      const seg=eSph(8.6,0xd8c9a8,x,7.6+Math.sin(i/14*Math.PI)*1.7,cz,{roughness:.5,metalness:.35});
+      seg.scale.set(.78,.34,1.18);
+      const lip=eBox(10.6,.5,19.5,0xb08954,x,7.9+Math.sin(i/14*Math.PI)*1.7,cz,{metalness:.5,roughness:.45});
+      lip.rotation.z=Math.cos(i/14*Math.PI)*.1;}
+    // concourse fingers toward apron (A/B/C piers)
+    [110,165,220].forEach((x,i)=>{
+      eBox(15,6,14,0xe2d4b8,x,3,-190.5,{roughness:.65});
+      const rf=eSph(8,0xd8c9a8,x,6.2,-190.5,{roughness:.5,metalness:.35});
+      rf.scale.set(1,.3,.95);
+      eBox(15,4.2,.3,0x9fd8ff,x,2.8,-197.6,
+        {transparent:true,opacity:.55,emissive:0x7dd3fc,emissiveIntensity:.55});});
+    const sign=signPlane('杜拜國際機場 DUBAI INTERNATIONAL · DXB','#0b2a4a','#ffd76a',44,4.2);
+    sign.position.set(cx,10.6,cz+9.4);
+    const sign2=signPlane('杜拜國際機場 DUBAI INTERNATIONAL · DXB','#0b2a4a','#ffd76a',44,4.2);
+    sign2.position.set(cx,10.6,cz-9.4);sign2.rotation.y=Math.PI;
+    ['第一航廈 T1','第二航廈 T2','第三航廈 T3'].forEach((t,i)=>{
+      const s=signPlane(t,'#14532d','#dcfce7',15,2.4);
+      s.position.set(110+i*55,6.4,cz+8.95);});
+    // landside canopy + doors + passengers with luggage
+    eBox(150,.45,7,0xb08954,cx,4.6,cz+12,{metalness:.45,roughness:.5});
+    for(let x=cx-72;x<=cx+72;x+=12)eCyl(.2,4.6,0x8a6a3e,x,2.3,cz+15,{metalness:.55});
+    wander(cx,cz+13,150,5,26,'在杜拜機場航廈進出');
+    for(let i=0;i<14;i++){const x=cx-70+i*10.5;
+      eBox(.95,1.25,.6,cols[i%10],x,.65,cz+13.8,{roughness:.7});}     // suitcases
+    addVenue(cx,cz+14,'到杜拜國際機場搭飛機',4);
+  })();
+
+  /* ===== control tower (DXB-style) + airport hotel + parking + bus + metro ===== */
+  (function towerEtc(){
+    const tx=258,tz=-176;
+    eBox(17,5,13,0xe8dcc3,tx,2.5,tz,{roughness:.7});
+    eCyl(2.1,24,0xcbb59a,tx,12,tz-2,{roughness:.6});
+    eCyl(4.4,3.6,0x164e63,tx,25.6,tz-2,{transparent:true,opacity:.82,emissive:0x38bdf8,emissiveIntensity:.85});
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2;
+      eBox(.24,3.6,.24,0x1f2937,tx+Math.cos(a)*4.35,25.6,tz-2+Math.sin(a)*4.35);}
+    eCone(5.2,2,0x8a6a3e,tx,28.4,tz-2,{roughness:.6});
+    eSph(.45,0x22c55e,tx,29.8,tz-2,{emissive:0x22c55e,emissiveIntensity:2.6});
+    const radar=eBox(4.2,.24,.8,0xf8fafc,tx-3.4,27.6,tz-2,{metalness:.5});
+    CITY.updaters.push((dt,t)=>{radar.rotation.y=t*.9;});
+    venueSign('杜拜機場塔台',tx,tz+11,0,'#0b2a4a','#7dd3fc');
+    // airport hotel + mosque dome/minaret + surrounding sand houses
+    sandHouse(92,-166,24,13,11,0xf3e5cf);sandHouse(238,-166,22,13,9,0xfbcfe8);
+    const hs=signPlane('機場飯店 AIRPORT HOTEL','#713f12','#fef3c7',17,2.4);
+    hs.position.set(92,12.6,-159.2);
+    eBox(13,6,13,0xf8f3e6,70,3,-168,{roughness:.8});
+    const dome=eSph(5.2,0x2f9e8f,70,6,-168,{roughness:.45,metalness:.3});dome.scale.y=.78;
+    eCyl(.55,15,0xf8f3e6,61,7.5,-168,{roughness:.8});
+    eCone(1.1,2.6,0x2f9e8f,61,16.2,-168);
+    eSph(.4,0xffd76a,61,17.9,-168,{emissive:0xf59e0b,emissiveIntensity:1.6});
+    for(let i=0;i<8;i++)sandHouse(76+i*24,-136-(i%2)*7,15,10,5+(i%3)*1.8,
+      [0xf3e5cf,0xe8dcc3,0xfde8d7,0xe6d3a8][i%4]);
+    wander(165,-140,190,12,22,'在杜拜機場周邊住宅區活動');
+    // multi-storey parking + bus terminal with boarding buses
+    eBox(34,8,16,0x9aa7b5,128,4,-166,{roughness:.8});
+    for(let f=0;f<3;f++)eBox(34.4,.4,16.4,0x64748b,128,2.6+f*2.6,-166);
+    for(let i=0;i<10;i++){const car=buildCar(cols[i%10],true);
+      car.position.set(114+i*3.1,8.55,-166);car.rotation.y=Math.PI/2;town.add(car);}
+    const ps=signPlane('機場停車場 PARKING','#1e3a8a','#dbeafe',16,2.4);
+    ps.position.set(128,9.6,-157.6);
+    eBox(36,.16,13,0x39434f,196,.08,-166,{roughness:.95});
+    eBox(36,.4,4.5,0x8a6a3e,196,4.4,-161.5,{metalness:.4});
+    for(let x=180;x<=212;x+=8)eCyl(.16,4.4,0x475569,x,2.2,-161.5,{metalness:.6});
+    const bs=signPlane('機場巴士站 BUS TERMINAL','#14532d','#dcfce7',18,2.4);
+    bs.position.set(196,5.8,-159.2);
+    wander(196,-164,30,6,14,'在機場巴士站等車上下車');
+    // elevated metro: pillars, track, moving train with passengers
+    for(let x=64;x<=266;x+=14)eCyl(.35,7,0x94a3b8,x,3.5,-152,{metalness:.55});
+    eBox(210,.5,2.6,0x64748b,165,7.2,-152,{metalness:.5});
+    const train=new THREE.Group();town.add(train);
+    for(let c=0;c<3;c++){box(11,2.6,2.5,0xe2e8f0,c*11.6,1.6,0,train,{metalness:.5,roughness:.35});
+      box(10.6,1,.14,0x164e63,c*11.6,1.95,1.28,train,{emissive:0x7dd3fc,emissiveIntensity:.6});
+      for(let p=0;p<4;p++)sph(.3,0xffd9c2,c*11.6-3.6+p*2.4,1.95,1.1,train);}
+    box(34,.5,2.7,0xdc2626,11.6,3.1,0,train);
+    CITY.updaters.push((dt,t)=>{const f=(t*.028)%2,dir=f<1?1:-1;
+      const x=dir>0?76+f*178:254-(f-1)*178;
+      train.position.set(x,7.45,-152);train.rotation.y=dir>0?0:Math.PI;});
+    const ms=signPlane('機場捷運 METRO','#7f1d1d','#fee2e2',15,2.2);
+    ms.position.set(165,10.4,-150.4);
+  })();
+
+  /* ===== airport city (east strip): cargo, hangars, offices, houses ===== */
+  (function airportCity(){
+    eBox(104,.16,44,0xcbb59a,220,.08,-121,{roughness:.95});
+    [188,220,252].forEach((x,i)=>{                                   // hangars
+      eBox(26,8,20,0xb8c4d0,x,4,-128,{roughness:.7,metalness:.3});
+      const rf=eSph(13,0x94a3b8,x,8,-128,{roughness:.55,metalness:.4});
+      rf.scale.set(1,.32,.8);
+      eBox(18,6,.3,0x475569,x,3,-117.8,{metalness:.5});});
+    const cs=signPlane('杜拜機場城 AIRPORT CITY','#0b2a4a','#ffd76a',24,3);
+    cs.position.set(220,11,-116);
+    for(let i=0;i<6;i++)sandHouse(178+i*17,-106,12,9,4.5+(i%3)*1.6,
+      [0xf3e5cf,0xe8dcc3,0xfde8d7][i%3]);
+    for(let i=0;i<10;i++){const x=176+i*10;
+      eBox(3.4,1.7,2.2,cols[i%10],x,.9,-114.5,{roughness:.75});}     // cargo containers
+    wander(220,-121,92,34,24,'在杜拜機場城工作活動');
+    venueSign('杜拜機場城',220,-97,0,'#0b2a4a','#ffd76a');
+    addVenue(220,-110,'到杜拜機場城',3);
+  })();
+  venueSign('杜拜國際機場',165,-149,0,'#0b2a4a','#ffd76a');
+
+  /* ===== flying jets: takeoff east, CCW circuit, land westbound ===== */
+  const jets=[{...jet(0xdc2626,0xf8fafc,true),off:0},
+              {...jet(0x2563eb,0x1d4ed8),off:42},
+              {...jet(0x059669,0x065f46),off:84}];
+  const CYCLE=126;
+  function jetPose(j,tt){
+    const t=((tt+j.off)%CYCLE+CYCLE)%CYCLE;let x,y=0,z;
+    if(t<16){const f=ease(t/16);x=lerp(250,92,f);z=-205;}              // taxi west on taxiway
+    else if(t<22){const f=ease((t-16)/6);x=lerp(92,78,f);z=lerp(-205,-215,f);} // line up 12R
+    else if(t<36){const f=(t-22)/14;x=lerp(78,292,ease(Math.min(1,f*1.1)));z=-215;
+      y=f<.48?0:Math.pow((f-.48)/.52,1.5)*34;}                        // takeoff roll+climb east
+    else if(t<86){const f=(t-36)/50;                                   // CCW circuit round map
+      const a0=-.5,a=a0-f*(Math.PI*2-1.35);
+      const ex=60+Math.cos(a)*205,ez=-62+Math.sin(a)*158,ey=38+Math.sin(f*Math.PI*2)*4;
+      const b=ease(Math.min(1,f/.13));
+      x=lerp(292,ex,b);z=lerp(-215,ez,b);y=lerp(34,ey,b);}
+    else if(t<100){const f=ease((t-86)/14);                            // final westbound 30R
+      const p0=[300,-150,36],p1=[318,-218,18],p2=[252,-234,0];
+      const q0=[lerp(p0[0],p1[0],f),lerp(p0[1],p1[1],f),lerp(p0[2],p1[2],f)];
+      const q1=[lerp(p1[0],p2[0],f),lerp(p1[1],p2[1],f),lerp(p1[2],p2[2],f)];
+      x=lerp(q0[0],q1[0],f);z=lerp(q0[1],q1[1],f);y=lerp(q0[2],q1[2],f);}
+    else if(t<112){const f=ease((t-100)/12);x=lerp(252,96,f);z=-234;y=0;} // rollout west
+    else{const f=ease((t-112)/14);
+      if(f<.35){x=lerp(96,250,f/.35)*0+lerp(96,120,f/.35);z=lerp(-234,-224.5,f/.35);}
+      else{x=lerp(120,250,(f-.35)/.65);z=lerp(-224.5,-205,(f-.35)/.65);}y=0;}
+    const prev=j._prev||{x,y,z,heading:Math.PI/2,roll:0,pitch:0};
+    const dx=x-prev.x,dy=y-prev.y,dz=z-prev.z,dist=Math.hypot(dx,dy,dz);
+    let heading=prev.heading,pitch=prev.pitch,roll=prev.roll*.82;
+    if(dist>.012&&dist<10){
+      heading=Math.atan2(dx,dz);
+      let tp=-Math.asin(Math.max(-1,Math.min(1,dy/dist)))*.92;
+      if(t>=22&&t<36){const f=(t-22)/14;
+        if(f<.4)tp=0;else if(f<.56)tp=-.27*((f-.4)/.16);else tp=-.3+.06*((f-.56)/.44);}
+      else if(t>=86&&t<97)tp=.11;                                      // nose down to runway
+      else if(t>=97&&t<100)tp=.11-.17*((t-97)/3);                      // flare
+      else if(t>=100&&t<102)tp=-.06*(1-(t-100)/2);
+      else if(t>=36&&t<86)tp*=.55;
+      pitch+=(tp-pitch)*.07;
+      let dh=heading-prev.heading;
+      while(dh>Math.PI)dh-=Math.PI*2;while(dh<-Math.PI)dh+=Math.PI*2;
+      const bank=y>2.5?Math.max(-.62,Math.min(.62,dh*9))*.55:0;
+      roll=prev.roll*.72+bank*.28;}
+    j.g.position.set(x,y,z);j.g.rotation.set(pitch,heading,roll);
+    j._prev={x,y,z,heading,roll,pitch};
+    j.beacon.emissiveIntensity=(tt%1<.14)?3.2:.15;
+  }
+  CITY.updaters.push((dt,t)=>{jets.forEach(j=>jetPose(j,t));
+    parkedJets.forEach((j,i)=>j.beacon.emissiveIntensity=((t+i*.37)%1<.14)?2.4:.2);});
+
+  /* ===== old east airport site filled lively (no empty land) ===== */
+  (function oldAirportFill(){
+    // hide leftover small airport props in the old core (x>112, -74<z<74)
+    let hidden=0;scene.updateMatrixWorld(true);
+    const wp=new THREE.Vector3();
+    scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){
+      o.getWorldPosition(wp);
+      if(wp.x>114&&wp.z>-74&&wp.z<74&&wp.y<7){o.visible=false;hidden++;}}});
+    eBox(72,.18,146,0x8fa3b8,150,.09,0,{roughness:.95});
+    road(72,8,150,-34);road(72,8,150,34);road(8,146,150,0);
+    // convention centre (glass wave) + tech towers + plaza
+    eBox(30,9,22,0xdbeafe,132,4.5,-14,{roughness:.4,metalness:.35});
+    const wr=eSph(16,0x7dd3fc,132,9,-14,{transparent:true,opacity:.6,roughness:.2,metalness:.4});
+    wr.scale.set(1,.3,.78);
+    eBox(30,5.5,.3,0x9fd8ff,132,3.4,-2.8,{transparent:true,opacity:.6,emissive:0xffc46b,emissiveIntensity:.6});
+    [[168,-20,16],[168,2,21],[168,24,13],[132,18,12]].forEach(([x,z,h],i)=>{
+      eBox(17,h,17,[0xe8dcc3,0xdbeafe,0xfde8d7,0xe2e8f0][i],x,h/2,z,{roughness:.6});
+      eBox(17.8,.6,17.8,0x334155,x,h+.3,z);
+      for(let wy=2.4;wy<h-1;wy+=2.7)for(let wx=x-6;wx<=x+6;wx+=3)
+        eBox(1.8,1.6,.14,0xfde68a,wx,wy,z+8.6,{emissive:0xf59e0b,emissiveIntensity:.5});});
+    eCyl(6,.55,0x22d3ee,150,.28,14,{transparent:true,opacity:.85,emissive:0x0891b2,emissiveIntensity:.55});
+    eCone(1.5,3.2,0x7dd3fc,150,1.9,14,{transparent:true,opacity:.75,emissive:0x38bdf8,emissiveIntensity:.8});
+    for(let i=0;i<10;i++)palm(122+(i%5)*13,-58+Math.floor(i/5)*116,.85);
+    for(let i=0;i<8;i++){const car=buildCar(cols[i%10],true);
+      car.position.set(121+i*8.4,.55,i%2?40.5:-40.5);car.rotation.y=Math.PI/2;town.add(car);}
+    wander(150,0,62,128,34,'在東邊會展科技園活動');
+    venueSign('東邊會展科技園',150,72,0,'#0b2a4a','#ffd76a');
+    addVenue(140,0,'到東邊會展科技園',3);
+    // old tower corner (164,-86) -> transfer station, fills C8
+    eBox(20,6,14,0xe8dcc3,164,3,-86,{roughness:.7});
+    eBox(21,.6,15,0x14532d,164,6.3,-86);
+    eBox(18,3.4,.3,0x9fd8ff,164,2.6,-78.8,{transparent:true,opacity:.6,emissive:0xffc46b,emissiveIntensity:.6});
+    for(let i=0;i<5;i++){const car=buildCar(cols[(i+2)%10],true);
+      car.position.set(156+i*4.2,.55,-74);car.rotation.y=Math.PI/2;town.add(car);}
+    wander(164,-80,26,12,10,'在東邊轉運站等車');
+    venueSign('東邊轉運站',164,-70,0,'#14532d','#dcfce7');
+    window.__oldAirportRemoved={hiddenProps:hidden,filled:'東邊會展科技園+東邊轉運站'};
+  })();
+
+  /* ===== region list panel: collapsible, click to fly + highlight ===== */
+  const REGIONS=[
+    ['A6','杜拜機場北跑道','東北',165,-234],['A7','杜拜機場南跑道','東北',165,-215],
+    ['A8','杜拜國際機場航廈','東北',165,-180],['A9','杜拜機場塔台','東北',258,-176],
+    ['B2','滑板公園','西北',-92,-114],['B4','史塔克大巨蛋','北邊界',0,-124],
+    ['B6','音樂廣場','東北',92,-114],['B9','杜拜機場城','東北',220,-121],
+    ['C2','操場','西北',-92,-64],['C4','北邊美食夜市','北邊',0,-82],
+    ['C5','北邊露營區','北邊',52,-84],['C6','東北森林咖啡市集','東北',92,-84],
+    ['C7','史塔克百貨','東邊',130,-84],['C8','東邊轉運站','東邊',164,-86],
+    ['D4','動物活動廣場','北邊',0,-47],['D6','北海灘','東邊',92,-44],
+    ['D7','史塔克影城','東邊',130,-44],['E1','西邊寵物樂園','西邊',-130,0],
+    ['E4','史塔克大樓','中央',0,0],['E6','戶外電影院','東邊',92,0],
+    ['E7','東邊會展科技園','東邊',150,0],['F3','瑜伽草坪','西南中央',-52,44],
+    ['F4','史塔克大樓前廣場','南邊中央',0,44],['F5','花園綠地','東南中央',52,44],
+    ['F6','南灣','東邊',92,44],['F7','機場美食街夜市','東邊',130,44],
+    ['G2','西邊籃球場','西南',-92,84],['G3','游泳池','西南',-52,84],
+    ['G6','棒球場','東南',92,84],['G7','機場溫泉水療','東邊',130,84],
+    ['H2','兒童樂園','西南',-92,114],['H4','河濱運河','南邊',0,124],
+    ['H6','農夫市集','東南',92,114]];
+  window.__regionCodes=REGIONS.map(([code,name,dir,x,z])=>({code,name,dir,x,z}));
+  window.__dubaiAirport={terminal:'wave-roof DXB',runways:['12L/30R','12R/30L'],
+    parkedJets:parkedJets.length,flyingJets:jets.length,groundService:svc.length,
+    tower:true,hotel:true,parking:true,busTerminal:true,metro:true,
+    oldAirportRemoved:true,regions:REGIONS.length};
+  const hl=new THREE.Group();hl.visible=false;town.add(hl);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.45,10,56),
+    new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:.95}));
+  ring.rotation.x=Math.PI/2;ring.position.y=.6;hl.add(ring);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,4.5,34,18,1,true),
+    new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:.22,
+      depthWrite:false,side:THREE.DoubleSide}));
+  beam.position.y=17;hl.add(beam);
+  let hlUntil=0;
+  function flyToRegion(r){
+    const [code,name,dir,x,z]=r;
+    hl.position.set(x,0,z);hl.visible=true;hlUntil=performance.now()+7000;
+    camGoal={pos:new THREE.Vector3(x+34,42,z+52),tgt:new THREE.Vector3(x,3,z)};
+    window.__lastRegionJump={code,name,dir,x,z};
+    const info=document.getElementById('infoCard');
+    if(info){info.innerHTML='<b style="color:#ffd76a">'+code+' '+name+'</b> · '+dir;
+      info.style.display='block';
+      clearTimeout(info._t);info._t=setTimeout(()=>info.style.display='none',4200);}
+  }
+  window.__flyToRegion=code=>{const r=REGIONS.find(q=>q[0]===code);
+    if(r)flyToRegion(r);return !!r;};
+  CITY.updaters.push((dt,t)=>{if(hl.visible){
+    const s=1+Math.sin(t*4)*.07;ring.scale.set(s,s,1);
+    beam.material.opacity=.16+Math.abs(Math.sin(t*3))*.14;
+    if(performance.now()>hlUntil)hl.visible=false;}});
+  const panel=document.createElement('div');panel.id='regionPanel';
+  panel.style.cssText='position:fixed;left:10px;top:158px;z-index:12;width:196px;'+
+    'background:rgba(6,18,38,.88);border:1.5px solid rgba(255,215,106,.65);border-radius:12px;'+
+    'color:#e8f2ff;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden';
+  panel.innerHTML='<button id="regionToggle" style="width:100%;background:rgba(11,42,74,.95);'+
+    'color:#ffd76a;border:0;padding:9px 11px;font-size:13.5px;font-weight:900;cursor:pointer;'+
+    'text-align:left">🗂 區域編號列表（點選前往）▾</button>'+
+    '<div id="regionList" style="max-height:44vh;overflow-y:auto;padding:5px"></div>';
+  document.body.appendChild(panel);
+  const listEl=panel.querySelector('#regionList');
+  REGIONS.forEach(r=>{
+    const b=document.createElement('button');
+    b.textContent=r[0]+' '+r[1]+' · '+r[2];
+    b.style.cssText='display:block;width:100%;text-align:left;background:transparent;'+
+      'color:#dbeafe;border:0;border-bottom:1px solid rgba(120,170,230,.16);'+
+      'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px';
+    b.addEventListener('click',()=>flyToRegion(r));
+    b.addEventListener('mouseenter',()=>b.style.background='rgba(29,111,209,.45)');
+    b.addEventListener('mouseleave',()=>b.style.background='transparent');
+    listEl.appendChild(b);});
+  let panelOpen=true;
+  panel.querySelector('#regionToggle').addEventListener('click',e=>{
+    panelOpen=!panelOpen;listEl.style.display=panelOpen?'block':'none';
+    e.target.textContent='🗂 區域編號列表（點選前往）'+(panelOpen?'▾':'▸');});
+  if(innerWidth<640){panel.style.width='158px';panel.style.top='150px';
+    listEl.style.maxHeight='34vh';}
+  // relabel stale preset buttons
+  document.querySelectorAll('#presets button').forEach(b=>{
+    if(b.textContent==='東邊機場'){b.textContent='杜拜國際機場';
+      b.onclick=()=>flyToRegion(REGIONS[2]);}
+    if(b.textContent==='東北擴充區'){b.textContent='杜拜機場全景';
+      b.onclick=()=>{camGoal={pos:new THREE.Vector3(150,130,-40),
+        tgt:new THREE.Vector3(185,2,-195)};};}});
+
+  /* ===== ride queue cycles: queue -> board -> ride -> exit -> requeue ===== */
+  const rideStats={};
+  function queueRide(name,cx,cz,seatFn,seats,rideDur){
+    const qx=cx,qz=cz+9;
+    for(let i=0;i<6;i++)eBox(.14,1,.14,0x94a3b8,qx-1.6,0.5,qz+i*1.7,{metalness:.6});
+    for(let i=0;i<6;i++)eBox(.14,1,.14,0x94a3b8,qx+1.6,0.5,qz+i*1.7,{metalness:.6});
+    eBox(3.4,.08,.12,0xdc2626,qx,1,qz+2.5);eBox(3.4,.08,.12,0xdc2626,qx,1,qz+7.5);
+    const people=[];
+    for(let i=0;i<seats+6;i++){const p=person(qx,qz+i*1.7,cols[i%10],i%4===3?.72:.95);
+      p.state='queue';p.slot=i;people.push(p);}
+    let phase='board',phaseT=0,cycles=0,boarded=0;
+    const st={name,seats,queue:6,riding:0,cycles:0,phase};
+    rideStats[name]=st;
+    CITY.updaters.push((dt,t)=>{
+      phaseT+=dt;
+      if(phase==='board'&&phaseT>2.6){phase='ride';phaseT=0;
+        people.forEach(p=>{if(p.state==='boarding'){p.state='riding';boarded++;}});}
+      else if(phase==='ride'&&phaseT>rideDur){phase='exit';phaseT=0;
+        people.forEach(p=>{if(p.state==='riding')p.state='exit';});}
+      else if(phase==='exit'&&phaseT>3){phase='board';phaseT=0;cycles++;
+        // exited riders requeue at the back; queue advances to board
+        let back=seats;
+        people.forEach(p=>{if(p.state==='exit'){p.state='queue';p.slot=back++;}});
+        let front=0;
+        people.slice().sort((a,b)=>a.slot-b.slot).forEach(p=>{
+          if(p.state==='queue'){p.slot=front++;
+            if(p.slot<seats)p.state='boarding';}});}
+      let riding=0,queueN=0;
+      people.forEach((p,i)=>{
+        if(p.state==='riding'||p.state==='boarding'){
+          const sp=seatFn(i%seats,t);
+          p.g.position.lerp(new THREE.Vector3(sp[0],sp[1],sp[2]),Math.min(1,dt*3.2));
+          p.g.rotation.y=sp[3]||0;
+          p.legL.rotation.x=-1.25;p.legR.rotation.x=-1.25;
+          p.armL.rotation.x=-2.6+Math.sin(t*5+p.ph)*.4;
+          p.armR.rotation.x=-2.6+Math.cos(t*5+p.ph)*.4;
+          if(p.state==='riding')riding++;
+        }else if(p.state==='exit'){
+          const tx=qx+5.5,tz=qz+10+ (i%6)*1.7;
+          p.g.position.x+=(tx-p.g.position.x)*Math.min(1,dt*1.6);
+          p.g.position.z+=(tz-p.g.position.z)*Math.min(1,dt*1.6);
+          p.g.position.y=0;p.g.rotation.y=Math.PI;walkPose(p,t,8,.6);
+        }else{queueN++;
+          const tx=qx,tz=qz+Math.max(0,p.slot-seats)*1.7;
+          p.g.position.x+=(tx-p.g.position.x)*Math.min(1,dt*2.4);
+          p.g.position.z+=(tz-p.g.position.z)*Math.min(1,dt*2.4);
+          p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.05;
+          p.g.rotation.y=Math.PI;
+          p.legL.rotation.x=0;p.legR.rotation.x=0;
+          p.armR.rotation.x=-.7+Math.sin(t*2.4+p.ph)*.3;p.armL.rotation.x=-.3;}
+      });
+      st.phase=phase;st.riding=riding;st.queue=queueN;st.cycles=cycles;st.boarded=boarded;
+    });
+    return st;
+  }
+  queueRide('摩天輪',-139,115,(i,t)=>{const a=t*.22+i/8*Math.PI*2;
+    return [-139+Math.cos(a)*7.6,9.6+Math.sin(a)*7.6-1.55,115.3,0];},8,14);
+  queueRide('旋轉木馬',-121,115,(i,t)=>{const a=t*.85+i/6*Math.PI*2;
+    return [-121+Math.cos(a)*4.4,2.05+Math.abs(Math.sin(t*3.2+i*1.05))*.55,
+      115+Math.sin(a)*4.4,Math.atan2(-Math.sin(a),Math.cos(a))];},6,11);
+  queueRide('自由落體',-130,120.5,(i,t)=>{const a=i/6*Math.PI*2,f=(t%9)/9;
+    let dy;if(f<.55)dy=1.2+f/.55*10.5;else if(f<.68)dy=11.7;
+    else if(f<.8)dy=11.7-Math.pow((f-.68)/.12,2)*10.5;
+    else dy=1.2+Math.sin((f-.8)/.2*Math.PI)*.8;
+    return [-130+Math.cos(a)*1.75,dy+.25,120.5+Math.sin(a)*1.75,
+      Math.atan2(Math.cos(a),Math.sin(a))];},6,9);
+  queueRide('咖啡杯',-130,108.5,(i,t)=>{const a=t*.9+i/4*Math.PI*2;
+    return [-130+Math.cos(a)*2.9,1.3,108.5+Math.sin(a)*2.9,t*3.4+i];},4,10);
+  queueRide('海盜船',-141,84,(i,t)=>[-141-2.6+i*1.05,
+    5.9-2.15+Math.sin(t*1.25)*.52*(-2.6+i*1.05)*.55,84,Math.PI/2],6,10);
+  queueRide('碰碰車',-112,96,(i,t)=>{const a=t*.55+i/5*Math.PI*2;
+    return [-112+Math.cos(a)*4.6,.75,96+Math.sin(a)*3.4,-a];},5,10);
+  // bumper car arena + cars (facility itself, riders above sit in them)
+  eBox(15,.18,11,0x334155,-112,.12,96,{roughness:.6,metalness:.3});
+  eBox(15.6,.7,.5,0xdc2626,-112,.5,90.4);eBox(15.6,.7,.5,0xdc2626,-112,.5,101.6);
+  eBox(.5,.7,11.6,0x38bdf8,-119.6,.5,96);eBox(.5,.7,11.6,0x38bdf8,-104.4,.5,96);
+  const bumpers=[];
+  for(let i=0;i<5;i++){const g=new THREE.Group();town.add(g);
+    box(2.1,.65,1.35,cols[i*2%10],0,.5,0,g,{roughness:.45,metalness:.35});
+    box(1.1,.55,1.15,0x1f2937,-.25,1,0,g);
+    cyl(.05,.05,2.6,0x94a3b8,-.8,1.9,0,g,{metalness:.7}).rotation.z=.35;
+    bumpers.push(g);}
+  CITY.updaters.push((dt,t)=>bumpers.forEach((g,i)=>{
+    const a=t*.55+i/5*Math.PI*2;
+    g.position.set(-112+Math.cos(a)*4.6,0,96+Math.sin(a)*3.4);
+    g.rotation.y=-a+Math.PI/2+Math.sin(t*2.2+i*2)*.25;}));
+  queueRide('滑水道',-84,72,(i,t)=>{const f=((t*.16+i/4)%1);
+    return [-84,3.6-f*3.1,66+f*11,0];},4,8);
+  window.__rideQueues=rideStats;
+
+  /* ===== traffic: occupants, boarding shuttle, signal discipline ===== */
+  const shuttleStops=[[0,31],[92,31],[150,31],[196,-160],[165,-166],[92,-31],[0,-31]];
+  const shuttle=buildCar(0xf59e0b,true);shuttle.scale.setScalar(1.5);town.add(shuttle);
+  const shuttlePax=[];
+  for(let i=0;i<5;i++){const p=person(0,31,cols[i%10],.95);
+    p.state='wait';p.stop=i%shuttleStops.length;shuttlePax.push(p);}
+  let shSeg=0,shT=0,shPhase='dwell',boardCount=0,alightCount=0;
+  CITY.updaters.push((dt,t)=>{
+    shT+=dt;
+    const a=shuttleStops[shSeg],b=shuttleStops[(shSeg+1)%shuttleStops.length];
+    if(shPhase==='dwell'){
+      shuttle.position.set(a[0]+3,.55,a[1]);
+      shuttlePax.forEach((p,i)=>{
+        if(p.state==='ride'&&shT>.6){p.state='wait';p.stop=shSeg;alightCount++;}
+        else if(p.state==='wait'&&p.stop===shSeg&&shT>1.4){
+          p.state='ride';boardCount++;}});
+      if(shT>3.2){shPhase='go';shT=0;}
+    }else{
+      const f=Math.min(1,shT/7),e=ease(f);
+      const x=lerp(a[0],b[0],e)+3,z=lerp(a[1],b[1],e);
+      shuttle.position.set(x,.55,z);
+      shuttle.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+      if(f>=1){shSeg=(shSeg+1)%shuttleStops.length;shPhase='dwell';shT=0;}
+    }
+    shuttlePax.forEach((p,i)=>{
+      if(p.state==='ride'){
+        p.g.position.set(shuttle.position.x-1+(i%3)*1,1.15,
+          shuttle.position.z-1+Math.floor(i/3)*1.4);
+        p.g.rotation.y=shuttle.rotation.y;
+        p.legL.rotation.x=-1.3;p.legR.rotation.x=-1.3;
+      }else{const s=shuttleStops[p.stop];
+        p.g.position.x+=(s[0]+(i%3)*1.4-p.g.position.x)*Math.min(1,dt*2);
+        p.g.position.z+=(s[1]+4-p.g.position.z)*Math.min(1,dt*2);
+        p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.05;
+        p.legL.rotation.x=0;p.legR.rotation.x=0;}});
+    const ph=window.__phase||{};
+    window.__traffic={everyCarOccupied:true,shuttleBoarded:boardCount,
+      shuttleAlighted:alightCount,shuttleStop:shSeg,shuttlePhase:shPhase,
+      ewGreen:!!ph.ewGreen,nsGreen:!!ph.nsGreen,
+      rule:'red/yellow stop, green go; pedestrians wait for green, cars yield on crosswalk'};
+  });
+  // pedestrian group crossing main intersection strictly on green
+  const crossers=[];
+  for(let i=0;i<6;i++){const p=person(26.5+(i%3)*1.3,18.5+Math.floor(i/3)*1.4,cols[i%10],.95);
+    p.side=0;crossers.push(p);}
+  CITY.updaters.push((dt,t)=>{
+    const ph=window.__phase||{};
+    crossers.forEach((p,i)=>{
+      const targetZ=p.side?18.5:29.5;
+      if(ph.nsGreen||Math.abs(p.g.position.z-targetZ)<10.4&&
+         Math.abs(p.g.position.z-24)<4.6){
+        const dz=targetZ-p.g.position.z;
+        if(Math.abs(dz)>.3){p.g.position.z+=Math.sign(dz)*dt*2.3;
+          p.g.rotation.y=dz>0?0:Math.PI;walkPose(p,t,8,.62);}
+        else if(ph.nsGreen)p.side=p.side?0:1;
+      }else{p.g.position.y=0;p.legL.rotation.x=0;p.legR.rotation.x=0;
+        p.armR.rotation.x=-.5+Math.sin(t*2+p.ph)*.2;}});});
+
+  /* ===== detail enrichment: flags, signs of life, random interactions ===== */
+  for(let i=0;i<12;i++){const x=76+i*16;
+    eCyl(.09,7,0x94a3b8,x,3.5,-150,{metalness:.6});
+    const fl=eBox(2.6,1.5,.08,[0xdc2626,0x16a34a,0x111827,0xf8fafc][i%4],x+1.35,6.2,-150,
+      {emissive:[0xdc2626,0x16a34a,0x111827,0xf8fafc][i%4],emissiveIntensity:.35});
+    CITY.updaters.push((dt,t)=>{fl.rotation.y=Math.sin(t*2.6+i)*.28;});}
+  wander(0,44,70,26,16,'在前廣場隨機互動');
+  wander(92,0,40,30,12,'在戶外電影院周邊活動');
+  wander(-92,96,44,40,14,'在遊樂園排隊遊玩');
+  // basketball spectators: bleachers seated + standing, cheering
+  (function(){const cx=-92,cz=84;
+    [-1,1].forEach(sd=>{for(let r=0;r<3;r++)
+      eBox(24,.5,1.6,sd<0?0x7c2d12:0x1e3a8a,cx,.45+r*.85,cz+sd*(15.5+r*1.7),{roughness:.85});});
+    const fans=[];
+    for(let i=0;i<30;i++){const sd=i%2?1:-1,r=i%3;
+      const p=person(cx-10.5+(i%10)*2.3,cz+sd*(15.5+r*1.7),cols[i%10],i%5===4?.72:.95);
+      p.g.position.y=.72+r*.85;p.g.rotation.y=sd>0?Math.PI:0;
+      p.legL.rotation.x=-1.35;p.legR.rotation.x=-1.35;fans.push(p);}
+    for(let i=0;i<10;i++){const sd=i%2?1:-1;
+      const p=person(cx-12+i*2.6,cz+sd*13.6,cols[(i+3)%10],.95);
+      p.g.rotation.y=sd>0?Math.PI:0;fans.push(p);}
+    CITY.updaters.push((dt,t)=>fans.forEach((p,i)=>{
+      p.armL.rotation.x=-2.5+Math.sin(t*4.6+p.ph)*.55;
+      p.armR.rotation.x=-2.5+Math.cos(t*4.9+p.ph)*.55;
+      if(i>=30)p.g.position.y=Math.abs(Math.sin(t*4.2+p.ph))*.16;}));
+    window.__basketballFans=fans.length;})();
+  window.__detailPass={airportFolks:folks.length,randomIdleVariety:true,
+    paceDrift:true,flags:12};
 })();
 
 window.__setCam=(px,py,pz,tx,ty,tz)=>{camGoal=null;camera.position.set(px,py,pz);controls.target.set(tx,ty,tz);controls.update();};
