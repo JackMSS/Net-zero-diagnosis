@@ -1095,10 +1095,40 @@ const TOWN={residents:[],cars:[],lights:[],lamps:[]};
 function tBox(w,h,d,c,x,y,z,o={}){return box(w,h,d,c,x,y,z,town,o)}
 function tCyl(rt,rb,h,c,x,y,z,o={}){return cyl(rt,rb,h,c,x,y,z,town,o)}
 function tSph(r,c,x,y,z,o={}){return sph(r,c,x,y,z,town,o)}
+/* Region numbering (Jack 2026-12-24): row letter north->south (A northmost),
+   column number west->east. Code prefixes the region's single nameplate. */
+const REGION_CODES={
+ '東北植物園':'A6','東北主題樂園':'A7','東北海景飯店':'A8','東北海濱市集':'A9',
+ '滑板公園 SKATE PARK':'B2','史塔克大巨蛋 STARK DOME':'B4','音樂廣場 MUSIC PLAZA':'B6','東北水上樂園':'B9',
+ '操場 TRACK':'C2','北邊美食夜市':'C4','北邊露營區':'C5','東北森林咖啡市集':'C6',
+ '史塔克百貨 STARK MALL':'C7','機場塔台 CONTROL TOWER':'C8',
+ '動物活動廣場 ANIMAL PLAZA':'D4','北海灘 NORTH BEACH':'D6','史塔克影城 CINEMA':'D7',
+ '西邊寵物樂園':'E1','史塔克大樓 STARK TOWER':'E4','戶外電影院 OUTDOOR CINEMA':'E6',
+ '大巨蛋海灘 DOME BEACH':'E6','史塔克機場 STARK AIRPORT':'E7',
+ '瑜伽草坪 YOGA LAWN':'F3','史塔克大樓前廣場 STARK PLAZA':'F4','花園綠地 FLOWER GARDEN':'F5',
+ '南灣 SOUTH BAY':'F6','機場美食街夜市 NIGHT MARKET':'F7',
+ '西邊籃球場':'G2','游泳池 SWIMMING POOL · 溫水':'G3','棒球場 BASEBALL':'G6',
+ '機場海灘 AIRPORT BEACH':'G6','機場溫泉水療 ONSEN SPA':'G7',
+ '兒童樂園 KIDS GARDEN':'H2','河濱運河 CANAL':'H4','農夫市集 FARMERS MARKET':'H6'};
+window.__regionCodes=[
+ ['A6','東北植物園','東北'],['A7','東北主題樂園','東北'],['A8','東北海景飯店','東北'],['A9','東北海濱市集','東北'],
+ ['B2','滑板公園','西北'],['B4','史塔克大巨蛋','北邊界'],['B6','音樂廣場','東北'],['B9','東北水上樂園','東北'],
+ ['C2','操場','西北'],['C4','北邊美食夜市','北邊'],['C5','北邊露營區','北邊'],['C6','東北森林咖啡市集','東北'],
+ ['C7','史塔克百貨','東邊機場商圈'],['C8','機場塔台','東北跑道尾端'],
+ ['D4','動物活動廣場','北邊大樓後方'],['D6','北海灘','東邊'],['D7','史塔克影城','東邊機場商圈'],
+ ['E1','西邊寵物樂園','西邊'],['E4','史塔克大樓','中央'],['E6','戶外電影院／大巨蛋海灘','東邊'],['E7','史塔克機場','東邊'],
+ ['F3','瑜伽草坪','西南中央'],['F4','史塔克大樓前廣場','南邊中央'],['F5','花園綠地','東南中央'],
+ ['F6','南灣','東邊'],['F7','機場美食街夜市','東邊機場商圈'],
+ ['G2','西邊籃球場','西南'],['G3','游泳池','西南'],['G6','棒球場／機場海灘','東南'],['G7','機場溫泉水療','東邊機場商圈'],
+ ['H2','兒童樂園','西南'],['H4','河濱運河','南邊'],['H6','農夫市集','東南']]
+ .map(([code,name,dir])=>({code,name,dir}));
 function signPlane(text,bg,fg,w=7,h=1.6){
+  if(REGION_CODES[text])text=REGION_CODES[text]+' '+text;
   const cv=document.createElement('canvas');cv.width=512;cv.height=118;const g=cv.getContext('2d');
   g.fillStyle=bg;g.fillRect(0,0,512,118);g.strokeStyle=fg;g.lineWidth=6;g.strokeRect(5,5,502,108);
-  g.font='bold 54px "PingFang TC","Microsoft JhengHei",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  let fs=54;g.textAlign='center';g.textBaseline='middle';
+  do{g.font='bold '+fs+'px "PingFang TC","Microsoft JhengHei",sans-serif';fs-=3;}
+  while(g.measureText(text).width>486&&fs>18);
   g.fillStyle=fg;g.fillText(text,256,62);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
   town.add(m);return m;
@@ -8568,6 +8598,203 @@ addEventListener('resize',()=>{
     {where:'東北 (92,-84)',theme:'森林咖啡市集'},
     {where:'西邊 (-130,0)',theme:'寵物樂園'},
     {where:'北邊中央 (0,-82)',theme:'美食夜市'}]};
+})();
+
+/* =====================================================================
+   NORTHEAST EXPANSION (Jack: right-top large expansion, 2026-12-24)
+   New land: north strip x 55..275, z -246..-146 plus east strip
+   x 165..275, z -146..-96 (above airport beach). Five lively districts,
+   roads connect to existing grid, heights capped near runway approach,
+   one clear nameplate per district, residents active everywhere.
+   ===================================================================== */
+(function northeastExpansion(){
+  const cols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xec4899,0xa855f7,0x06b6d4,0xf8fafc];
+  const folksNE=[];
+  function folks(cx,cz,w,d,n){
+    for(let i=0;i<n;i++){const p=miniPerson(cols[(i+cx)%8]);
+      p.cx=cx;p.cz=cz;p.w=w;p.d=d;p.ph=Math.random()*9;
+      p.tx=cx+(Math.random()-.5)*(w-4);p.tz=cz+(Math.random()-.5)*(d-4);
+      p.g.position.set(p.tx,0,p.tz);folksNE.push(p);}
+  }
+  CITY.updaters.push((dt,t)=>folksNE.forEach(p=>{
+    const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,dist=Math.hypot(dx,dz);
+    if(dist<.4){if(Math.random()<dt*.25){
+      p.tx=p.cx+(Math.random()-.5)*(p.w-4);p.tz=p.cz+(Math.random()-.5)*(p.d-4);}}
+    else{p.g.position.x+=dx/dist*dt*2.1;p.g.position.z+=dz/dist*dt*2.1;
+      p.g.rotation.y=Math.atan2(dx,dz);}
+    const sw=Math.sin(t*7.5+p.ph);
+    p.armL.rotation.x=sw*.65;p.armR.rotation.x=-sw*.65;
+    p.legL.rotation.x=-sw*.6;p.legR.rotation.x=sw*.6;
+    p.g.position.y=Math.abs(Math.sin(t*7.5+p.ph))*.07;
+  }));
+  function stalls(cx,cz,n){
+    for(let i=0;i<n;i++){const x=cx+(i-(n-1)/2)*6.4;
+      eBox(4.6,2.6,3,0xe8dcc3,x,1.3,cz,{roughness:.85});
+      const aw=eBox(5,.16,3.6,cols[i%8],x,2.85,cz,{roughness:.9});aw.rotation.x=.22;
+      eBox(4.2,.5,1,cols[(i+3)%8],x,1.05,cz+1.9,{roughness:.8});}
+  }
+  function tables(cx,cz,nx,nz){
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+      const x=cx+(i-(nx-1)/2)*6,z=cz+(j-(nz-1)/2)*5.4;
+      eCyl(1.15,.14,0xf8fafc,x,.78,z);eCyl(.09,2.6,0x475569,x,1.3,z,{metalness:.5});
+      eCone(1.9,1,cols[(i+j)%8],x,2.95,z,{roughness:.9});
+      for(let k=0;k<3;k++){const a=k/3*Math.PI*2;
+        eBox(.7,.75,.7,0x9a5a2e,x+Math.cos(a)*1.7,.38,z+Math.sin(a)*1.7,{roughness:.9});}}
+  }
+  function building(cx,cz,w,d,h,c){
+    eBox(w,h,d,c,cx,h/2,cz,{roughness:.75});
+    eBox(w+.8,.5,d+.8,0x334155,cx,h+.25,cz,{roughness:.8});
+    for(let x=cx-w/2+2.4;x<cx+w/2-1;x+=3.4)
+      for(let y=2.2;y<h-1;y+=2.6)
+        eBox(1.7,1.5,.14,0xfde68a,x,y,cz+d/2+.08,{emissive:0xf59e0b,emissiveIntensity:.55});
+    eBox(3,2.6,.2,0x164e63,cx,1.3,cz+d/2+.1);
+  }
+  function parking(cx,cz,n){
+    eBox(24,.14,11,0x2b3a4a,cx,.07,cz,{roughness:1});
+    for(let i=0;i<n;i++){const x=cx-9+(i%6)*3.6,z=cz+(i<6?-2.8:2.8);
+      eBox(3.1,.75,1.7,cols[i%8],x,.55,z,{roughness:.4,metalness:.4});
+      eBox(1.6,.65,1.55,0xbae6fd,x-.1,1.15,z,{roughness:.2,metalness:.3});}
+  }
+  /* ---- new land base (no empty grass: paved district floors) ---- */
+  eBox(220,.22,100,0x1d4d33,165,-.11,-196,{roughness:1});       // north strip
+  eBox(110,.22,50,0x1d4d33,220,-.11,-121,{roughness:1});        // east strip
+  eBox(16,.18,150,0x0e7490,283,-.05,-171,{roughness:.35,emissive:0x155e75,emissiveIntensity:.35}); // NE sea
+  /* roads: extend grid east/north, connect airport + beach + dome side */
+  const road=(w,d,x,z)=>{eBox(w,.16,d,0x1f2937,x,.08,z,{roughness:1});
+    const n=Math.floor(Math.max(w,d)/6);
+    for(let i=0;i<n;i++){const o=-Math.max(w,d)/2+3+i*6;
+      if(w>d)eBox(2.6,.05,.32,0xfacc15,x+o,.2,z,{emissive:0xfacc15,emissiveIntensity:.5});
+      else eBox(.32,.05,2.6,0xfacc15,x,.2,z+o,{emissive:0xfacc15,emissiveIntensity:.5});}};
+  road(220,7,165,-149);            // boundary avenue (existing north edge)
+  road(220,7,165,-243);            // far-north avenue
+  road(7,100,58,-196);road(7,100,112,-196);road(7,100,167,-196);
+  road(7,100,222,-196);road(7,150,272,-171);
+  road(110,7,220,-99);             // link down to airport beach side
+  for(let x=64;x<=268;x+=17){eCyl(.14,4.6,0x475569,x,2.3,-144.6,{metalness:.6});
+    eSph(.34,0xfde68a,x,4.75,-144.6,{emissive:0xf59e0b,emissiveIntensity:1.6});}
+  /* cars circulating the NE ring roads, drivers visible */
+  const neCars=[];
+  for(let i=0;i<10;i++){const g=new THREE.Group();town.add(g);
+    const body=box(3.4,.8,1.8,cols[i%8],0,.62,0,g,{roughness:.35,metalness:.45});
+    box(1.8,.7,1.65,0xbae6fd,-.15,1.3,0,g,{roughness:.2,metalness:.3});
+    sph(.3,0xffd9c2,.35,1.32,.25,g);                       // driver
+    [[-1.15,-.85],[1.15,-.85],[-1.15,.85],[1.15,.85]].forEach(([wx,wz])=>{
+      const wh=cyl(.36,.36,.24,0x111827,wx,.36,wz,g);wh.rotation.x=Math.PI/2;});
+    neCars.push({g,s:i/10});}
+  CITY.updaters.push(dt=>neCars.forEach(c=>{
+    c.s=(c.s+dt*.011)%1;const P=[[62,-149],[268,-149],[268,-243],[62,-243]];
+    const seg=Math.floor(c.s*4),f=c.s*4-seg,a=P[seg],b=P[(seg+1)%4];
+    const x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;
+    c.g.position.set(x,0,z);c.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])-Math.PI/2;
+  }));
+  /* 1) NE botanical garden (85,-196) */
+  (function(){const cx=85,cz=-196;
+    eBox(46,.16,42,0x2e7d46,cx,.08,cz,{roughness:1});
+    const gh=eSph(11,0xa5f3fc,cx-10,0,cz-8,{transparent:true,opacity:.32,roughness:.15});
+    gh.scale.y=.62;
+    eCyl(11.2,.6,0x64748b,cx-10,.3,cz-8,{metalness:.5});
+    for(let i=0;i<14;i++){const x=cx-20+(i%7)*6.4,z=cz+8+Math.floor(i/7)*9;
+      eCyl(.22,1.6,0x6b4226,x,.8,z);eSph(1.5,cols[i%8],x,2.3,z,{roughness:.9});}
+    eCyl(4.6,.5,0x22d3ee,cx+14,.25,cz+10,{transparent:true,opacity:.8,emissive:0x0891b2,emissiveIntensity:.5});
+    eCone(1.1,2.6,0x7dd3fc,cx+14,1.6,cz+10,{transparent:true,opacity:.75,emissive:0x38bdf8,emissiveIntensity:.8});
+    stalls(cx+12,cz-13,3);tables(cx+13,cz-4,2,2);parking(cx-12,cz+16,6);
+    venueSign('東北植物園',cx,cz+22,0,'#14532d','#dcfce7');
+    folks(cx,cz,42,38,14);})();
+  /* 2) NE theme park (140,-196), heights capped for runway approach */
+  (function(){const cx=140,cz=-196;
+    eBox(46,.16,42,0x7c5cbf,cx,.08,cz,{roughness:1});
+    const wheel=new THREE.Group();wheel.position.set(cx-11,8.6,cz-9);town.add(wheel);
+    const rim=eMesh(_geo.torus,0xf472b6,0,0,0,7.6,7.6,7.6,{emissive:0xec4899,emissiveIntensity:.7});
+    wheel.add(rim);rim.position.set(0,0,0);
+    const cabins=[];
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+      const cab=eBox(1.7,1.7,1.7,cols[i%8],Math.cos(a)*7.6,Math.sin(a)*7.6,0,{roughness:.6});
+      wheel.remove(cab);cab.position.set(Math.cos(a)*7.6,Math.sin(a)*7.6,0);wheel.add(cab);cabins.push(cab);}
+    eCyl(.35,8.6,0x475569,cx-13.4,4.3,cz-9,{metalness:.6});
+    eCyl(.35,8.6,0x475569,cx-8.6,4.3,cz-9,{metalness:.6});
+    CITY.updaters.push((dt,t)=>{wheel.rotation.z=t*.16;
+      cabins.forEach(c=>c.rotation.z=-t*.16);});
+    const car=eCyl(5.4,.7,0xf59e0b,cx+11,.55,cz-9,{roughness:.6});
+    eCone(6.2,2.4,0xdc2626,cx+11,5.4,cz-9,{roughness:.85});
+    eCyl(.3,4.6,0x475569,cx+11,2.6,cz-9,{metalness:.6});
+    const horses=[];
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+      const h=eBox(1.3,.8,.55,cols[i%8],cx+11+Math.cos(a)*4.2,1.5,cz-9+Math.sin(a)*4.2,{roughness:.7});
+      horses.push({h,a});}
+    CITY.updaters.push((dt,t)=>horses.forEach(o=>{const a=o.a+t*.7;
+      o.h.position.set(cx+11+Math.cos(a)*4.2,1.5+Math.sin(t*3.4+o.a*4)*.32,cz-9+Math.sin(a)*4.2);
+      o.h.rotation.y=-a;}));
+    stalls(cx,cz+9,5);tables(cx-12,cz+15,3,1);parking(cx+13,cz+16,6);
+    venueSign('東北主題樂園',cx,cz+22,0,'#831843','#fce7f3');
+    folks(cx,cz,42,38,16);})();
+  /* 3) NE seaview hotel + wedding hall (195,-196) */
+  (function(){const cx=195,cz=-196;
+    eBox(46,.16,42,0xcbb59a,cx,.08,cz,{roughness:1});
+    building(cx-9,cz-9,26,15,10,0xf3e5cf);
+    building(cx+14,cz-11,15,12,7,0xfbcfe8);
+    eCyl(5.5,.55,0x22d3ee,cx+13,.28,cz+7,{transparent:true,opacity:.85,emissive:0x0891b2,emissiveIntensity:.55});
+    for(let i=0;i<6;i++){const x=cx-18+i*6.4;
+      eCyl(.16,3.4,0x6b4226,x,1.7,cz+13);eCone(2.1,1.6,0x16a34a,x,4,cz+13,{roughness:.9});}
+    tables(cx-9,cz+8,4,2);parking(cx+12,cz+16,8);
+    venueSign('東北海景飯店',cx,cz+22,0,'#713f12','#fef3c7');
+    folks(cx,cz,42,38,14);})();
+  /* 4) NE harbor market (250,-196) by the sea */
+  (function(){const cx=250,cz=-196;
+    eBox(38,.16,42,0x9a7b4f,cx,.08,cz,{roughness:1});
+    stalls(cx-4,cz-13,4);stalls(cx-4,cz-2,4);stalls(cx-4,cz+9,4);
+    tables(cx-6,cz+16,3,1);parking(cx-8,cz-19,6);
+    for(let i=0;i<3;i++){const bx=283,bz=cz-14+i*14;   // crewed boats on NE sea
+      const hull=eBox(2.2,1,6.4,cols[i%8],bx,.55,bz,{roughness:.6});
+      eCyl(.09,4.6,0x6b4226,bx,2.8,bz);
+      const sail=eCone(1.7,3.8,0xf8fafc,bx,3.1,bz+.4,{roughness:.9});sail.scale.z=.18;
+      const p=miniPerson(cols[(i+3)%8]);p.g.position.set(bx,.85,bz-1.8);p.g.scale.multiplyScalar(.9);}
+    venueSign('東北海濱市集',cx-4,cz+22,0,'#7f1d1d','#fee2e2');
+    folks(cx-4,cz,34,38,14);})();
+  /* 5) NE water park (220,-121), east strip above airport beach */
+  (function(){const cx=220,cz=-121;
+    eBox(100,.16,42,0x67c7d4,cx,.08,cz,{roughness:.9});
+    eCyl(13,.6,0x22d3ee,cx-26,.3,cz,{transparent:true,opacity:.85,emissive:0x0891b2,emissiveIntensity:.55});
+    eCyl(8,.6,0x38bdf8,cx+22,.3,cz-9,{transparent:true,opacity:.85,emissive:0x0284c7,emissiveIntensity:.55});
+    for(let i=0;i<4;i++){const x=cx-38+i*9;              // water slides
+      const sl=eBox(1.7,.35,15,cols[i%8],x,3.4,cz+8,{roughness:.5});
+      sl.rotation.x=.42;eBox(2.2,5.6,2.2,0xe2e8f0,x,2.8,cz+14.5,{roughness:.8});}
+    for(let i=0;i<8;i++){const x=cx+2+(i%4)*8,z=cz+8+Math.floor(i/4)*8;
+      eCyl(.09,2.6,0x475569,x,1.3,z,{metalness:.5});
+      eCone(2,1,cols[i%8],x,2.95,z,{roughness:.9});
+      eBox(2.6,.35,1,0xf8fafc,x,.35,z+1.6,{roughness:.85});}
+    const swimmers=[];
+    for(let i=0;i<10;i++){const p=miniPerson(cols[i%8]);
+      p.ph=i*1.31;p.g.position.set(cx-26+(Math.random()-.5)*16,.25,cz+(Math.random()-.5)*13);
+      swimmers.push(p);}
+    CITY.updaters.push((dt,t)=>swimmers.forEach(p=>{
+      p.g.position.y=.25+Math.abs(Math.sin(t*2.6+p.ph))*.3;
+      p.armL.rotation.x=-2.6+Math.sin(t*4.2+p.ph)*.8;
+      p.armR.rotation.x=-2.6+Math.cos(t*4.2+p.ph)*.8;}));
+    stalls(cx+38,cz+12,3);parking(cx+38,cz-14,8);
+    venueSign('東北水上樂園',cx,cz+22,0,'#155e75','#cffafe');
+    folks(cx,cz,88,34,16);})();
+  /* NE gateway sign + camera preset */
+  const gate=signPlane('東北擴充區','#0b2a4a','#ffd76a',20,3);
+  gate.position.set(165,8,-140);
+  eCyl(.18,8,0x475569,156,4,-140,{metalness:.6});
+  eCyl(.18,8,0x475569,174,4,-140,{metalness:.6});
+  const presetsEl=document.getElementById('presets');
+  if(presetsEl){const b=document.createElement('button');b.textContent='東北擴充區';
+    b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(150,120,-52),
+      tgt:new THREE.Vector3(190,2,-190)};});
+    presetsEl.appendChild(b);}
+  window.__northeastExpansion={
+    land:'north strip x55..275 z-246..-146 + east strip x165..275 z-146..-96',
+    districts:['東北植物園','東北主題樂園','東北海景飯店','東北海濱市集','東北水上樂園'],
+    residentsActive:folksNE.length,cars:neCars.length,seaBoatsCrewed:3,
+    heightCapNearRunwayApproach:10};
+})();
+
+(function towerNumberPlate(){
+  const s=signPlane('史塔克大樓 STARK TOWER','#0b2a4a','#ffd76a',15,2.3);
+  s.position.set(0,4.6,17.5);
+  eCyl(.14,4.6,0x475569,-6,2.3,17.5,{metalness:.6});
+  eCyl(.14,4.6,0x475569,6,2.3,17.5,{metalness:.6});
 })();
 
 /* Cardinal directions + one clear nameplate per area (Jack 2026-12-24):
