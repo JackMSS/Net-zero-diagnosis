@@ -1104,7 +1104,7 @@ const REGION_CODES={
  '史塔克百貨 STARK MALL':'C7','東邊轉運站':'C8',
  '動物活動廣場 ANIMAL PLAZA':'D4','北海灘 NORTH BEACH':'D6','史塔克影城 CINEMA':'D7',
  '西邊寵物樂園':'E1','史塔克大樓 STARK TOWER':'E4','戶外電影院 OUTDOOR CINEMA':'E6',
- '大巨蛋海灘 DOME BEACH':'E6','東邊會展科技園':'E7','杜拜國際機場':'A8',
+ '大巨蛋海灘 DOME BEACH':'E6','加州環球影城':'E7','杜拜機場商圈':'B7','主街商圈':'H5','交通轉運樞紐':'A3','杜拜國際機場':'A8',
  '瑜伽草坪 YOGA LAWN':'F3','史塔克大樓前廣場 STARK PLAZA':'F4','花園綠地 FLOWER GARDEN':'F5',
  '南灣 SOUTH BAY':'F6','機場美食街夜市 NIGHT MARKET':'F7',
  '西邊籃球場':'G2','游泳池 SWIMMING POOL · 溫水':'G3','棒球場 BASEBALL':'G6',
@@ -1120,7 +1120,7 @@ window.__regionCodes=[
  ['F3','瑜伽草坪','西南中央'],['F4','史塔克大樓前廣場','南邊中央'],['F5','花園綠地','東南中央'],
  ['F6','南灣','東邊'],['F7','機場美食街夜市','東邊機場商圈'],
  ['G2','西邊籃球場','西南'],['G3','游泳池','西南'],['G6','棒球場／機場海灘','東南'],['G7','機場溫泉水療','東邊機場商圈'],
- ['H2','兒童樂園','西南'],['H4','河濱運河','南邊'],['H6','農夫市集','東南']]
+ ['H2','兒童樂園','西南'],['H4','河濱運河','南邊'],['H5','主街商圈','南邊',0,154],['H6','農夫市集','東南']]
  .map(([code,name,dir])=>({code,name,dir}));
 function signPlane(text,bg,fg,w=7,h=1.6){
   if(REGION_CODES[text])text=REGION_CODES[text]+' '+text;
@@ -9229,24 +9229,6 @@ addEventListener('resize',()=>{
       if(wp.x>114&&wp.z>-74&&wp.z<74&&wp.y<7){o.visible=false;hidden++;}}});
     eBox(72,.18,146,0x8fa3b8,150,.09,0,{roughness:.95});
     road(72,8,150,-34);road(72,8,150,34);road(8,146,150,0);
-    // convention centre (glass wave) + tech towers + plaza
-    eBox(30,9,22,0xdbeafe,132,4.5,-14,{roughness:.4,metalness:.35});
-    const wr=eSph(16,0x7dd3fc,132,9,-14,{transparent:true,opacity:.6,roughness:.2,metalness:.4});
-    wr.scale.set(1,.3,.78);
-    eBox(30,5.5,.3,0x9fd8ff,132,3.4,-2.8,{transparent:true,opacity:.6,emissive:0xffc46b,emissiveIntensity:.6});
-    [[168,-20,16],[168,2,21],[168,24,13],[132,18,12]].forEach(([x,z,h],i)=>{
-      eBox(17,h,17,[0xe8dcc3,0xdbeafe,0xfde8d7,0xe2e8f0][i],x,h/2,z,{roughness:.6});
-      eBox(17.8,.6,17.8,0x334155,x,h+.3,z);
-      for(let wy=2.4;wy<h-1;wy+=2.7)for(let wx=x-6;wx<=x+6;wx+=3)
-        eBox(1.8,1.6,.14,0xfde68a,wx,wy,z+8.6,{emissive:0xf59e0b,emissiveIntensity:.5});});
-    eCyl(6,.55,0x22d3ee,150,.28,14,{transparent:true,opacity:.85,emissive:0x0891b2,emissiveIntensity:.55});
-    eCone(1.5,3.2,0x7dd3fc,150,1.9,14,{transparent:true,opacity:.75,emissive:0x38bdf8,emissiveIntensity:.8});
-    for(let i=0;i<10;i++)palm(122+(i%5)*13,-58+Math.floor(i/5)*116,.85);
-    for(let i=0;i<8;i++){const car=buildCar(cols[i%10],true);
-      car.position.set(121+i*8.4,.55,i%2?40.5:-40.5);car.rotation.y=Math.PI/2;town.add(car);}
-    wander(150,0,62,128,34,'在東邊會展科技園活動');
-    venueSign('東邊會展科技園',150,72,0,'#0b2a4a','#ffd76a');
-    addVenue(140,0,'到東邊會展科技園',3);
     // old tower corner (164,-86) -> transfer station, fills C8
     eBox(20,6,14,0xe8dcc3,164,3,-86,{roughness:.7});
     eBox(21,.6,15,0x14532d,164,6.3,-86);
@@ -9255,28 +9237,28 @@ addEventListener('resize',()=>{
       car.position.set(156+i*4.2,.55,-74);car.rotation.y=Math.PI/2;town.add(car);}
     wander(164,-80,26,12,10,'在東邊轉運站等車');
     venueSign('東邊轉運站',164,-70,0,'#14532d','#dcfce7');
-    window.__oldAirportRemoved={hiddenProps:hidden,filled:'東邊會展科技園+東邊轉運站'};
+    window.__oldAirportRemoved={hiddenProps:hidden,filled:'加州環球影城+東邊轉運站'};
   })();
 
   /* ===== region list panel: collapsible, click to fly + highlight ===== */
   const REGIONS=[
-    ['A6','杜拜機場北跑道','東北',165,-234],['A7','杜拜機場南跑道','東北',165,-215],
+    ['A3','交通轉運樞紐','北邊',-70,-196],['A6','杜拜機場北跑道','東北',165,-234],['A7','杜拜機場南跑道','東北',165,-215],
     ['A8','杜拜國際機場航廈','東北',165,-180],['A9','杜拜機場塔台','東北',258,-176],
     ['B2','滑板公園','西北',-92,-114],['B4','史塔克大巨蛋','北邊界',0,-124],
-    ['B6','音樂廣場','東北',92,-114],['B9','杜拜機場城','東北',220,-121],
+    ['B6','音樂廣場','東北',92,-114],['B7','杜拜機場商圈','東北',165,-140],['B9','杜拜機場城','東北',220,-121],
     ['C2','操場','西北',-92,-64],['C4','北邊美食夜市','北邊',0,-82],
     ['C5','北邊露營區','北邊',52,-84],['C6','東北森林咖啡市集','東北',92,-84],
     ['C7','史塔克百貨','東邊',130,-84],['C8','東邊轉運站','東邊',164,-86],
     ['D4','動物活動廣場','北邊',0,-47],['D6','北海灘','東邊',92,-44],
     ['D7','史塔克影城','東邊',130,-44],['E1','西邊寵物樂園','西邊',-130,0],
     ['E4','史塔克大樓','中央',0,0],['E6','戶外電影院','東邊',92,0],
-    ['E7','東邊會展科技園','東邊',150,0],['F3','瑜伽草坪','西南中央',-52,44],
+    ['E7','加州環球影城','東邊',150,0],['F3','瑜伽草坪','西南中央',-52,44],
     ['F4','史塔克大樓前廣場','南邊中央',0,44],['F5','花園綠地','東南中央',52,44],
     ['F6','南灣','東邊',92,44],['F7','機場美食街夜市','東邊',130,44],
     ['G2','西邊籃球場','西南',-92,84],['G3','游泳池','西南',-52,84],
     ['G6','棒球場','東南',92,84],['G7','機場溫泉水療','東邊',130,84],
     ['H2','兒童樂園','西南',-92,114],['H4','河濱運河','南邊',0,124],
-    ['H6','農夫市集','東南',92,114]];
+    ['H5','主街商圈','南邊',0,154],['H6','農夫市集','東南',92,114]];
   window.__regionCodes=REGIONS.map(([code,name,dir,x,z])=>({code,name,dir,x,z}));
   window.__dubaiAirport={terminal:'wave-roof DXB',runways:['12L/30R','12R/30L'],
     parkedJets:parkedJets.length,flyingJets:jets.length,groundService:svc.length,
@@ -9343,7 +9325,7 @@ addEventListener('resize',()=>{
 
   /* ===== ride queue cycles: queue -> board -> ride -> exit -> requeue ===== */
   const rideStats={};
-  function queueRide(name,cx,cz,seatFn,seats,rideDur){
+  function queueRide(name,cx,cz,seatFn,seats,rideDur,baseY=0){
     const qx=cx,qz=cz+9;
     for(let i=0;i<6;i++)eBox(.14,1,.14,0x94a3b8,qx-1.6,0.5,qz+i*1.7,{metalness:.6});
     for(let i=0;i<6;i++)eBox(.14,1,.14,0x94a3b8,qx+1.6,0.5,qz+i*1.7,{metalness:.6});
@@ -9382,12 +9364,12 @@ addEventListener('resize',()=>{
           const tx=qx+5.5,tz=qz+10+ (i%6)*1.7;
           p.g.position.x+=(tx-p.g.position.x)*Math.min(1,dt*1.6);
           p.g.position.z+=(tz-p.g.position.z)*Math.min(1,dt*1.6);
-          p.g.position.y=0;p.g.rotation.y=Math.PI;walkPose(p,t,8,.6);
+          p.g.position.y=baseY;p.g.rotation.y=Math.PI;walkPose(p,t,8,.6);
         }else{queueN++;
           const tx=qx,tz=qz+Math.max(0,p.slot-seats)*1.7;
           p.g.position.x+=(tx-p.g.position.x)*Math.min(1,dt*2.4);
           p.g.position.z+=(tz-p.g.position.z)*Math.min(1,dt*2.4);
-          p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.05;
+          p.g.position.y=baseY+Math.abs(Math.sin(t*3+p.ph))*.05;
           p.g.rotation.y=Math.PI;
           p.legL.rotation.x=0;p.legR.rotation.x=0;
           p.armR.rotation.x=-.7+Math.sin(t*2.4+p.ph)*.3;p.armL.rotation.x=-.3;}
@@ -9488,6 +9470,1141 @@ addEventListener('resize',()=>{
         else if(ph.nsGreen)p.side=p.side?0:1;
       }else{p.g.position.y=0;p.legL.rotation.x=0;p.legR.rotation.x=0;
         p.armR.rotation.x=-.5+Math.sin(t*2+p.ph)*.2;}});});
+
+
+  /* ===== E7 -> Universal Studios Hollywood (Jack 2026-12-24) =====
+     Hillside multi-level park: rotating blue-gold UNIVERSAL globe
+     fountain, Art Deco entrance arch, red-carpet plaza, tall palms,
+     covered Starway escalators upper<->lower lot, Hogwarts castle on
+     rocky cliff, cartoon buildings, Hollywood street facades, beige
+     soundstage warehouses with big stage numbers, classic water tower,
+     futuristic ride. Visitors queue, ride, escalate between levels. */
+  (function universalStudios(){
+    const CX=150;
+    // terraced hillside: lower lot (y0) + upper lot plateau (y6) + cliffs
+    eBox(68,.2,140,0xd9c9a8,CX,.12,0,{roughness:.95});
+    eBox(68,.24,54,0xe7dcc0,CX,.16,41,{roughness:.9});
+    eBox(68,6,60,0xbfae8d,CX,3,-38,{roughness:1});                    // hill mass
+    eBox(68,.3,60,0xe2d5b8,CX,6.15,-38,{roughness:.9});               // upper paving
+    for(let i=0;i<26;i++){const x=119+i*2.55;                          // rocky cliff face
+      const r=eSph(1.6+((i*37)%10)/6,0x8a7a66,x,1.2+((i*53)%10)/3,-7.6,{roughness:1});
+      r.scale.y=1.5;}
+    for(let i=0;i<14;i++)palm(121+i*4.6,64,1.25);                     // tall CA palms
+    for(let i=0;i<8;i++)palm(122+i*8,-64,1.1);
+
+    /* entrance: red carpet plaza + Art Deco arch + rotating globe */
+    eBox(20,.26,26,0xb91c1c,CX,.28,52,{roughness:.85});                // red carpet
+    eBox(22,.2,2,0xfacc15,CX,.3,39.5,{emissive:0xf59e0b,emissiveIntensity:.5});
+    [-11,11].forEach(dx=>{                                             // deco pylons
+      eBox(3.4,13,3.4,0xf3e5c3,CX+dx,6.5,58,{roughness:.55});
+      eBox(4,.8,4,0x1d4ed8,CX+dx,13.3,58,{metalness:.4});
+      eBox(2.2,4.5,2.2,0xf3e5c3,CX+dx,15.6,58,{roughness:.55});
+      eCone(1.9,2.6,0xf59e0b,CX+dx,19.2,58,{metalness:.6,roughness:.3});
+      for(let wy=2.5;wy<12;wy+=2.4)
+        eBox(.5,1.5,.16,0x38bdf8,CX+dx,wy,59.8,{emissive:0x38bdf8,emissiveIntensity:1.1});});
+    eBox(25.4,3.2,3,0xf3e5c3,CX,12.6,58,{roughness:.55});              // arch beam
+    eBox(25.4,.7,3.4,0x1d4ed8,CX,14.5,58,{metalness:.4});
+    const archSign=signPlane('UNIVERSAL STUDIOS HOLLYWOOD','#1e3a8a','#facc15',23,2.6);
+    archSign.position.set(CX,12.6,59.7);
+    const archSign2=signPlane('加州環球影城','#1e3a8a','#ffffff',15,2.2);
+    archSign2.position.set(CX,9.8,59.7);
+    // globe fountain (rotates, gold continents, gold ring, water jets)
+    eCyl(6.4,.8,0x93c5fd,CX,.55,67,{transparent:true,opacity:.85,emissive:0x2563eb,emissiveIntensity:.5});
+    eCyl(5.2,.5,0xe0f2fe,CX,1,67,{transparent:true,opacity:.9});
+    const globe=new THREE.Group();globe.position.set(CX,5.6,67);town.add(globe);
+    const gs=new THREE.Mesh(new THREE.SphereGeometry(3.6,28,20),
+      new THREE.MeshStandardMaterial({color:0x1d6fd1,roughness:.35,metalness:.25,
+        emissive:0x0b3a6e,emissiveIntensity:.45}));
+    globe.add(gs);
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2,ph=.5+((i*29)%10)/9;
+      const c=new THREE.Mesh(new THREE.SphereGeometry(.75+((i*17)%10)/14,10,8),
+        new THREE.MeshStandardMaterial({color:0xf5c542,roughness:.4,metalness:.55,
+          emissive:0x92600a,emissiveIntensity:.35}));
+      c.position.set(Math.cos(a)*3.45*Math.sin(ph),Math.cos(ph)*3.45,Math.sin(a)*3.45*Math.sin(ph));
+      c.scale.set(1,.55,1);globe.add(c);}
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(4.5,.22,10,44),
+      new THREE.MeshStandardMaterial({color:0xf5c542,roughness:.3,metalness:.75,
+        emissive:0x92600a,emissiveIntensity:.5}));
+    ring.rotation.x=Math.PI/2.35;globe.add(ring);
+    const uSign=signPlane('UNIVERSAL','#1e3a8a','#facc15',8.6,1.7);
+    uSign.position.set(CX,5.6,71.6);
+    const jets=[];
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+      const j=eCone(.32,2.6,0xbae6fd,CX+Math.cos(a)*5.4,2,67+Math.sin(a)*5.4,
+        {transparent:true,opacity:.75,emissive:0x38bdf8,emissiveIntensity:.8});
+      jets.push(j);}
+    CITY.updaters.push((dt,t)=>{globe.rotation.y+=dt*.32;
+      jets.forEach((j,i)=>{j.scale.y=1+Math.sin(t*5+i)*.28;});});
+
+    /* Starway: long covered escalators upper lot <-> lower lot */
+    const starwayPeople=[];
+    [-3.4,3.4].forEach((dx,side)=>{
+      const x=CX+dx;
+      for(let i=0;i<16;i++){const f=i/15;                              // steps
+        eBox(4.6,.32,2.6,i%2?0x475569:0x64748b,x,.4+f*5.8,26-f*34,{metalness:.5,roughness:.45});}
+      [-2.6,2.6].forEach(rx=>{                                         // glass balustrade
+        const b=eBox(.22,1.1,38,0x9fd8ff,x+rx,3.6,9,
+          {transparent:true,opacity:.5,emissive:0x7dd3fc,emissiveIntensity:.4});
+        b.rotation.x=Math.atan2(5.8,34);});
+      for(let i=0;i<6;i++){const f=i/5;                                // canopy posts+roof
+        eCyl(.16,4.6,0x334155,x-2.8,2.6+f*5.8,26-f*34,{metalness:.6});
+        eCyl(.16,4.6,0x334155,x+2.8,2.6+f*5.8,26-f*34,{metalness:.6});}
+      const roof=eBox(6.6,.35,39,0xf8fafc,x,7.6,9,{roughness:.4,metalness:.3});
+      roof.rotation.x=Math.atan2(5.8,34);
+      const trim=eBox(6.6,.3,.5,0xfacc15,x,5.2,27.5,{emissive:0xf59e0b,emissiveIntensity:.9});
+    });
+    const swSign=signPlane('星光電扶梯 STARWAY','#7c2d12','#fde68a',13,2);
+    swSign.position.set(CX,6.4,28.5);
+    for(let i=0;i<14;i++){const p=person(CX+(i%2?3.4:-3.4),26,cols[i%10],i%5===4?.72:.95);
+      p.f=(i/14);p.dir=i%2?1:-1;starwayPeople.push(p);}
+    CITY.updaters.push((dt,t)=>starwayPeople.forEach(p=>{
+      p.f+=p.dir*dt*.045;
+      if(p.f>1){p.f=1;p.dir=-1;}if(p.f<0){p.f=0;p.dir=1;}
+      p.g.position.set(CX+(p.dir>0?3.4:-3.4),.75+p.f*5.8,26-p.f*34);
+      p.g.rotation.y=p.dir>0?Math.PI:0;
+      p.armR.rotation.x=-.9;p.armL.rotation.x=-.9;
+      p.legL.rotation.x=0;p.legR.rotation.x=0;}));
+
+    /* upper lot: Hogwarts castle on rocky cliff (NW) */
+    (function hogwarts(){
+      const bx=131,bz=-50,by=6.3;
+      for(let i=0;i<18;i++){const a=i/18*Math.PI*2;                    // rock crag
+        const r=eSph(2.2+((i*31)%10)/5,0x6b5d4f,bx+Math.cos(a)*9,by+.6,bz+Math.sin(a)*7.5,{roughness:1});
+        r.scale.y=1.7;}
+      eBox(17,5,13,0x9a8f7d,bx,by+2.5,bz,{roughness:.95});             // keep base
+      eBox(13,7,10,0xa89a84,bx,by+8,bz,{roughness:.95});
+      const towers=[[0,0,17,3.4],[-7,-4,12,2.4],[7,-4,13,2.6],[-6,4.5,10,2.1],[6,4.5,11,2.3],[0,-6,9,1.9]];
+      towers.forEach(([dx,dz,h,r])=>{
+        eCyl(r,h,0xb3a58c,bx+dx,by+h/2,bz+dz,{roughness:.95});
+        eCone(r*1.45,h*.42,0x334155,bx+dx,by+h+h*.2,bz+dz,{roughness:.7});
+        for(let wy=3;wy<h-1;wy+=2.6)
+          eBox(.55,.95,.14,0xfde68a,bx+dx,by+wy,bz+dz+r+.06,
+            {emissive:0xf59e0b,emissiveIntensity:1.2});});
+      eBox(4.6,6.4,.4,0x3f2d1d,bx,by+3.2,bz+6.7,{roughness:.9});       // great door
+      const hs=signPlane('霍格華茲 HOGWARTS','#1e293b','#facc15',13,2);
+      hs.position.set(bx,by+12.6,bz+6.9);
+      // viaduct bridge to castle
+      for(let i=0;i<5;i++)eBox(2.2,4.6,2.2,0x8a7a66,bx+11+i*3.4,by+2.3,bz+8,{roughness:1});
+      eBox(19,.7,3.4,0xa89a84,bx+17.5,by+4.9,bz+8,{roughness:.95});
+    })();
+
+    /* upper lot: colourful cartoon buildings (NE) */
+    const cartoon=[[166,-56,0xec4899],[176,-52,0x38bdf8],[166,-44,0xfacc15],
+      [177,-41,0x4ade80],[170,-34,0xfb923c]];
+    cartoon.forEach(([x,z,c],i)=>{
+      eBox(8,6.5,7,c,x,9.55,z,{roughness:.6});
+      const rf=eCone(6.2,3.6,cols[(i+4)%10],x,14.6,z,{roughness:.55});
+      rf.rotation.y=Math.PI/4;
+      eBox(2.4,3.6,.3,0x7c2d12,x,8.1,z+3.6);
+      [-2.2,2.2].forEach(dx=>eCyl(1,0.3,0xf8fafc,x+dx,11,z+3.6,{emissive:0xfde68a,emissiveIntensity:.8}));
+      eSph(.8,0xffffff,x,16.6,z,{emissive:0xffffff,emissiveIntensity:.7});});
+    const cs=signPlane('卡通小鎮','#831843','#fbcfe8',11,1.9);
+    cs.position.set(171,13.4,-37.5);
+
+    /* upper lot: classic Hollywood street facades (west row) */
+    const facades=[[121,-30,0xf3e5c3,'好萊塢大道'],[121,-19,0xe8d5b5,'電影院'],
+      [180,-28,0xfde8d7,'製片廠商店'],[180,-17,0xe2e8f0,'星光大道']];
+    facades.forEach(([x,z,c,label],i)=>{
+      eBox(9,9,9,c,x,10.8,z,{roughness:.65});
+      eBox(9.8,.8,9.8,0x7c2d12,x,15.6,z);
+      eBox(6,2.6,.3,0x9fd8ff,x,8.2,z+(x<CX?4.6:-4.6),
+        {transparent:true,opacity:.65,emissive:0xffc46b,emissiveIntensity:.7});
+      for(let wy=10;wy<15;wy+=2.4)for(let wx=-3;wx<=3;wx+=3)
+        eBox(1.5,1.5,.14,0xfde68a,x+wx,wy,z+(x<CX?4.6:-4.6),
+          {emissive:0xf59e0b,emissiveIntensity:.55});
+      const s=signPlane(label,'#450a0a','#fde68a',8.4,1.7);
+      s.position.set(x,14.2,z+(x<CX?4.8:-4.8));
+      if(x>CX)s.rotation.y=Math.PI;});
+
+    /* lower lot: beige soundstage warehouses + big stage numbers */
+    const stages=[[172,6,'STAGE 12'],[172,24,'STAGE 16'],[130,34,'STAGE 24']];
+    stages.forEach(([x,z,label],i)=>{
+      const w=i===2?24:20,d=i===2?13:15,h=11;
+      eBox(w,h,d,0xe3d3ae,x,h/2,z,{roughness:.8});
+      eBox(w+.8,.7,d+.8,0x9a8a6a,x,h+.35,z,{roughness:.85});
+      for(let rib=-w/2+2;rib<w/2;rib+=3.2)                            // corrugated ribs
+        eBox(.35,h,.3,0xcbb98f,x+rib,h/2,z+d/2+.1,{roughness:.85});
+      eBox(7,6.5,.4,0x8a7a5c,x-3,3.25,z+d/2+.15,{roughness:.8});       // stage door
+      const s=signPlane(label,'#f8fafc','#1e3a8a',12,3);
+      s.position.set(x+2.5,8.6,z+d/2+.3);});
+    // classic water tower
+    (function waterTower(){
+      const x=180,z=44;
+      [[-3,-3],[3,-3],[-3,3],[3,3]].forEach(([dx,dz])=>{
+        const leg=eCyl(.32,15,0x8a6a42,x+dx,7.5,z+dz,{roughness:.8});
+        leg.rotation.z=dx>0?.1:-.1;leg.rotation.x=dz>0?-.1:.1;});
+      eCyl(4.6,6,0xd8c39a,x,18,z,{roughness:.75});
+      eCone(5.2,3.4,0x7c2d12,x,22.7,z,{roughness:.7});
+      const s=signPlane('UNIVERSAL','#f8fafc','#1e3a8a',8,1.8);
+      s.position.set(x,18.4,z+4.75);})();
+
+    /* lower lot: futuristic ride (loop coaster + tower) */
+    const rideCars=[];
+    (function futureRide(){
+      const x=128,z=14;
+      eCyl(1.1,15,0x94a3b8,x,7.5,z,{metalness:.7,roughness:.3});
+      eSph(2.6,0x38bdf8,x,16,z,{transparent:true,opacity:.8,emissive:0x0284c7,emissiveIntensity:1});
+      const loop=new THREE.Mesh(new THREE.TorusGeometry(7,.42,10,40),
+        new THREE.MeshStandardMaterial({color:0xec4899,roughness:.35,metalness:.6,
+          emissive:0x831843,emissiveIntensity:.6}));
+      loop.position.set(x,8,z);town.add(loop);
+      const track=new THREE.Mesh(new THREE.TorusGeometry(11,.34,8,44),
+        new THREE.MeshStandardMaterial({color:0x38bdf8,roughness:.35,metalness:.6,
+          emissive:0x075985,emissiveIntensity:.6}));
+      track.rotation.x=Math.PI/2;track.position.set(x,3.4,z);town.add(track);
+      for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+        eCyl(.24,3.4,0x64748b,x+Math.cos(a)*11,1.7,z+Math.sin(a)*11,{metalness:.6});}
+      for(let i=0;i<4;i++){const g=new THREE.Group();town.add(g);
+        box(2.6,.8,1.5,cols[i%10],0,.5,0,g,{metalness:.4,roughness:.4});
+        sph(.3,0xffd9c2,-.5,1.15,0,g);sph(.3,0xffd9c2,.5,1.15,0,g);
+        rideCars.push({g,ph:i/4});}
+      const s=signPlane('未來雲霄飛車','#082f49','#7dd3fc',11,1.9);
+      s.position.set(x,12.4,z+11.6);})();
+    CITY.updaters.push((dt,t)=>rideCars.forEach(c=>{
+      const a=(t*.16+c.ph)*Math.PI*2;
+      c.g.position.set(128+Math.cos(a)*11,3.9+Math.sin(a*3)*.8,14+Math.sin(a)*11);
+      c.g.rotation.y=-a;}));
+
+    /* visitors: entrance queue, upper/lower wander, ride queues */
+    const queueFolks=[];
+    for(let i=0;i<16;i++){const p=person(CX-6+(i%4)*4,44+Math.floor(i/4)*3.4,
+      cols[i%10],i%5===4?.72:.95);p.ph2=i;queueFolks.push(p);}
+    CITY.updaters.push((dt,t)=>queueFolks.forEach((p,i)=>{
+      p.g.position.z=44+((Math.floor(i/4)*3.4+t*.55)%13.6);
+      p.g.rotation.y=Math.PI;walkPose(p,t,7,.5);}));
+    wander(CX,44,44,18,20,'在加州環球影城入口遊玩');
+    wander(168,14,26,44,16,'在下園區攝影棚參觀');
+    // upper-lot visitors walk on plateau y=6.3
+    const upperFolks=[];
+    for(let i=0;i<22;i++){const p=person(128+Math.random()*46,-60+Math.random()*42,
+      cols[i%10],i%6===5?.72:.95);
+      p.tx=p.g.position.x;p.tz=p.g.position.z;p.pauseT=Math.random()*3;
+      upperFolks.push(p);}
+    CITY.updaters.push((dt,t)=>upperFolks.forEach(p=>{
+      const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,dist=Math.hypot(dx,dz);
+      if(p.pauseT>0){p.pauseT-=dt;
+        p.armR.rotation.x=-2.4+Math.sin(t*3+p.ph)*.4;                 // taking photos
+        p.g.position.y=6.3;}
+      else if(dist<.5){p.pauseT=.8+Math.random()*4;
+        p.tx=126+Math.random()*50;p.tz=-62+Math.random()*44;}
+      else{p.g.position.x+=dx/dist*dt*2;p.g.position.z+=dz/dist*dt*2;
+        p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,8,.6);
+        p.g.position.y=6.3+Math.abs(Math.sin(t*8+p.ph))*.07;}}));
+    // ride queue cycles inside the park (queue -> ride -> exit -> requeue)
+    queueRide('環球影城雲霄飛車',120,28,(i,t)=>{const a=t*.5+i/5*Math.PI*2;
+      return [128+Math.cos(a)*11,4.6,14+Math.sin(a)*11,-a];},5,10);
+    queueRide('霍格華茲魔法之旅',146,-34,(i,t)=>{const a=t*.7+i/6*Math.PI*2;
+      return [146+Math.cos(a)*4.4,7.6+Math.sin(t*2+i)*.5,-34+Math.sin(a)*4.4,-a];},6,9,6.3);
+    venueSign('E7 加州環球影城',CX,72,0,'#1e3a8a','#facc15');
+    addVenue(CX,52,'到加州環球影城遊玩',4);
+    window.__universalStudios={globeRotating:true,arch:true,redCarpet:true,
+      starwayPeople:starwayPeople.length,hogwarts:true,cartoonTown:true,
+      hollywoodStreet:true,soundstages:stages.map(s=>s[2]),waterTower:true,
+      futureRide:true,upperVisitors:upperFolks.length,region:'E7'};
+  })();
+
+
+
+  /* ===== polish + map expansion (Jack 2026-12-24): Taipei Dome,
+     DXB refinement, expanded boundary aprons so landmarks breathe.
+     Dome stays on north boundary, Dubai keeps routes/queues, E7
+     Universal gains an east studio-tour annex. Numbers unchanged. */
+  (function landmarkPolish(){
+    /* ---- Taipei Dome: silver titanium elliptical wave dome ---- */
+    (function taipeiDome(){
+      const cx=0,cz=-124;
+      // expanded north apron + Xinyi skyline backdrop (new boundary strip)
+      eBox(150,.18,26,0x9db8a4,cx,.08,-158,{roughness:1});
+      const sky=[[ -58,26],[-44,34],[-30,22],[34,30],[52,24],[66,36]];
+      sky.forEach(([x,h],i)=>{
+        eBox(9,h,9,i%2?0x7dd3fc:0xa5c8e8,x,h/2,-164,
+          {transparent:true,opacity:.55,roughness:.25,metalness:.5,
+           emissive:0x38bdf8,emissiveIntensity:.25});
+        for(let wy=3;wy<h-2;wy+=3.4)eBox(7,.5,.16,0xfde68a,x,wy,-159.4,
+          {emissive:0xf59e0b,emissiveIntensity:.6});});
+      // Taipei 101-inspired stepped spire in the skyline
+      for(let i=0;i<8;i++)eBox(8-i*.55,5,8-i*.55,0x5eead4,44,2.5+i*5,-166,
+        {transparent:true,opacity:.7,roughness:.3,metalness:.5,emissive:0x0d9488,emissiveIntensity:.35});
+      eCone(1.2,9,0x99f6e4,44,44,-166,{metalness:.6,emissive:0x2dd4bf,emissiveIntensity:.8});
+      // titanium elliptical wave shell over existing dome
+      const shell=eSph(19,0xdfe7ee,cx,7.5,cz,{roughness:.22,metalness:.85});
+      shell.scale.set(1.55,.52,1.02);
+      const shell2=eSph(18.2,0xf3e2c2,cx,8.6,cz,{roughness:.28,metalness:.8,
+        transparent:true,opacity:.55});
+      shell2.scale.set(1.5,.46,.98);
+      for(let i=0;i<13;i++){const a=i/12*Math.PI;                       // steel ribs
+        const rib=new THREE.Mesh(new THREE.TorusGeometry(18.6,.3,8,36,Math.PI),
+          new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:.3,metalness:.85}));
+        rib.position.set(cx,7.2,cz);rib.rotation.y=a;
+        rib.scale.set(1.5,.55,1);town.add(rib);}
+      const glass=eCyl(20.5,6.5,0x9fd8ff,cx,3.4,cz,
+        {transparent:true,opacity:.42,roughness:.12,metalness:.4,
+         emissive:0x7dd3fc,emissiveIntensity:.5});
+      glass.scale.set(1.45,1,1);
+      for(let i=0;i<28;i++){const a=i/28*Math.PI*2;                     // geometric steel supports
+        const st=eBox(.4,7,.4,0xcbd5e1,cx+Math.cos(a)*29.4,3.5,cz+Math.sin(a)*20.2,{metalness:.8,roughness:.3});
+        st.rotation.z=Math.cos(a)*.22;st.rotation.x=-Math.sin(a)*.22;}
+      const ds=signPlane('台北大巨蛋 TAIPEI DOME','#0f2a4a','#e2e8f0',24,3);
+      ds.position.set(cx,13.5,cz+21.5);
+      // multi-level sunken plaza + wooden boardwalk (south, fans flow kept)
+      [34,28,22].forEach((r,i)=>{
+        const ring=eCyl(r,.5+i*.45,i%2?0xd8c39a:0xb08954,cx,.25+i*.22,cz+30,
+          {roughness:.85});ring.scale.set(1.35,1,.62);});
+      for(let i=0;i<22;i++)eBox(2.2,.22,14,i%2?0xa9744f:0xbf8a5e,-24+i*2.3,.62,cz+30,{roughness:.9});
+      for(let i=0;i<12;i++){const x=-38+i*7;                            // subtropical street trees
+        eCyl(.22,3.6,0x6b4a2a,x,1.8,cz+42,{roughness:.95});
+        eSph(2.1,0x2f9e5f,x,4.8,cz+42,{roughness:.9});
+        eSph(1.5,0x43b06b,x+1.1,4,cz+42.6,{roughness:.9});}
+      // connected mall / office cluster flanking (low, sides only)
+      [[-44,-112,15],[44,-112,18],[-50,-132,11],[50,-134,13]].forEach(([x,z,h],i)=>{
+        eBox(14,h,14,i%2?0xdbeafe:0xf3e5c3,x,h/2,z,{roughness:.45,metalness:.35});
+        eBox(14.8,.7,14.8,0x334155,x,h+.35,z);
+        for(let wy=2.6;wy<h-1;wy+=2.8)for(let wx=x-4.5;wx<=x+4.5;wx+=3)
+          eBox(1.9,1.7,.14,0xbae6fd,wx,wy,z+7.1,{emissive:0x38bdf8,emissiveIntensity:.55});});
+      wander(0,-94,64,16,18,'在大巨蛋下沉廣場活動');
+      window.__taipeiDome={titaniumShell:true,glassCurtain:true,steelRibs:13,
+        sunkenPlaza:true,boardwalk:true,xinyiSkyline:true,region:'B4',
+        northBoundaryKept:true};
+    })();
+
+    /* ---- DXB refinement: champagne double-arch wing roof etc. ---- */
+    (function dxbPolish(){
+      const cx=165,cz=-180;
+      // expanded desert apron north + golden skyline backdrop
+      eBox(240,.16,30,0xe8cf9e,175,.06,-261,{roughness:1});
+      for(let i=0;i<12;i++){const d=eSph(9+((i*23)%10),0xe2c184,66+i*20,.4,-256-((i*31)%8),{roughness:1});
+        d.scale.set(1.6,.22,1);}
+      const sky=[[92,30],[112,44],[136,34],[196,52],[220,38],[244,58],[262,32]];
+      sky.forEach(([x,h],i)=>{
+        eBox(8,h,8,0xf5d9a0,x,h/2,-268,
+          {transparent:true,opacity:.6,roughness:.3,metalness:.6,
+           emissive:0xd97706,emissiveIntensity:.3});
+        eCone(3.4,7,0xfacc15,x,h+3.5,-268,{metalness:.7,emissive:0xf59e0b,emissiveIntensity:.6});});
+      // Burj-inspired needle
+      for(let i=0;i<10;i++)eBox(6-i*.5,7,6-i*.5,0xbae6fd,168,3.5+i*7,-270,
+        {transparent:true,opacity:.75,roughness:.25,metalness:.6,emissive:0x38bdf8,emissiveIntensity:.4});
+      eCone(.9,14,0xe0f2fe,168,77,-270,{metalness:.7,emissive:0x7dd3fc,emissiveIntensity:.9});
+      // champagne-gold double-arch wing roof over terminal
+      [-6.5,6.5].forEach(dz=>{
+        for(let i=0;i<15;i++){const x=cx-84+i*12;
+          const seg=eSph(8.8,0xf3dfba,x,9.4+Math.sin(i/14*Math.PI)*2.1,cz+dz,
+            {roughness:.24,metalness:.8,transparent:true,opacity:.92});
+          seg.scale.set(.8,.3,.62);}});
+      for(let i=0;i<16;i++){const x=cx-86+i*11.5;                       // reflective glass fins
+        eBox(.5,7.6,1.2,0x7dd3fc,x,3.8,cz+9.3,
+          {transparent:true,opacity:.75,roughness:.1,metalness:.6,
+           emissive:0x38bdf8,emissiveIntensity:.8});}
+      // taller modern tower cap + beacon ring
+      eCyl(3.2,7,0xe8dcc3,258,32,-178,{roughness:.5,metalness:.4});
+      eCyl(4.8,1,0xfacc15,258,35.8,-178,{metalness:.7,emissive:0xf59e0b,emissiveIntensity:1});
+      eSph(.6,0xef4444,258,37.2,-178,{emissive:0xef4444,emissiveIntensity:2.6});
+      // extra A380 double-deckers on remote stands (west apron)
+      const extra=[];
+      [76,98,244].forEach((x,i)=>{
+        const j=jet(0xdc2626,0xf8fafc,true);
+        j.g.position.set(x,0,-202);j.g.rotation.y=Math.PI/2;
+        j.g.scale.setScalar(1.12);extra.push(j);});
+      CITY.updaters.push((dt,t)=>extra.forEach((j,i)=>
+        j.beacon.emissiveIntensity=((t+i*.4)%1<.14)?2.4:.2));
+      // elevated access road with moving occupied cars
+      eBox(190,1,7,0x475569,cx,7.5,-158,{roughness:.7});
+      eBox(190,.3,.4,0xfacc15,cx,8.15,-158,{emissive:0xf59e0b,emissiveIntensity:.7});
+      for(let x=76;x<=254;x+=18)eCyl(.5,7,0x94a3b8,x,3.5,-158,{metalness:.5});
+      const roadCars=[];
+      for(let i=0;i<7;i++){const car=buildCar(cols[i%10],true);
+        car.scale.setScalar(.92);town.add(car);roadCars.push({car,f:i/7,dir:i%2?1:-1});}
+      CITY.updaters.push((dt,t)=>roadCars.forEach(c=>{
+        c.f=(c.f+c.dir*dt*.028+1)%1;
+        c.car.position.set(74+c.f*182,8.55,-158+(c.dir>0?1.7:-1.7));
+        c.car.rotation.y=c.dir>0?Math.PI/2:-Math.PI/2;}));
+      // geometric palm oasis at entrance
+      eCyl(13,.4,0x22c55e,120,.35,-152,{roughness:.9});
+      eCyl(8,.5,0x38bdf8,120,.5,-152,{transparent:true,opacity:.85,emissive:0x0284c7,emissiveIntensity:.6});
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+        palm(120+Math.cos(a)*10.5,-152+Math.sin(a)*10.5,1.05);}
+      wander(120,-152,20,20,10,'在杜拜機場棕櫚綠洲休息');
+      window.__dxbPolish={champagneDoubleArch:true,glassFins:16,tallerTower:true,
+        extraA380:extra.length,elevatedRoadCars:roadCars.length,palmOasis:true,
+        desertSkyline:true,expandedNorthApron:true};
+    })();
+
+    /* ---- Universal east annex: studio tour tram + parking (expansion) ---- */
+    (function universalAnnex(){
+      eBox(22,.2,132,0xd9c9a8,196,.12,0,{roughness:.95});
+      eBox(20,.24,40,0x9aa7b5,196,.16,44,{roughness:.9});               // parking
+      for(let i=0;i<8;i++){const car=buildCar(cols[i%10],true);
+        car.position.set(189+(i%4)*4.6,.55,32+Math.floor(i/4)*16);
+        car.rotation.y=Math.PI/2;town.add(car);}
+      for(let i=0;i<7;i++)palm(188,-58+i*12,1.15);
+      const gs=signPlane('攝影棚導覽 STUDIO TOUR','#14532d','#dcfce7',15,2.2);
+      gs.position.set(196,7.4,-62);
+      eBox(16,5.5,12,0xe3d3ae,196,2.75,-52,{roughness:.8});
+      const tram=new THREE.Group();town.add(tram);
+      for(let c=0;c<3;c++){box(7,1.7,3,0xf8fafc,-c*7.8,1.35,0,tram,{roughness:.5});
+        box(7.2,.4,3.3,0xdc2626,-c*7.8,2.5,0,tram);
+        for(let sIdx=0;sIdx<4;sIdx++)sph(.3,0xffd9c2,-c*7.8-2.4+sIdx*1.6,1.95,.7,tram);}
+      sph(.32,0xffd9c2,3.2,1.9,0,tram);                                 // driver
+      CITY.updaters.push((dt,t)=>{
+        const f=(t*.028)%1,seg=Math.floor(f*4),u=f*4-seg;
+        const P=[[196,-40],[196,18],[188,18],[188,-40]];
+        const a=P[seg],b=P[(seg+1)%4];
+        tram.position.set(a[0]+(b[0]-a[0])*u,0,a[1]+(b[1]-a[1])*u);
+        tram.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])-Math.PI/2;});
+      wander(196,-20,16,60,12,'在環球影城東側導覽區活動');
+      window.__universalAnnex={eastExpansion:true,studioTourTram:true,
+        parkingCars:8,region:'E7'};
+    })();
+    window.__mapExpansion={domeNorthApron:true,dxbNorthApron:true,
+      universalEastAnnex:true,numbersUnchanged:true,towerViewKept:true};
+  })();
+
+
+
+  /* ===== H2 inclusive playground polish (Jack 2026-12-24) =====
+     Timber + coloured-metal climbing tower, winding stainless tube
+     slide, rope-net climber, swings incl. nest swing, wooden seesaw,
+     geometric EPDM safety surfacing, round white sandpit, water pump,
+     balance beams, trees/shrubs/flowerbeds, stone path, wooden
+     pavilion, designer lamps, benches, adult fitness, mini court.
+     Children queue/play in cycles, parents supervise. */
+  (function playgroundPolish(){
+    const cx=-92,cz=118;
+    // geometric EPDM拼色地墊 (expanded south apron included)
+    const epdm=[0x38bdf8,0xfacc15,0x4ade80,0xfb923c,0xec4899,0xa78bfa];
+    for(let ix=0;ix<8;ix++)for(let iz=0;iz<6;iz++)
+      eBox(6.4,.22,6.4,epdm[(ix+iz*3)%6],cx-22.4+ix*6.4,.14,cz-16+iz*6.4,{roughness:.95});
+    eBox(56,.18,14,0x86c98a,cx,.1,cz+24,{roughness:1});               // south expansion lawn
+    // climbing tower: timber posts + coloured metal decks + roof
+    const tx=cx-12,tz=cz-6;
+    [[-4,-4],[4,-4],[-4,4],[4,4]].forEach(([dx,dz])=>
+      eCyl(.42,11,0x8a5a2e,tx+dx,5.5,tz+dz,{roughness:.9}));
+    [3.2,6.2,9.2].forEach((y,i)=>{
+      eBox(9.6,.5,9.6,[0xef4444,0xf59e0b,0x38bdf8][i],tx,y,tz,{roughness:.55,metalness:.3});
+      for(let rI=0;rI<10;rI++){const a=rI/10*Math.PI*2;
+        eCyl(.09,1.3,0xe2e8f0,tx+Math.cos(a)*4.6,y+.9,tz+Math.sin(a)*4.6,{metalness:.7});}});
+    const troof=eCone(7.6,3.6,0xdc2626,tx,13,tz,{roughness:.6});troof.rotation.y=Math.PI/4;
+    eSph(.55,0xfacc15,tx,15.2,tz,{emissive:0xf59e0b,emissiveIntensity:1.2});
+    // winding stainless tube slide (segmented spiral)
+    const tubeMat=new THREE.MeshStandardMaterial({color:0xd7e3ee,roughness:.22,metalness:.9});
+    for(let i=0;i<26;i++){const f=i/25,a=f*Math.PI*3.4;
+      const seg=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,2.6,14),tubeMat);
+      seg.position.set(tx+Math.cos(a)*(5.5+f*4),9-f*7.6,tz+Math.sin(a)*(5.5+f*4));
+      seg.rotation.z=Math.PI/2.4;seg.rotation.y=-a;town.add(seg);}
+    eBox(3,.4,5,0x38bdf8,tx+11,.35,tz+2,{roughness:.6});              // slide exit mat
+    // rope-net climbing frame
+    const nx=cx+2,nz=cz-10;
+    [[-4.5,0],[4.5,0]].forEach(([dx])=>{
+      const leg=eCyl(.3,8.5,0x64748b,nx+dx,4.25,nz,{metalness:.7});leg.rotation.z=dx>0?.18:-.18;});
+    eCyl(.28,9.6,0x64748b,nx,8.4,nz,{metalness:.7}).rotation.z=Math.PI/2;
+    for(let i=0;i<7;i++){const x=nx-4.2+i*1.4;
+      eCyl(.07,8,0xf59e0b,x,4.2,nz,{roughness:.8});
+      eCyl(.07,8.4,0x38bdf8,nx,1+i*1.15,nz,{roughness:.8}).rotation.z=Math.PI/2;}
+    // swings incl. nest swing (animated)
+    const swingers=[];
+    const sx=cx+14,sz=cz-8;
+    eCyl(.3,10,0x8a5a2e,sx,5.6,sz,{roughness:.9}).rotation.z=Math.PI/2;
+    [-5,5].forEach(dx=>{[-1.6,1.6].forEach(dz=>{
+      const leg=eCyl(.26,6.4,0x8a5a2e,sx+dx,3.2,sz+dz,{roughness:.9});
+      leg.rotation.x=dz>0?.28:-.28;});});
+    [-3.4,0,3.4].forEach((dx,i)=>{
+      const g=new THREE.Group();g.position.set(sx+dx,5.6,sz);town.add(g);
+      [-0.8,0.8].forEach(rx=>{const rope=cyl(.06,3.6,0x475569,rx,-1.8,0,g);});
+      if(i===1){const nest=new THREE.Mesh(new THREE.TorusGeometry(1.35,.32,10,24),
+          new THREE.MeshStandardMaterial({color:0x22c55e,roughness:.8}));
+        nest.rotation.x=Math.PI/2;nest.position.y=-3.8;g.add(nest);}
+      else box(2,.28,.9,cols[i%10],0,-3.7,0,g,{roughness:.6});
+      const kid=miniPerson(cols[(i+2)%10]);kid.g.scale.setScalar(.72);
+      kid.g.position.set(0,-3.55,0);kid.legL.rotation.x=-1.2;kid.legR.rotation.x=-1.2;
+      g.add(kid.g);swingers.push({g,ph:i*1.7});});
+    CITY.updaters.push((dt,t)=>swingers.forEach(s=>
+      s.g.rotation.x=Math.sin(t*1.9+s.ph)*.52));
+    // wooden seesaw (animated) + kids
+    const seesaw=new THREE.Group();seesaw.position.set(cx+12,1,cz+6);town.add(seesaw);
+    box(8,.35,.9,0xa9744f,0,.35,0,seesaw,{roughness:.9});
+    [-3.4,3.4].forEach(dx=>{box(1.2,.25,1,0xdc2626,dx,.65,0,seesaw);
+      const kid=miniPerson(cols[dx>0?3:6]);kid.g.scale.setScalar(.72);
+      kid.g.position.set(dx,.8,0);kid.legL.rotation.x=-1.3;kid.legR.rotation.x=-1.3;
+      seesaw.add(kid.g);});
+    eCone(1.1,1.4,0x64748b,cx+12,.7,cz+6,{metalness:.6});
+    CITY.updaters.push((dt,t)=>{seesaw.rotation.z=Math.sin(t*1.6)*.17;});
+    // round white sandpit + water pump + balance beams
+    eCyl(5.4,.55,0xf8f4e8,cx-14,.35,cz+9,{roughness:1});
+    eCyl(5.9,.7,0xa9744f,cx-14,.3,cz+9,{roughness:.9}).scale.set(1,.5,1);
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+      eCone(.8,1.1,cols[i%10],cx-14+Math.cos(a)*3,.9,cz+9+Math.sin(a)*3,{roughness:.9});}
+    eCyl(.34,2.2,0x2563eb,cx-6,1.1,cz+12,{metalness:.6});
+    eBox(1.8,.3,.4,0x1d4ed8,cx-5.2,2.1,cz+12,{metalness:.6});
+    eCyl(1.5,.4,0x38bdf8,cx-4.6,.3,cz+12,{transparent:true,opacity:.85,emissive:0x0284c7,emissiveIntensity:.6});
+    [-2,2].forEach((dz,i)=>{const beam=eCyl(.34,9,0x8a5a2e,cx+2,.75,cz+10+dz,{roughness:.9});
+      beam.rotation.z=Math.PI/2;});
+    // perimeter: broadleaf trees, shrubs, flowerbeds, stone path
+    for(let i=0;i<10;i++){const x=cx-26+i*5.8;
+      eCyl(.3,4.2,0x6b4a2a,x,2.1,cz-20,{roughness:.95});
+      eSph(2.5,0x2f9e5f,x,5.6,cz-20,{roughness:.9});
+      eSph(1.7,0x43b06b,x+1.3,4.7,cz-19.4,{roughness:.9});}
+    for(let i=0;i<16;i++){const x=cx-25+i*3.4;
+      eSph(.95,0x3da35d,x,.75,cz+19,{roughness:.95});
+      eSph(.42,cols[i%10],x+.6,1.25,cz+19.4,{emissive:cols[i%10],emissiveIntensity:.35});}
+    for(let i=0;i<9;i++)eBox(3.4,.18,2.2,0xcbd5e1,cx-20+i*5,.16,cz+21.5,{roughness:.95});
+    // wooden pavilion + benches + designer lamps
+    const px=cx+20,pz=cz+12;
+    [[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4],[3.4,3.4]].forEach(([dx,dz])=>
+      eCyl(.34,4.6,0x8a5a2e,px+dx,2.3,pz+dz,{roughness:.9}));
+    const proof=eCone(6.4,2.8,0x7c4a21,px,6.1,pz,{roughness:.85});proof.rotation.y=Math.PI/4;
+    eBox(6,.4,1.4,0xa9744f,px,1,pz,{roughness:.9});
+    [[cx-22,cz+15],[cx+6,cz+16],[cx+22,cz-14]].forEach(([x,z])=>{
+      eBox(4.4,.35,1.2,0xa9744f,x,.75,z,{roughness:.9});
+      eBox(4.4,1,.28,0x8a5a2e,x,1.5,z-.55,{roughness:.9});});
+    [[cx-24,cz-16],[cx+24,cz-16],[cx-24,cz+17],[cx+24,cz+17]].forEach(([x,z])=>{
+      eCyl(.14,4.4,0x334155,x,2.2,z,{metalness:.7});
+      eSph(.55,0xfde68a,x,4.7,z,{emissive:0xf59e0b,emissiveIntensity:1.6});});
+    // adult fitness + mini basketball court (south expansion)
+    for(let i=0;i<5;i++){const x=cx-20+i*6;
+      eCyl(.16,2.6,0x64748b,x-1,1.3,cz+26,{metalness:.7});
+      eCyl(.16,2.6,0x64748b,x+1,1.3,cz+26,{metalness:.7});
+      eCyl(.14,2.4,cols[i%10],x,2.5,cz+26,{metalness:.6}).rotation.z=Math.PI/2;}
+    eBox(18,.2,11,0xd97742,cx+14,.16,cz+27,{roughness:.9});
+    eBox(18,.06,.35,0xffffff,cx+14,.3,cz+27);
+    eCyl(.14,3.4,0x475569,cx+21.5,1.7,cz+27,{metalness:.7});
+    eBox(1.7,1.1,.14,0xf8fafc,cx+20.6,3.6,cz+27);
+    const hoop=new THREE.Mesh(new THREE.TorusGeometry(.55,.09,8,20),
+      new THREE.MeshStandardMaterial({color:0xea580c,roughness:.5,metalness:.6}));
+    hoop.rotation.x=Math.PI/2;hoop.position.set(cx+19.8,3.15,cz+27);town.add(hoop);
+    // children queue/play cycles + parents supervising
+    queueRide('攀爬塔溜滑梯',tx+13,tz+8,(i,t)=>{const f=((t*.14+i/4)%1),a=f*Math.PI*3.4;
+      return [tx+Math.cos(a)*(5.5+f*4),9.6-f*7.6,tz+Math.sin(a)*(5.5+f*4),-a];},4,8);
+    queueRide('繩網攀爬架',nx,nz+9,(i,t)=>{
+      return [nx-3.6+(i%4)*2.4,2.2+Math.sin(t*2.4+i)*1.1,nz+.7,Math.PI];},4,7);
+    const parents=[];
+    for(let i=0;i<10;i++){const p=person(cx-20+i*4.6,cz+15.5,cols[i%10],1);
+      p.g.rotation.y=Math.PI;parents.push(p);}
+    CITY.updaters.push((dt,t)=>parents.forEach((p,i)=>{
+      p.armR.rotation.x=-.6+Math.sin(t*2.2+p.ph)*.35;
+      p.g.position.y=Math.abs(Math.sin(t*2.6+p.ph))*.05;}));
+    wander(cx,cz+4,44,26,14,'在共融公園遊玩');
+    venueSign('H2 兒童樂園',cx,cz+33,0,'#831843','#fbcfe8');
+    window.__playground={climbingTower:true,tubeSlide:true,ropeNet:true,
+      swings:3,nestSwing:true,seesaw:true,epdm:true,sandpit:true,
+      waterPump:true,balanceBeams:true,pavilion:true,fitness:true,
+      miniCourt:true,parents:parents.length,region:'H2',southExpansion:true};
+  })();
+
+
+
+  /* ===== main intersection life block polish (Jack 2026-12-24) =====
+     Asphalt markings, zebra crossings, scooter waiting boxes, signs,
+     guardrails; cars/bus/SUV/delivery scooter yield + obey lights;
+     brick sidewalks, stroller, dog walker, corner cafe, convenience
+     store shoppers, bus-stop queue; mixed-use shopfronts, bike parking. */
+  (function intersectionLife(){
+    const ix=32,iz=24;
+    // fresh asphalt + lane markings + zebra + waiting boxes
+    eBox(46,.14,15,0x2b3440,ix,.1,iz,{roughness:.95});
+    eBox(15,.14,46,0x2b3440,ix,.11,iz,{roughness:.95});
+    for(let i=-5;i<=5;i++){if(Math.abs(i)<2)continue;
+      eBox(2.6,.06,.4,0xfacc15,ix+i*4.2,.2,iz,{emissive:0xf59e0b,emissiveIntensity:.35});
+      eBox(.4,.06,2.6,0xfacc15,ix,.21,iz+i*4.2,{emissive:0xf59e0b,emissiveIntensity:.35});}
+    [[ix-11,iz],[ix+11,iz]].forEach(([x,z])=>{
+      for(let i=0;i<6;i++)eBox(1.1,.06,11,0xf8fafc,x-2.8+i*1.15,.2,z);});
+    [[ix,iz-11],[ix,iz+11]].forEach(([x,z])=>{
+      for(let i=0;i<6;i++)eBox(11,.06,1.1,0xf8fafc,x,.21,z-2.8+i*1.15);});
+    [[ix-16,iz+4.6],[ix+16,iz-4.6]].forEach(([x,z])=>{                 // scooter waiting boxes
+      eBox(6,.07,4.4,0x38bdf8,x,.2,z,{transparent:true,opacity:.55});
+      eBox(6,.09,.4,0xffffff,x,.22,z-2.1);eBox(6,.09,.4,0xffffff,x,.22,z+2.1);});
+    // signs + guardrails
+    const signs=[['慢 SLOW',ix-18,iz-9],['行人優先',ix+18,iz+9],['公車專用道',ix-18,iz+9]];
+    signs.forEach(([t,x,z])=>{eCyl(.12,3.6,0x64748b,x,1.8,z,{metalness:.7});
+      const s=signPlane(t,'#1e40af','#ffffff',5.4,1.5);s.position.set(x,4,z);});
+    [[ix-14,iz-8.6,20,0],[ix+14,iz+8.6,20,0],[ix-8.6,iz+14,0,20],[ix+8.6,iz-14,0,20]]
+    .forEach(([x,z,w,d])=>{
+      eBox(w||.3,.5,d||.3,0xcbd5e1,x,1,z,{metalness:.8,roughness:.3});
+      eBox(w||.3,.4,d||.3,0x94a3b8,x,.45,z,{metalness:.8,roughness:.3});});
+    // red-brick sidewalks at four corners
+    [[ix-15,iz-15],[ix+15,iz-15],[ix-15,iz+15],[ix+15,iz+15]].forEach(([x,z])=>{
+      eBox(15,.24,15,0xb56a4a,x,.16,z,{roughness:.95});
+      for(let i=0;i<6;i++)eBox(15,.05,.3,0x8a4a32,x,.3,z-6+i*2.4,{roughness:.95});});
+    // mixed-use shopfront buildings (NE convenience, SW cafe block)
+    function shopBlock(x,z,h,label,bg,fg){
+      eBox(16,h,14,0xf3e5c3,x,h/2,z,{roughness:.65});
+      eBox(16.8,.7,14.8,0x7c2d12,x,h+.35,z);
+      eBox(13,3.4,.3,0x9fd8ff,x,2,z+(z<iz?7.1:-7.1),
+        {transparent:true,opacity:.65,emissive:0xffc46b,emissiveIntensity:.75});
+      for(let wy=5.4;wy<h-1;wy+=2.7)for(let wx=x-5;wx<=x+5;wx+=3.4)
+        eBox(2,1.7,.14,0xbae6fd,wx,wy,z+(z<iz?7.1:-7.1),
+          {emissive:0x38bdf8,emissiveIntensity:.5});
+      const s=signPlane(label,bg,fg,12,2);s.position.set(x,4.6,z+(z<iz?7.3:-7.3));
+      if(z>iz)s.rotation.y=Math.PI;}
+    shopBlock(ix+17,iz-16,12,'便利商店','#14532d','#dcfce7');
+    shopBlock(ix-17,iz+16,10,'街角咖啡','#450a0a','#fde68a');
+    shopBlock(ix+17,iz+16,14,'生活百貨','#1e3a8a','#dbeafe');
+    // corner cafe outdoor seats + chatting residents
+    const cafeFolks=[];
+    for(let i=0;i<4;i++){const x=ix-22+i*4.6,z=iz+9.5;
+      eCyl(1.25,.18,0xf8fafc,x,1.05,z);eCyl(.14,1,0x64748b,x,.5,z,{metalness:.6});
+      eCone(1.9,1,cols[i%10],x,2.9,z,{roughness:.7});
+      [-1.7,1.7].forEach(dx=>{const p=person(x+dx,z,cols[(i+dx>0?3:6)%10],.95);
+        p.g.rotation.y=dx>0?-Math.PI/2:Math.PI/2;p.legL.rotation.x=-1.35;p.legR.rotation.x=-1.35;
+        cafeFolks.push(p);});}
+    CITY.updaters.push((dt,t)=>cafeFolks.forEach(p=>{
+      p.armR.rotation.x=-.9+Math.sin(t*2.6+p.ph)*.45;
+      p.g.rotation.y+=Math.sin(t*1.4+p.ph)*dt*.25;}));
+    // stroller parent + dog walker + shoppers with bags
+    const stroller=person(ix-13,iz+12,0xec4899,1);
+    const pram=new THREE.Group();town.add(pram);
+    box(1.5,.8,1,0x38bdf8,0,.75,0,pram);box(1.3,.7,.9,0xfbcfe8,-.2,1.3,0,pram);
+    [[-.55,-.45],[.55,-.45],[-.55,.45],[.55,.45]].forEach(([dx,dz])=>{
+      const w=cyl(.3,.3,.16,0x111827,dx,.3,dz,pram);w.rotation.x=Math.PI/2;});
+    const dogWalker=person(ix+13,iz+12,0x22c55e,1);
+    const dog=new THREE.Group();town.add(dog);
+    box(1.15,.55,.5,0xb08954,0,.62,0,dog);sph(.36,0xc9a06a,.72,.85,0,dog);
+    box(.14,.5,.14,0x8a6a42,-.65,.85,0,dog);
+    [[-.4,-.18],[.4,-.18],[-.4,.18],[.4,.18]].forEach(([dx,dz])=>
+      box(.16,.55,.16,0x8a6a42,dx,.28,dz,dog));
+    const shoppers=[];
+    for(let i=0;i<6;i++){const p=person(ix+12+i*1.8,iz-8.5,cols[i%10],.95);
+      const bag=eBox(.7,.9,.4,cols[(i+4)%10],0,0,0);bag.position.set(.62,.75,0);
+      p.g.add(bag);shoppers.push(p);}
+    CITY.updaters.push((dt,t)=>{
+      const f=(t*.05)%1,x=ix-20+f*40;
+      stroller.g.position.set(x,Math.abs(Math.sin(t*7))*.06,iz+12);
+      stroller.g.rotation.y=Math.PI/2;walkPose(stroller,t,7,.55);
+      stroller.armL.rotation.x=-.9;stroller.armR.rotation.x=-.9;
+      pram.position.set(x+1.7,0,iz+12);pram.rotation.y=Math.PI/2;
+      const f2=(t*.04+.5)%1,x2=ix+20-f2*40;
+      dogWalker.g.position.set(x2,Math.abs(Math.sin(t*7.4))*.06,iz+12.8);
+      dogWalker.g.rotation.y=-Math.PI/2;walkPose(dogWalker,t,7.4,.55);
+      dogWalker.armR.rotation.x=-.8;
+      dog.position.set(x2-1.8,Math.abs(Math.sin(t*10))*.08,iz+12.8);
+      dog.rotation.y=-Math.PI/2;
+      shoppers.forEach((p,i)=>{
+        p.g.position.z=iz-8.5+Math.sin(t*.8+i)*1.6;
+        p.g.position.y=Math.abs(Math.sin(t*6+p.ph))*.05;
+        p.g.rotation.y=Math.sin(t*.8+i)>0?0:Math.PI;walkPose(p,t,6,.5);});});
+    // bus stop shelter + queue
+    eBox(9,.35,3,0x334155,ix-14,3.6,iz+9.2);
+    [-4,4].forEach(dx=>eCyl(.16,3.6,0x64748b,ix-14+dx,1.8,iz+9.2,{metalness:.7}));
+    eBox(8,2.4,.16,0x9fd8ff,ix-14,1.7,iz+10.6,{transparent:true,opacity:.5,emissive:0x7dd3fc,emissiveIntensity:.4});
+    const bs=signPlane('公車站 BUS STOP','#1e40af','#ffffff',7.6,1.6);
+    bs.position.set(ix-14,4.5,iz+9.2);
+    const busQueue=[];
+    for(let i=0;i<7;i++){const p=person(ix-17.5+i*1.35,iz+8.2,cols[i%10],i%4===3?.72:.95);
+      p.g.rotation.y=Math.PI;busQueue.push(p);}
+    CITY.updaters.push((dt,t)=>busQueue.forEach(p=>{
+      p.g.position.y=Math.abs(Math.sin(t*2.8+p.ph))*.05;
+      p.armR.rotation.x=-.5+Math.sin(t*2+p.ph)*.3;}));
+    // bike parking + street trees + lamps
+    for(let i=0;i<6;i++){const x=ix+10+i*1.7;
+      const wheel=new THREE.Mesh(new THREE.TorusGeometry(.62,.09,8,18),
+        new THREE.MeshStandardMaterial({color:cols[i%10],roughness:.4,metalness:.6}));
+      wheel.position.set(x,.68,iz+10.8);town.add(wheel);
+      eBox(1.3,.16,.16,0x475569,x,1.25,iz+10.8,{metalness:.7});}
+    [[ix-20,iz-11],[ix+20,iz-11],[ix-20,iz+11],[ix+20,iz+11]].forEach(([x,z])=>{
+      eCyl(.26,3.8,0x6b4a2a,x,1.9,z,{roughness:.95});
+      eSph(2.3,0x2f9e5f,x,5.1,z,{roughness:.9});
+      eCyl(.13,4.6,0x334155,x+2.4,2.3,z,{metalness:.7});
+      eSph(.5,0xfde68a,x+2.4,4.9,z,{emissive:0xf59e0b,emissiveIntensity:1.5});});
+    // extra vehicles obeying lights: bus, SUV, sedan, delivery scooter
+    function makeBus(){const g=new THREE.Group();town.add(g);
+      box(9,2.6,2.8,0x22c55e,0,1.8,0,g,{metalness:.35,roughness:.4});
+      box(8.6,1.1,2.9,0x164e63,0,2.5,0,g);
+      sph(.32,0xffd9c2,3.6,2.2,.6,g);
+      for(let i=0;i<5;i++)sph(.3,0xffd9c2,-3+i*1.6,2.2,.7,g);
+      [[-3.2,-1.45],[3.2,-1.45],[-3.2,1.45],[3.2,1.45]].forEach(([dx,dz])=>{
+        const w=cyl(.62,.62,.4,0x111827,dx,.62,dz,g);w.rotation.x=Math.PI/2;});
+      return g;}
+    function makeScooter(){const g=new THREE.Group();town.add(g);
+      box(2.1,.7,.8,0xef4444,0,.75,0,g,{metalness:.4,roughness:.4});
+      box(1.1,1.1,1,0xf59e0b,-.85,1.45,0,g);
+      sph(.34,0xffd9c2,.35,1.75,0,g);sph(.4,0x2563eb,.35,2,0,g);
+      [[-.85],[.9]].forEach(([dx])=>{const w=cyl(.42,.42,.26,0x111827,dx,.42,0,g);
+        w.rotation.x=Math.PI/2;});
+      return g;}
+    const vehicles=[
+      {g:makeBus(),lane:iz-3.6,dir:1,x:ix-46,speed:7},
+      {g:buildCar(0x2563eb,true),lane:iz+3.6,dir:-1,x:ix+48,speed:8.5},
+      {g:buildCar(0xf8fafc,true),lane:iz-3.6,dir:1,x:ix-70,speed:9.5},
+      {g:makeScooter(),lane:iz+5.6,dir:-1,x:ix+66,speed:10.5}];
+    vehicles.forEach(v=>{if(v.g.scale)v.g.scale.setScalar(v.g.children.length>8?1:1.25);town.add(v.g);});
+    CITY.updaters.push((dt,t)=>{
+      const ph=window.__phase||{};
+      vehicles.forEach(v=>{
+        const stopX=v.dir>0?ix-13.5:ix+13.5;
+        const approaching=v.dir>0?(v.x<stopX&&v.x>stopX-9):(v.x>stopX&&v.x<stopX+9);
+        const mustStop=approaching&&!ph.ewGreen;
+        if(!mustStop)v.x+=v.dir*v.speed*dt;
+        if(v.x>ix+78)v.x=ix-78;if(v.x<ix-78)v.x=ix+78;
+        v.g.position.set(v.x,.55,v.lane);
+        v.g.rotation.y=v.dir>0?Math.PI/2:-Math.PI/2;});});
+    window.__intersection={markings:true,zebra:true,waitingBoxes:true,
+      signs:3,guardrails:true,brickSidewalks:true,cafe:true,
+      convenienceStore:true,busStopQueue:busQueue.length,stroller:true,
+      dogWalker:true,shoppers:shoppers.length,vehicles:vehicles.length,
+      signalDiscipline:true};
+  })();
+
+
+
+  /* ===== Dubai airport commercial district B7 (Jack 2026-12-24) =====
+     Duty-free mall, boutique street, restaurants/cafes, hotel, office,
+     parking + shuttle, travellers with luggage, signs/shopfronts/crowds.
+     Expanded south apron strip; new region code B7 in the list. */
+  (function airportCommercial(){
+    const cz=-140;
+    eBox(196,.2,26,0xe7dcc0,165,.12,cz,{roughness:.92});              // expansion apron
+    eBox(196,.22,5,0x8a5a2e,165,.16,cz+10.5,{roughness:.9});          // boardwalk
+    for(let i=0;i<24;i++)palm(74+i*8,cz+12,1.05);
+    // duty-free mall (west)
+    (function mall(){
+      const x=104;
+      eBox(44,13,17,0xf3e5c3,x,6.5,cz-2,{roughness:.5,metalness:.3});
+      const rf=eSph(15,0xf3dfba,x,13.6,cz-2,{roughness:.25,metalness:.75});
+      rf.scale.set(1.55,.32,.62);
+      eBox(40,6,.35,0x9fd8ff,x,3.6,cz+6.7,{transparent:true,opacity:.65,
+        emissive:0xffc46b,emissiveIntensity:.8,roughness:.12});
+      for(let wx=x-19;wx<=x+19;wx+=4.2)eBox(.4,13,.4,0xb08954,wx,6.5,cz+6.8,{metalness:.6});
+      const s=signPlane('杜拜免稅商場 DUTY FREE','#7c2d12','#fde68a',30,3.4);
+      s.position.set(x,11,cz+6.9);
+      ['精品','香水','黃金','名錶','巧克力'].forEach((t,i)=>{
+        const bs=signPlane(t,['#831843','#4c1d95','#713f12','#0f2a4a','#450a0a'][i],'#ffffff',6.4,1.7);
+        bs.position.set(x-16+i*8,7.6,cz+6.9);});})();
+    // boutique street (centre)
+    const boutiques=['GUCCI風精品','珠寶名店','時尚服飾','精品咖啡','阿拉伯餐廳','甜點名店'];
+    boutiques.forEach((label,i)=>{
+      const x=140+i*11.5,h=8+(i%3)*2;
+      eBox(10,h,13,[0xfde8d7,0xe8d5ff,0xdbeafe,0xfce7f3,0xfef3c7,0xdcfce7][i],x,h/2,cz-3,{roughness:.55});
+      eBox(10.8,.6,13.8,0x7c2d12,x,h+.3,cz-3);
+      eBox(8,3.6,.3,0x9fd8ff,x,2.2,cz+3.7,{transparent:true,opacity:.7,
+        emissive:0xffc46b,emissiveIntensity:.85,roughness:.12});
+      eBox(9,.35,3.4,cols[i%10],x,4.6,cz+5,{roughness:.6});           // awning
+      const s=signPlane(label,'#1e293b','#facc15',9.2,1.8);
+      s.position.set(x,h-1.2,cz+3.8);});
+    // cafe / restaurant outdoor seating
+    const diners=[];
+    for(let i=0;i<7;i++){const x=138+i*11,z=cz+8.6;
+      eCyl(1.3,.18,0xf8fafc,x,1.05,z);eCyl(.14,1,0x64748b,x,.5,z,{metalness:.6});
+      eCone(2.1,1.1,i%2?0xdc2626:0xf59e0b,x,3,z,{roughness:.7});
+      [-1.8,1.8].forEach(dx=>{const p=person(x+dx,z,cols[(i+2)%10],.95);
+        p.g.rotation.y=dx>0?-Math.PI/2:Math.PI/2;
+        p.legL.rotation.x=-1.35;p.legR.rotation.x=-1.35;diners.push(p);});}
+    CITY.updaters.push((dt,t)=>diners.forEach(p=>{
+      p.armR.rotation.x=-.95+Math.sin(t*2.8+p.ph)*.4;}));
+    // hotel + office towers (east)
+    [[216,24,'機場飯店 HOTEL'],[234,19,'商務辦公大樓'],[252,27,'杜拜塔景飯店']].forEach(([x,h,label],i)=>{
+      eBox(15,h,15,[0xf3e5c3,0xdbeafe,0xfde8d7][i],x,h/2,cz-3,{roughness:.45,metalness:.4});
+      eBox(15.8,.8,15.8,0xb08954,x,h+.4,cz-3,{metalness:.6});
+      for(let wy=3;wy<h-1;wy+=2.9)for(let wx=x-5;wx<=x+5;wx+=3.4)
+        eBox(2,1.8,.14,0xfde68a,wx,wy,cz+4.6,{emissive:0xf59e0b,emissiveIntensity:.6});
+      const s=signPlane(label,'#0f2a4a','#facc15',13,2.1);
+      s.position.set(x,h-2,cz+4.8);});
+    // parking + shuttle loop with boarding travellers
+    eBox(30,.22,16,0x9aa7b5,196,.16,cz+7,{roughness:.9});
+    for(let i=0;i<10;i++){const car=buildCar(cols[i%10],true);
+      car.position.set(184+(i%5)*5.6,.55,cz+3.5+Math.floor(i/5)*7);
+      car.rotation.y=Math.PI/2;town.add(car);}
+    const shuttle2=buildCar(0x38bdf8,true);shuttle2.scale.setScalar(1.45);town.add(shuttle2);
+    const shuttleFolks=[];
+    for(let i=0;i<6;i++){const p=person(210+i*1.5,cz+9,cols[i%10],.95);
+      eBox(.8,1.15,.5,cols[(i+3)%10],210+i*1.5,.6,cz+10.2,{roughness:.7});
+      shuttleFolks.push(p);}
+    CITY.updaters.push((dt,t)=>{
+      const f=(t*.03)%1;
+      shuttle2.position.set(96+f*156,.8,cz+13.5);
+      shuttle2.rotation.y=Math.PI/2;
+      shuttleFolks.forEach((p,i)=>{
+        p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.05;
+        p.g.rotation.y=Math.PI;});});
+    // travellers dragging luggage through the district
+    const travellers=[];
+    for(let i=0;i<18;i++){const p=person(84+Math.random()*168,cz+6+Math.random()*5,
+      cols[i%10],i%6===5?.72:.95);
+      const bag=eBox(.85,1.25,.55,cols[(i+5)%10],0,0,0);
+      bag.position.set(.75,.65,-.7);p.g.add(bag);
+      p.tx=84+Math.random()*168;p.pauseT=Math.random()*2;travellers.push(p);}
+    CITY.updaters.push((dt,t)=>travellers.forEach(p=>{
+      const dx=p.tx-p.g.position.x;
+      if(p.pauseT>0){p.pauseT-=dt;p.armR.rotation.x=-1.5+Math.sin(t*2+p.ph)*.15;}
+      else if(Math.abs(dx)<.6){p.pauseT=.6+Math.random()*3.5;
+        p.tx=84+Math.random()*168;}
+      else{p.g.position.x+=Math.sign(dx)*dt*2.1;
+        p.g.rotation.y=dx>0?Math.PI/2:-Math.PI/2;walkPose(p,t,7.5,.55);
+        p.armR.rotation.x=-.75;}}));
+    wander(150,cz+4,150,14,22,'在杜拜機場商圈購物用餐');
+    venueSign('B7 杜拜機場商圈',165,cz+16,0,'#7c2d12','#fde68a');
+    addVenue(150,cz+8,'到杜拜機場商圈購物',4);
+    window.__airportCommercial={dutyFreeMall:true,boutiques:boutiques.length,
+      restaurants:true,hotelOffice:3,parkingCars:10,shuttle:true,
+      travellers:travellers.length,diners:diners.length,region:'B7',
+      expandedApron:true};
+  })();
+
+
+
+  /* ===== H5 main-street shopping district (Jack 2026-12-24) =====
+     Colourful low-rise mixed-use shophouses: bakery, ramen, florist,
+     fruit/grocery, 24h convenience, bookstore, pharmacy, cafe;
+     market stalls, post office, clinic behind; brick sidewalks,
+     plaza life, two-way asphalt with zebra + lights, cars/bus/
+     scooter/small truck yielding, every vehicle occupied. South
+     map expansion strip. Warm light via emissive Three.js materials
+     (no claim of UE5/Octane/8K). */
+  (function mainStreet(){
+    const cz=154;
+    eBox(190,.2,44,0xd9c9a8,0,.1,cz,{roughness:.95});                  // expansion apron
+    eBox(190,.16,13,0x2b3440,0,.14,cz,{roughness:.95});               // asphalt
+    for(let i=-11;i<=11;i++){if(Math.abs(i)<2)continue;
+      eBox(3,.06,.4,0xfacc15,i*8,.26,cz,{emissive:0xf59e0b,emissiveIntensity:.35});}
+    [-52,0,52].forEach(x=>{for(let i=0;i<6;i++)
+      eBox(1.1,.06,11,0xf8fafc,x-2.8+i*1.15,.26,cz);});                // zebra crossings
+    [-58,58].forEach(x=>{                                              // traffic lights
+      eCyl(.16,5.4,0x334155,x,2.7,cz-8,{metalness:.7});
+      eBox(.9,2.4,.9,0x111827,x,6,cz-8);
+      [0xef4444,0xfacc15,0x22c55e].forEach((c,i)=>
+        eSph(.3,c,x,6.8-i*.8,cz-7.5,{emissive:c,emissiveIntensity:1.6}));});
+    // red-brick sidewalks + stone plaza
+    eBox(190,.24,7,0xb56a4a,0,.18,cz-10,{roughness:.95});
+    eBox(190,.24,7,0xb56a4a,0,.18,cz+10,{roughness:.95});
+    for(let i=0;i<24;i++){eBox(190,.05,.3,0x8a4a32,0,.32,cz-13+i*1.1,{roughness:.95});}
+    eBox(34,.22,12,0xcbd5e1,0,.18,cz+17,{roughness:.9});
+    const shops=[
+      ['轉角麵包店','#7c2d12','#fde68a',0xfde8d7],['拉麵小吃館','#450a0a','#fecaca',0xfce7f3],
+      ['鮮花花店','#831843','#fbcfe8',0xdcfce7],['水果雜貨鋪','#14532d','#dcfce7',0xfef3c7],
+      ['24小時便利商店','#14532d','#ffffff',0xdbeafe],['書店','#1e3a8a','#dbeafe',0xe8d5ff],
+      ['藥局','#0f766e','#ccfbf1',0xf0fdfa],['遮陽傘咖啡廳','#451a03','#fde68a',0xf3e5c3],
+      ['手搖飲料店','#831843','#ffffff',0xfce7f3],['文具禮品店','#4c1d95','#ede9fe',0xf3e8ff]];
+    shops.forEach(([label,bg,fg,wall],i)=>{
+      const north=i<5,x=-72+(i%5)*36,z=north?cz-19:cz+19,h=9+(i%3)*2.4;
+      eBox(26,h,13,wall,x,h/2,z,{roughness:.6});
+      eBox(26.8,.7,13.8,0x7c2d12,x,h+.35,z);
+      const face=north?z+6.6:z-6.6;
+      eBox(21,4.2,.35,0xffd9a0,x,2.5,face,{transparent:true,opacity:.8,
+        emissive:0xf59e0b,emissiveIntensity:.95,roughness:.15});       // warm shopfront
+      for(let wx=x-9;wx<=x+9;wx+=4.5)eBox(.4,4.4,.4,0x8a6a42,wx,2.5,face);
+      for(let wy=6;wy<h-1;wy+=2.7)for(let wx=x-9;wx<=x+9;wx+=4.5)
+        eBox(2.4,1.8,.16,0xbae6fd,wx,wy,face,{emissive:0x38bdf8,emissiveIntensity:.5});
+      eBox(23,.4,4,cols[i%10],x,5.1,north?z+8.4:z-8.4,{roughness:.6}); // awning
+      const s=signPlane(label,bg,fg,17,2.4);s.position.set(x,h-1.4,face+(north?.25:-.25));
+      if(!north)s.rotation.y=Math.PI;
+      // goods on display outside each shop
+      for(let gI=0;gI<5;gI++)eBox(1.3,1.1,1.1,cols[(i+gI)%10],
+        x-8+gI*4,.75,north?z+8:z-8,{roughness:.8});});
+    // florist flowers + fruit crates emphasis
+    for(let i=0;i<14;i++){eSph(.55,cols[i%10],-8+i*1.3,1.15,cz-11,{emissive:cols[i%10],emissiveIntensity:.4});
+      eSph(.6,[0xf97316,0x84cc16,0xef4444][i%3],28+i*1.3,1,cz-11,{roughness:.8});}
+    // traditional market stalls + post office + clinic (behind, south)
+    for(let i=0;i<6;i++){const x=-66+i*13;
+      eBox(9,2.6,6,0xf3e5c3,x,1.3,cz+30,{roughness:.8});
+      const rf=eCone(6.6,2.4,cols[i%10],x,4.4,cz+30,{roughness:.7});rf.rotation.y=Math.PI/4;
+      for(let gI=0;gI<4;gI++)eBox(1.4,1,1.2,cols[(i+gI+3)%10],x-3+gI*2,3.1,cz+30);}
+    [['社區郵局','#14532d','#dcfce7',18],['社區診所','#0f766e','#ccfbf1',44]].forEach(([label,bg,fg,x])=>{
+      eBox(20,8,12,0xf8fafc,x,4,cz+30,{roughness:.6});
+      eBox(20.8,.7,12.8,0x334155,x,8.35,cz+30);
+      eBox(15,3.6,.3,0x9fd8ff,x,2.4,cz+23.8,{transparent:true,opacity:.65,emissive:0x7dd3fc,emissiveIntensity:.6});
+      const s=signPlane(label,bg,fg,14,2.2);s.position.set(x,6.8,cz+23.7);s.rotation.y=Math.PI;});
+    eBox(1.4,2.2,1.4,0xdc2626,6,1.1,cz+22);                            // mailbox
+    // street trees, vintage lamps, vending machines, fountain
+    for(let i=0;i<13;i++){const x=-84+i*14;
+      [cz-10,cz+10].forEach(z=>{eCyl(.26,3.8,0x6b4a2a,x,1.9,z,{roughness:.95});
+        eSph(2.3,0x2f9e5f,x,5.2,z,{roughness:.9});});}
+    for(let i=0;i<9;i++){const x=-76+i*19;
+      eCyl(.14,4.8,0x1f2937,x,2.4,cz-7.6,{metalness:.7});
+      eSph(.55,0xfde68a,x,5.1,cz-7.6,{emissive:0xf59e0b,emissiveIntensity:1.7});}
+    [-30,30,66].forEach((x,i)=>{eBox(1.8,3,1.2,cols[i%10],x,1.5,cz-11.5,{metalness:.4,roughness:.4});
+      eBox(1.2,1.8,.16,0xbae6fd,x,1.9,cz-10.85,{emissive:0x38bdf8,emissiveIntensity:.9});});
+    eCyl(4.6,.7,0x93c5fd,0,.45,cz+17,{transparent:true,opacity:.88,emissive:0x2563eb,emissiveIntensity:.55});
+    eCone(1.1,2.8,0xbae6fd,0,1.9,cz+17,{transparent:true,opacity:.8,emissive:0x38bdf8,emissiveIntensity:.9});
+    // plaza life: cafe seats, queues, clerk arranging shelves
+    const cafeFolks=[];
+    for(let i=0;i<5;i++){const x=52+i*5,z=cz+13;
+      eCyl(1.25,.18,0xf8fafc,x,1.05,z);eCone(2,1.05,cols[i%10],x,2.9,z,{roughness:.7});
+      [-1.7,1.7].forEach(dx=>{const p=person(x+dx,z,cols[(i+1)%10],.95);
+        p.g.rotation.y=dx>0?-Math.PI/2:Math.PI/2;p.legL.rotation.x=-1.35;p.legR.rotation.x=-1.35;
+        cafeFolks.push(p);});}
+    CITY.updaters.push((dt,t)=>cafeFolks.forEach(p=>{
+      p.armR.rotation.x=-.9+Math.sin(t*2.7+p.ph)*.45;}));
+    const queues=[];
+    [[-72,cz-9],[36,cz+9]].forEach(([qx,qz],qi)=>{
+      for(let i=0;i<7;i++){const p=person(qx+i*1.5,qz,cols[(i+qi)%10],i%4===3?.72:.95);
+        p.g.rotation.y=qi?Math.PI:0;queues.push(p);}});
+    CITY.updaters.push((dt,t)=>queues.forEach(p=>{
+      p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.05;
+      p.armR.rotation.x=-.6+Math.sin(t*2.2+p.ph)*.3;}));
+    const clerk=person(-36,cz-10.5,0xffffff,1);
+    CITY.updaters.push((dt,t)=>{clerk.g.rotation.y=0;
+      clerk.armL.rotation.x=-1.6+Math.sin(t*3.4)*.5;
+      clerk.armR.rotation.x=-1.6+Math.cos(t*3.4)*.5;
+      clerk.g.position.x=-36+Math.sin(t*.7)*2.4;});
+    // cyclist + stroller + dog on sidewalks
+    const cyclist=person(-60,cz+10,0x2563eb,.95);
+    const bike=new THREE.Group();town.add(bike);
+    [-1,1].forEach(dx=>{const w=new THREE.Mesh(new THREE.TorusGeometry(.68,.09,8,18),
+      new THREE.MeshStandardMaterial({color:0x111827,roughness:.5,metalness:.6}));
+      w.position.set(dx,.68,0);bike.add(w);});
+    box(2,.16,.16,0xdc2626,0,1.15,0,bike,{metalness:.6});
+    CITY.updaters.push((dt,t)=>{
+      const f=(t*.045)%1,x=-84+f*168;
+      cyclist.g.position.set(x,1.15,cz+10);cyclist.g.rotation.y=Math.PI/2;
+      cyclist.legL.rotation.x=Math.sin(t*9)*.9;cyclist.legR.rotation.x=-Math.sin(t*9)*.9;
+      cyclist.armL.rotation.x=-.9;cyclist.armR.rotation.x=-.9;
+      bike.position.set(x,0,cz+10);});
+    wander(0,cz-10,160,6,18,'在主街人行道逛街');
+    wander(0,cz+10,160,6,18,'在主街商圈購物');
+    wander(0,cz+24,120,12,12,'在傳統市集採買');
+    // vehicles: sedan, bus, scooter, small truck — obey EW lights, occupied
+    function makeTruck(){const g=new THREE.Group();town.add(g);
+      box(3,2.2,2.6,0xf8fafc,2.6,1.7,0,g,{metalness:.3,roughness:.45});
+      box(5.4,3,2.8,0xf59e0b,-1.6,2,0,g,{roughness:.55});
+      sph(.32,0xffd9c2,3.4,2.1,.6,g);
+      [[-3.4,-1.45],[3,-1.45],[-3.4,1.45],[3,1.45]].forEach(([dx,dz])=>{
+        const w=cyl(.6,.6,.4,0x111827,dx,.6,dz,g);w.rotation.x=Math.PI/2;});
+      return g;}
+    function makeBus2(){const g=new THREE.Group();town.add(g);
+      box(9.5,2.7,2.9,0x38bdf8,0,1.85,0,g,{metalness:.35,roughness:.4});
+      box(9,1.1,3,0x164e63,0,2.55,0,g);
+      sph(.32,0xffd9c2,3.8,2.25,.6,g);
+      for(let i=0;i<5;i++)sph(.3,0xffd9c2,-3.2+i*1.6,2.25,.7,g);
+      [[-3.4,-1.5],[3.4,-1.5],[-3.4,1.5],[3.4,1.5]].forEach(([dx,dz])=>{
+        const w=cyl(.62,.62,.4,0x111827,dx,.62,dz,g);w.rotation.x=Math.PI/2;});
+      return g;}
+    function makeScooter2(){const g=new THREE.Group();town.add(g);
+      box(2.1,.7,.8,0x22c55e,0,.75,0,g,{metalness:.4,roughness:.4});
+      box(1.1,1.1,1,0xef4444,-.85,1.45,0,g);
+      sph(.34,0xffd9c2,.35,1.75,0,g);sph(.4,0xfacc15,.35,2,0,g);
+      [[-.85],[.9]].forEach(([dx])=>{const w=cyl(.42,.42,.26,0x111827,dx,.42,0,g);
+        w.rotation.x=Math.PI/2;});
+      return g;}
+    const vehicles=[
+      {g:buildCar(0xec4899,true),lane:cz-3.4,dir:1,x:-70,speed:8},
+      {g:makeBus2(),lane:cz+3.4,dir:-1,x:60,speed:6.5},
+      {g:makeScooter2(),lane:cz-5.4,dir:1,x:-30,speed:10},
+      {g:makeTruck(),lane:cz+3.4,dir:-1,x:-10,speed:7}];
+    vehicles.forEach(v=>town.add(v.g));
+    CITY.updaters.push((dt,t)=>{
+      const ph=window.__phase||{};
+      vehicles.forEach(v=>{
+        const stopX=v.dir>0?-6.5:6.5;
+        const approaching=v.dir>0?(v.x<stopX&&v.x>stopX-10):(v.x>stopX&&v.x<stopX+10);
+        if(!(approaching&&!ph.ewGreen))v.x+=v.dir*v.speed*dt;
+        if(v.x>92)v.x=-92;if(v.x<-92)v.x=92;
+        v.g.position.set(v.x,.55,v.lane);
+        v.g.rotation.y=v.dir>0?Math.PI/2:-Math.PI/2;});});
+    // bus stop sign + queue
+    eCyl(.14,3.8,0x64748b,-44,1.9,cz+8,{metalness:.7});
+    const bs=signPlane('公車站','#1e40af','#ffffff',4.6,1.4);
+    bs.position.set(-44,4.2,cz+8);
+    venueSign('H5 主街商圈',0,cz+38,0,'#7c2d12','#fde68a');
+    addVenue(0,cz+12,'到主街商圈逛街',4);
+    window.__mainStreet={shops:shops.map(s=>s[0]),marketStalls:6,
+      postOffice:true,clinic:true,cafeSeats:cafeFolks.length,
+      queues:queues.length,vehicles:vehicles.length,fountain:true,
+      vendingMachines:3,mailbox:true,region:'H5',southExpansion:true};
+  })();
+
+
+
+  /* ===== A3 north transport hub expansion (Jack 2026-12-24) =====
+     Elevated MRT station (glass/steel, train arrives, doors open,
+     passengers board/alight, tap-in queues), ground LRT on grass
+     track (two-section tram, signal stops, platform boarding), bus
+     lanes + glass shelters + low-floor buses, brick transfer plaza,
+     zebra, stroller, convenience/coffee, YouBike-style rental,
+     taxi queue. North expansion; tower view kept clear. */
+  (function transportHub(){
+    const cx=-70,cz=-196;
+    eBox(150,.2,52,0xc9d4c2,cx,.1,cz,{roughness:.95});                 // expansion apron
+    eBox(150,.16,11,0x2b3440,cx,.14,cz+16,{roughness:.95});           // boulevard
+    eBox(150,.22,9,0xb56a4a,cx,.18,cz+25,{roughness:.95});            // brick plaza
+    for(let i=0;i<6;i++)eBox(1.1,.06,9,0xf8fafc,cx-2.8+i*1.15,.26,cz+16);
+    for(let i=-8;i<=8;i++){if(Math.abs(i)<2)continue;
+      eBox(3,.06,.4,0xfacc15,cx+i*8.4,.26,cz+16,{emissive:0xf59e0b,emissiveIntensity:.35});}
+    /* elevated MRT station */
+    const sy=11;
+    for(let x=cx-52;x<=cx+52;x+=13){eCyl(.7,sy,0x94a3b8,x,sy/2,cz-12,{metalness:.6,roughness:.4});
+      eBox(3.4,1,3.4,0x64748b,x,.5,cz-12);}
+    eBox(118,1.1,13,0xe2e8f0,cx,sy,cz-12,{roughness:.5,metalness:.4}); // deck
+    eBox(118,.5,2.2,0x475569,cx,sy+.75,cz-15.4,{metalness:.7});       // rails
+    eBox(118,.5,2.2,0x475569,cx,sy+.75,cz-8.6,{metalness:.7});
+    [-19.5,-4.5].forEach(dz=>{                                         // platforms
+      eBox(96,.7,3.4,0xf3e5c3,cx,sy+.9,cz+dz+7.5,{roughness:.7});
+      eBox(96,.16,.5,0xfacc15,cx,sy+1.32,cz+dz+6.1,{emissive:0xf59e0b,emissiveIntensity:.6});});
+    // streamlined glass + steel roof
+    for(let i=0;i<12;i++){const x=cx-55+i*10;
+      const seg=eSph(7,0x9fd8ff,x,sy+6.4,cz-12,{transparent:true,opacity:.55,
+        roughness:.12,metalness:.5,emissive:0x38bdf8,emissiveIntensity:.45});
+      seg.scale.set(.78,.42,1.05);
+      eBox(.45,6,.45,0xcbd5e1,x,sy+3.4,cz-18.6,{metalness:.8});
+      eBox(.45,6,.45,0xcbd5e1,x,sy+3.4,cz-5.4,{metalness:.8});}
+    const ms=signPlane('捷運轉運站 MRT STATION','#14532d','#dcfce7',30,3.2);
+    ms.position.set(cx,sy+8.6,cz-4.8);
+    // station concourse: gates, convenience, coffee
+    eBox(52,5.5,11,0xf3e5c3,cx,2.75,cz-1,{roughness:.6});
+    eBox(48,3.2,.35,0xffd9a0,cx,2.2,cz+4.7,{transparent:true,opacity:.8,
+      emissive:0xf59e0b,emissiveIntensity:.9});
+    const cs=signPlane('便利商店 · 咖啡外帶','#14532d','#ffffff',22,2.4);
+    cs.position.set(cx,5,cz+4.9);
+    for(let i=0;i<8;i++){eBox(1.1,1.5,2.6,0x94a3b8,cx-17.5+i*5,.95,cz+7.6,{metalness:.7});
+      eSph(.32,i%2?0x22c55e:0xef4444,cx-17.5+i*5,1.95,cz+7.6,
+        {emissive:i%2?0x22c55e:0xef4444,emissiveIntensity:1.6});}       // fare gates
+    const tapQueue=[];
+    for(let i=0;i<12;i++){const p=person(cx-17.5+(i%4)*5,cz+10.5+Math.floor(i/4)*1.7,
+      cols[i%10],i%5===4?.72:.95);p.g.rotation.y=Math.PI;tapQueue.push(p);}
+    CITY.updaters.push((dt,t)=>tapQueue.forEach((p,i)=>{
+      p.g.position.y=Math.abs(Math.sin(t*3+p.ph))*.05;
+      p.armR.rotation.x=-1.1+Math.sin(t*2.4+p.ph)*.35;}));             // tapping cards
+    // MRT train: arrive -> doors open -> board/alight -> depart (loop)
+    const train=new THREE.Group();town.add(train);
+    const doors=[];
+    for(let c=0;c<4;c++){const x=-19.5+c*13;
+      box(12,3.4,3.6,0xf8fafc,x,2.2,0,train,{metalness:.45,roughness:.35});
+      box(12,1.2,3.7,0x164e63,x,2.9,0,train);
+      box(12,.7,3.7,0x22c55e,x,1.15,0,train,{emissive:0x14532d,emissiveIntensity:.5});
+      for(let dI=0;dI<3;dI++){const door=box(1.7,2.6,.18,0xbae6fd,
+        x-3.6+dI*3.6,2,1.86,train,{transparent:true,opacity:.85,emissive:0x38bdf8,emissiveIntensity:.6});
+        doors.push({door,x:x-3.6+dI*3.6});}
+      for(let sI=0;sI<5;sI++)sph(.3,0xffd9c2,x-4+sI*2,2.7,1.2,train);}
+    sph(.34,0xffd9c2,25.5,2.6,.6,train);                               // driver
+    const platformFolks=[];
+    for(let i=0;i<16;i++){const p=person(cx-42+i*5.6,cz-7.2,cols[i%10],.95);
+      p.g.position.y=sy+1.25;p.g.rotation.y=Math.PI;platformFolks.push(p);}
+    let trainBoarded=0,trainAlighted=0;
+    CITY.updaters.push((dt,t)=>{
+      const cyc=t%26;let x,doorOpen=0;
+      if(cyc<7){const f=cyc/7;x=cx-130+f*f*(3-2*f)*130;}              // arrive
+      else if(cyc<15){x=cx;doorOpen=Math.min(1,(cyc-7)/1.2);}
+      else if(cyc<17){x=cx;doorOpen=Math.max(0,1-(cyc-15)/1.2);}
+      else{const f=(cyc-17)/9;x=cx+f*f*150;}                           // depart
+      train.position.set(x,sy+1,cz-12);
+      doors.forEach(d=>{d.door.position.x=d.x+doorOpen*.85;});
+      platformFolks.forEach((p,i)=>{
+        p.g.position.y=sy+1.25+Math.abs(Math.sin(t*3+p.ph))*.05;
+        p.g.position.z=cz-7.2-doorOpen*1.1;
+        p.armR.rotation.x=-.6+Math.sin(t*2.4+p.ph)*.3;});
+      if(cyc>7&&cyc<15){trainBoarded=16;trainAlighted=12;}
+      window.__mrtTrain={phase:cyc<7?'arriving':cyc<15?'doors-open-boarding':
+        cyc<17?'doors-closing':'departing',doorOpen:+doorOpen.toFixed(2),
+        boarded:trainBoarded,alighted:trainAlighted};});
+    /* ground LRT: grass track + two-section tram */
+    eBox(150,.24,6.5,0x4da35d,cx,.18,cz+6,{roughness:1});
+    [-1.4,1.4].forEach(dz=>eBox(150,.18,.4,0xcbd5e1,cx,.34,cz+6+dz,{metalness:.85,roughness:.25}));
+    eBox(40,.6,3,0xf3e5c3,cx,.45,cz+10.6,{roughness:.7});              // LRT platform
+    const ls=signPlane('輕軌站 LRT','#14532d','#dcfce7',12,2);
+    ls.position.set(cx,4.4,cz+10.6);
+    eCyl(.16,4.4,0x334155,cx-7,2.2,cz+10.6,{metalness:.7});
+    eCyl(.16,4.4,0x334155,cx+7,2.2,cz+10.6,{metalness:.7});
+    const lrtQueue=[];
+    for(let i=0;i<10;i++){const p=person(cx-16+i*3.4,cz+10.6,cols[i%10],i%4===3?.72:.95);
+      p.g.position.y=.75;p.g.rotation.y=Math.PI;lrtQueue.push(p);}
+    const tram=new THREE.Group();town.add(tram);
+    [-6.2,6.2].forEach((dx,ci)=>{
+      box(11.6,3,3.2,ci?0x38bdf8:0x22c55e,dx,2,0,tram,{metalness:.4,roughness:.35});
+      box(11.2,1.1,3.3,0x164e63,dx,2.7,0,tram);
+      for(let sI=0;sI<4;sI++)sph(.3,0xffd9c2,dx-3.6+sI*2.4,2.5,1.1,tram);});
+    box(1.6,2.4,2.8,0x334155,0,1.8,0,tram);                            // articulation
+    sph(.34,0xffd9c2,11.4,2.4,.6,tram);
+    CITY.updaters.push((dt,t)=>{
+      const ph=window.__phase||{};
+      const cyc=t%30;let x;
+      if(cyc<9)x=cx-84+(cyc/9)*84;
+      else if(cyc<16)x=cx;                                             // dwell boarding
+      else x=cx+((cyc-16)/14)*92;
+      tram.position.set(x,.35,cz+6);
+      lrtQueue.forEach((p,i)=>{
+        p.g.position.y=.75+Math.abs(Math.sin(t*3+p.ph))*.05;
+        p.g.position.z=cz+10.6-(cyc>=9&&cyc<16?1:0);});
+      window.__lrt={phase:cyc<9?'approaching':cyc<16?'boarding':'departing',
+        signalStop:!ph.ewGreen};});
+    /* bus lanes, shelters, low-floor buses boarding */
+    eBox(150,.18,4.6,0x1e40af,cx,.2,cz+20.6,{transparent:true,opacity:.55});
+    const bsText=signPlane('巴士專用道 BUS ONLY','#1e40af','#ffffff',16,1.8);
+    bsText.position.set(cx-38,3.4,cz+20.6);
+    [-34,34].forEach(dx=>{
+      eBox(13,.35,3.4,0x9fd8ff,cx+dx,3.7,cz+24,{transparent:true,opacity:.65,emissive:0x7dd3fc,emissiveIntensity:.5});
+      [-5.6,5.6].forEach(px=>eCyl(.16,3.7,0x64748b,cx+dx+px,1.85,cz+24,{metalness:.7}));
+      eBox(11,2.2,.16,0xbae6fd,cx+dx,1.6,cz+25.6,{transparent:true,opacity:.5,emissive:0x38bdf8,emissiveIntensity:.4});
+      eBox(9,.35,1.2,0xa9744f,cx+dx,.85,cz+24.6,{roughness:.9});});
+    function makeBus3(color){const g=new THREE.Group();town.add(g);
+      box(10,2.7,2.9,color,0,1.8,0,g,{metalness:.35,roughness:.4});
+      box(9.4,1.1,3,0x164e63,0,2.5,0,g);
+      sph(.32,0xffd9c2,4,2.2,.6,g);
+      for(let i=0;i<5;i++)sph(.3,0xffd9c2,-3.4+i*1.7,2.2,.7,g);
+      [[-3.6,-1.5],[3.6,-1.5],[-3.6,1.5],[3.6,1.5]].forEach(([dx,dz])=>{
+        const w=cyl(.6,.6,.4,0x111827,dx,.6,dz,g);w.rotation.x=Math.PI/2;});
+      return g;}
+    const buses=[{g:makeBus3(0xf59e0b),x:cx-60,dir:1,speed:7,stop:cx-34},
+                 {g:makeBus3(0xec4899),x:cx+66,dir:-1,speed:7,stop:cx+34}];
+    CITY.updaters.push((dt,t)=>{
+      const ph=window.__phase||{};
+      buses.forEach(b=>{
+        const nearStop=Math.abs(b.x-b.stop)<2.2;
+        const dwell=nearStop&&(t%18)<6;
+        const redStop=Math.abs(b.x-(b.dir>0?cx-8:cx+8))<7&&!ph.ewGreen&&
+          (b.dir>0?b.x<cx-8:b.x>cx+8);
+        if(!dwell&&!redStop)b.x+=b.dir*b.speed*dt;
+        if(b.x>cx+80)b.x=cx-80;if(b.x<cx-80)b.x=cx+80;
+        b.g.position.set(b.x,.55,cz+20.6);
+        b.g.rotation.y=b.dir>0?Math.PI/2:-Math.PI/2;});});
+    const busQueue=[];
+    for(let i=0;i<12;i++){const p=person(cx-40+i*1.5,cz+23.4,cols[i%10],i%4===3?.72:.95);
+      p.g.rotation.y=Math.PI;busQueue.push(p);}
+    /* plaza life: stroller crossing on green, shoppers, trees, lamps */
+    const stroller=person(cx,cz+25,0xec4899,1);
+    const pram=new THREE.Group();town.add(pram);
+    box(1.5,.8,1,0xfacc15,0,.75,0,pram);box(1.3,.7,.9,0xfbcfe8,-.2,1.3,0,pram);
+    [[-.55,-.45],[.55,-.45],[-.55,.45],[.55,.45]].forEach(([dx,dz])=>{
+      const w=cyl(.3,.3,.16,0x111827,dx,.3,dz,pram);w.rotation.x=Math.PI/2;});
+    CITY.updaters.push((dt,t)=>{
+      const ph=window.__phase||{};
+      const f=ph.nsGreen?((t*.09)%1):0;
+      const z=cz+22-f*12;
+      stroller.g.position.set(cx,Math.abs(Math.sin(t*7))*.06,z);
+      stroller.g.rotation.y=ph.nsGreen?Math.PI:Math.PI;
+      if(ph.nsGreen)walkPose(stroller,t,7,.55);
+      stroller.armL.rotation.x=-.9;stroller.armR.rotation.x=-.9;
+      pram.position.set(cx,0,z-1.7);});
+    wander(cx,cz+25,90,8,16,'在轉運廣場通勤');
+    for(let i=0;i<11;i++){const x=cx-66+i*13.2;
+      eCyl(.26,3.8,0x6b4a2a,x,1.9,cz+28.5,{roughness:.95});
+      eSph(2.3,0x2f9e5f,x,5.2,cz+28.5,{roughness:.9});
+      eCyl(.13,4.8,0x334155,x+5,2.4,cz+28.5,{metalness:.7});
+      eSph(.5,0xfde68a,x+5,5.1,cz+28.5,{emissive:0xf59e0b,emissiveIntensity:1.5});}
+    /* YouBike-style rental + taxi queue */
+    const docks=[];
+    for(let i=0;i<10;i++){const x=cx-58+i*2.2;
+      eBox(.5,1.1,.8,0xf59e0b,x,.55,cz+13.4,{metalness:.5});
+      if(i%3!==2){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.62,.09,8,18),
+        new THREE.MeshStandardMaterial({color:0xfacc15,roughness:.4,metalness:.6}));
+        wheel.position.set(x,.68,cz+14.6);town.add(wheel);
+        eBox(1.3,.16,.16,0x475569,x,1.25,cz+14.6,{metalness:.7});docks.push(x);}}
+    const yb=signPlane('公共自行車租借','#713f12','#fde68a',11,1.8);
+    yb.position.set(cx-48,3.6,cz+13.4);
+    const rider=person(cx-44,cz+14.6,0x2563eb,.95);
+    CITY.updaters.push((dt,t)=>{
+      const f=(t*.05)%1,x=cx-44+f*70;
+      rider.g.position.set(x,1.15,cz+14.6);rider.g.rotation.y=Math.PI/2;
+      rider.legL.rotation.x=Math.sin(t*9)*.9;rider.legR.rotation.x=-Math.sin(t*9)*.9;
+      rider.armL.rotation.x=-.9;rider.armR.rotation.x=-.9;});
+    const taxis=[];
+    for(let i=0;i<4;i++){const car=buildCar(0xfacc15,true);town.add(car);
+      taxis.push({car,slot:i});}
+    const taxiQueue=[];
+    for(let i=0;i<5;i++){const p=person(cx+44+i*1.5,cz+26.5,cols[i%10],.95);
+      p.g.rotation.y=Math.PI;taxiQueue.push(p);}
+    const ts=signPlane('計程車排班區 TAXI','#713f12','#fde68a',12,1.9);
+    ts.position.set(cx+48,4,cz+26.5);
+    CITY.updaters.push((dt,t)=>{
+      taxis.forEach((tx,i)=>{
+        const cyc=(t*.04+i*.25)%1;
+        const x=cx+34+cyc*44;
+        tx.car.position.set(x,.55,cz+24.8);
+        tx.car.rotation.y=Math.PI/2;});});
+    venueSign('A3 交通轉運樞紐',cx,cz+32,0,'#14532d','#dcfce7');
+    addVenue(cx,cz+24,'到交通轉運樞紐搭車',4);
+    window.__transportHub={mrtStation:true,tapQueue:tapQueue.length,
+      platformFolks:platformFolks.length,lrt:true,lrtQueue:lrtQueue.length,
+      buses:buses.length,busQueue:busQueue.length,youbikeDocks:docks.length,
+      taxis:taxis.length,taxiQueue:taxiQueue.length,region:'A3',
+      northExpansion:true};
+  })();
+
 
   /* ===== detail enrichment: flags, signs of life, random interactions ===== */
   for(let i=0;i<12;i++){const x=76+i*16;
