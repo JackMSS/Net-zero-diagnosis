@@ -12508,10 +12508,10 @@ addEventListener('resize',()=>{
      Chopsticks holding Starship/Super Heavy, OLM, tank farm, Mega
      Bays, Starfactory, Rocket Garden, beach/salt marsh/Gulf. ===== */
   (function starbase(){
-    const CX=96,CZ=112;
+    const CX=204,CZ=148; // SE corner expansion
     scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let removed=0;
     scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
-      if(wp.x>30&&wp.x<168&&wp.z>48&&wp.z<186&&wp.y<34){o.visible=false;removed++;}}});
+      if(wp.x>138&&wp.x<282&&wp.z>84&&wp.z<224&&wp.y<36){o.visible=false;removed++;}}});
     /* coastal wetland / dunes / beach / Gulf of Mexico (south) */
     eBox(150,.22,140,0xcbb98f,CX,-.1,CZ,{roughness:1});                 // sand flat expansion
     eBox(150,.26,26,0xe6d3a8,CX,.02,CZ+52,{roughness:1});               // beach
@@ -12646,6 +12646,25 @@ addEventListener('resize',()=>{
         CX-52+i*5.2+Math.cos(l*2.1)*.6,1.1,CZ+60.4+Math.sin(l*2.1)*.6,{metalness:.6});
         leg.rotation.z=Math.cos(l*2.1)*.35;}}}                            // tourist tripods
     wander(CX,CZ+58,110,12,18,'在 Starbase 海灘觀景拍照');
+
+    /* daily launch (100s cycle = one day): countdown venting, ignition,
+       ascent, then the next ship stands ready; residents watch */
+    const launchShip=new THREE.Group();town.add(launchShip);
+    const lBoost=cyl(4.4,4.4,52,0xd7e3ee,0,32,0,launchShip,stainless);
+    const lShip=cyl(4.4,4.4,34,0xe2ecf5,0,75,0,launchShip,stainless);
+    const lNose=cyl(.2,4.4,15,0xe2ecf5,0,99.5,0,launchShip,stainless);
+    for(let i=0;i<7;i++)box(8.95,.5,8.95,0x111827,0,61+i*4.4,0,launchShip,{roughness:.55});
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2;
+      const noz=cyl(.4,1.05,2.6,0x334155,Math.cos(a)*2.7,4.6,Math.sin(a)*2.7,launchShip,{metalness:.85});}
+    launchShip.position.set(SX+16,0,SZ);
+    eCyl(9,4.6,0x475569,SX+16,2.3,SZ,{metalness:.8,roughness:.35});
+    const flame=cyl(.6,5.2,26,0xffa726,SX+16,-8,SZ,scene,
+      {transparent:true,opacity:0,emissive:0xff7043,emissiveIntensity:3});
+    const smoke=[];
+    for(let i=0;i<22;i++){const m=sph(2.4+(i%5),0xe8edf2,SX+16,2,SZ,scene,
+      {transparent:true,opacity:0,roughness:1});m.scale.y=.55;smoke.push({m,ph:i*.7});}
+    const countSign=label('T-10 發射倒數','#fca5a5',1.7);
+    countSign.position.set(SX+16,118,SZ+12);scene.add(countSign);
     venueSign('G6 SpaceX Starbase 星艦基地',CX,CZ+70,0,'#111827','#ffffff');
     CITY.updaters.push((dt,t)=>{
       mist.forEach(m=>{m.m.position.x+=Math.sin(t*.5+m.ph)*dt*1.6;
@@ -12662,14 +12681,36 @@ addEventListener('resize',()=>{
           p.tx=CX-58+Math.random()*124;p.tz=CZ-24+Math.random()*76;}
         else{p.g.position.x+=dx/d*dt*2.1;p.g.position.z+=dz/d*dt*2.1;
           p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,7.2,.52);}});
+
+      const lc=t%100;let launchPhase='pad-prep';
+      if(lc<52){launchShip.position.set(SX+16,0,SZ);launchShip.visible=true;
+        flame.material.opacity=0;countSign.material.opacity=0;}
+      else if(lc<62){launchPhase='countdown-venting';
+        countSign.material.opacity=1;
+        smoke.forEach(sm=>{sm.m.material.opacity=.34;
+          sm.m.position.set(SX+16+Math.sin(sm.ph*7)*11,1.6,SZ+Math.cos(sm.ph*5)*11);});}
+      else if(lc<80){launchPhase='ascent';countSign.material.opacity=0;
+        const f=(lc-62)/18;
+        launchShip.position.set(SX+16+f*f*46,f*f*235,SZ-f*22);
+        flame.material.opacity=.92;
+        flame.position.set(launchShip.position.x,launchShip.position.y-9,SZ-f*22);
+        flame.scale.set(1+Math.sin(t*31)*.16,1+f*1.5,1);
+        smoke.forEach((sm,i)=>{sm.m.material.opacity=Math.max(0,.75-f*1.1);
+          const rr=6+f*44;
+          sm.m.position.set(SX+16+Math.cos(sm.ph*6.3)*rr,1.8+f*7,SZ+Math.sin(sm.ph*6.3)*rr);});}
+      else{launchPhase='next-ship-ready';flame.material.opacity=0;
+        smoke.forEach(sm=>sm.m.material.opacity=0);
+        launchShip.visible=lc>88;
+        launchShip.position.set(SX+16,0,SZ);
+        const sf=Math.min(1,(lc-88)/9);launchShip.scale.setScalar(.35+.65*sf);}
       window.__starbase={region:'G6',replaced:'mega baseball stadium',removed,
         towerM:146,shipM:121,chopsticks:true,olm:true,tanks:13,
-        megaBays:2,starfactory:true,rocketGarden:true,crew:crew.length,
+        megaBays:2,starfactory:true,rocketGarden:true,crew:crew.length,launchPhase,launchCycleSec:100,
         center:[CX,CZ],tower:[TX,TZ],ship:[SX,SZ]};
     });
     // region list: G6 renamed Starbase, view buttons
     listEl.querySelectorAll('button').forEach(b=>{
-      if(b.textContent.startsWith('G6 ')){b.textContent='G6 SpaceX Starbase 星艦基地 · 南方海岸';
+      if(b.textContent.startsWith('G6 ')){b.textContent='G6 SpaceX Starbase 星艦基地 · 東南角落';
         b.onclick=()=>{camGoal={pos:new THREE.Vector3(CX+96,92,CZ+128),tgt:new THREE.Vector3(CX,16,CZ)};};}
       if(b.textContent.startsWith('H6 '))b.remove();});
     const gi=window.__regionCodes.findIndex(r=>r.code==='H6');
@@ -12680,13 +12721,214 @@ addEventListener('resize',()=>{
      ['G6 工廠漫遊',CX+8,14,CZ+16,CX-24,12,CZ-34],
      ['G6 全基地鳥瞰',CX+96,92,CZ+128,CX,16,CZ]].forEach(([txt,px,py,pz,tx,ty,tz])=>{
       const b=document.createElement('button');
-      b.textContent=txt+' · 南方海岸';
+      b.textContent=txt+' · 東南角落';
       b.style.cssText='display:block;width:100%;text-align:left;background:rgba(17,24,39,.6);'+
         'color:#e2e8f0;border:0;border-bottom:1px solid rgba(148,163,184,.45);'+
         'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
       b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(px,py,pz),
         tgt:new THREE.Vector3(tx,ty,tz)};});
       listEl.insertBefore(b,listEl.firstChild);});
+  })();
+
+  /* ===== G7 Future Tech City (Jack 2026-12-24): old Starbase site +
+     all southern land rebuilt. Quantum AI sphere, fusion energy tower,
+     vertical-forest towers, sky bridges, eVTOL/drone lanes, hover pods,
+     maglev vacuum tube, canal waterfall, solar water bus, hologram
+     cafe, three eco domes, autonomous citizens. ===== */
+  (function futureCity(){
+    const CX=84,CZ=118;
+    scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let removed=0;
+    scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
+      if(wp.x>16&&wp.x<150&&wp.z>52&&wp.z<196&&wp.y<36){o.visible=false;removed++;}}});
+    eBox(150,.22,150,0x1b2a3d,CX,-.1,CZ,{roughness:.9});                // dark tech ground
+    for(let i=0;i<9;i++)eBox(140,.08,.5,0x22d3ee,CX,.06,CZ-64+i*16,
+      {emissive:0x22d3ee,emissiveIntensity:.8});                          // glowing grid streets
+    for(let i=0;i<9;i++)eBox(.5,.08,140,0x818cf8,CX-64+i*16,.06,CZ,
+      {emissive:0x818cf8,emissiveIntensity:.7});
+    /* quantum AI translucent sphere hall, ice-blue/violet fibre core */
+    const QS=eSph(17,0x7dd3fc,CX-38,19,CZ-34,{transparent:true,opacity:.34,
+      emissive:0x38bdf8,emissiveIntensity:.85,metalness:.3,roughness:.15});
+    const core=eSph(6.5,0xc084fc,CX-38,19,CZ-34,{transparent:true,opacity:.85,
+      emissive:0xa855f7,emissiveIntensity:2.2});
+    const rings=[];
+    for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(11.5+i*2.6,.34,10,48),
+      new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x22d3ee,emissiveIntensity:1.9,metalness:.6}));
+      r.position.set(CX-38,19,CZ-34);r.rotation.set(i*1.05,i*.7,0);town.add(r);rings.push(r);}
+    eCyl(13,3.2,0x243447,CX-38,1.6,CZ-34,{metalness:.7,roughness:.35});
+    const qSign=signPlane('量子 AI 館 QUANTUM AI','#1e1b4b','#a5f3fc',20,2.6);
+    qSign.position.set(CX-38,40,CZ-34);
+    /* energy concentrating tower: fusion rings + smart grid */
+    const EX=CX+34,EZ=CZ-38;
+    eCyl(5.5,58,0x334155,EX,29,EZ,{metalness:.8,roughness:.3});
+    const fusion=[];
+    for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(8.6-i*.7,.55,10,44),
+      new THREE.MeshStandardMaterial({color:0x60a5fa,emissive:0x2563eb,emissiveIntensity:2.3,metalness:.6}));
+      r.position.set(EX,12+i*10.5,EZ);r.rotation.x=Math.PI/2;town.add(r);fusion.push(r);}
+    eSph(4.2,0xbfdbfe,EX,63,EZ,{emissive:0x60a5fa,emissiveIntensity:2.8});
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+      const beam=eBox(30,.32,.32,0x38bdf8,EX+Math.cos(a)*17,9,EZ+Math.sin(a)*17,
+        {emissive:0x38bdf8,emissiveIntensity:1.5});beam.rotation.y=-a;}
+    const eSign=signPlane('能源聚光塔 FUSION TOWER','#172554','#bfdbfe',20,2.6);
+    eSign.position.set(EX,70,EZ);
+    /* vertical-forest towers: wavy balconies, trees, vines, hydroponics */
+    const towers=[[-52,6,52],[-20,14,66],[14,8,58],[48,16,72],[-36,44,46],[28,48,54]];
+    towers.forEach(([dx,dz,h],ti)=>{
+      const x=CX+dx,z=CZ+dz;
+      eBox(15,h,15,ti%2?0xdbe7f3:0xc7d8ea,x,h/2,z,{metalness:.55,roughness:.3,
+        emissive:0x93c5fd,emissiveIntensity:.22});
+      for(let y=6;y<h;y+=7){
+        const wave=eBox(17.6,.8,17.6,0xf1f5f9,x+Math.sin(y*.5+ti)*1.1,y,z,{metalness:.5,roughness:.4});
+        for(let k=0;k<4;k++){const a=k*Math.PI/2+ti;
+          eSph(1.5,0x3f9e4d,x+Math.cos(a)*8.2,y+1.6,z+Math.sin(a)*8.2,{roughness:.95});
+          eCyl(.16,4.6,0x5d8a4a,x+Math.cos(a)*8.8,y-2.2,z+Math.sin(a)*8.8,{roughness:1});}
+        eBox(15.4,1.5,.3,0xa7f3d0,x,y+2.6,z+7.7,{emissive:0x34d399,emissiveIntensity:.75});}
+      eCyl(6.5,.9,0x475569,x,h+.6,z,{metalness:.7});                    // rooftop pad
+      eCyl(5.2,.25,0xfacc15,x,h+1.15,z,{emissive:0xfacc15,emissiveIntensity:.9});});
+    /* transparent sky bridges between towers */
+    const bridges=[];
+    [[-52,6,-20,14,34],[-20,14,14,8,40],[14,8,48,16,44],[-36,44,28,48,30],[-20,14,-36,44,28]]
+    .forEach(([x1,z1,x2,z2,y])=>{
+      const len=Math.hypot(x2-x1,z2-z1);
+      const b=eBox(len,2.6,3.6,0xa5f3fc,CX+(x1+x2)/2,y,CZ+(z1+z2)/2,
+        {transparent:true,opacity:.42,emissive:0x67e8f9,emissiveIntensity:.8,metalness:.4});
+      b.rotation.y=-Math.atan2(z2-z1,x2-x1);bridges.push(b);});
+    /* eVTOL + drones on aerial lanes, hive tower */
+    eCyl(7,44,0x475569,CX+56,22,CZ-6,{metalness:.75,roughness:.35});
+    for(let i=0;i<7;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(8.4,.4,8,36),
+      new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xf59e0b,emissiveIntensity:1.2,metalness:.6}));
+      r.position.set(CX+56,7+i*6,CZ-6);r.rotation.x=Math.PI/2;town.add(r);}
+    const hiveSign=signPlane('eVTOL 蜂巢塔','#422006','#fde68a',16,2.4);
+    hiveSign.position.set(CX+56,48,CZ-6);
+    const evtols=[];
+    for(let i=0;i<6;i++){const g=new THREE.Group();town.add(g);
+      box(4.6,1.5,2.2,0xf8fafc,0,0,0,g,{metalness:.7,roughness:.25});
+      sph(1.05,0x7dd3fc,.7,.75,0,g,{transparent:true,opacity:.75,emissive:0x38bdf8,emissiveIntensity:.8});
+      const rotors=[];
+      [-1.9,1.9].forEach(dx=>[-1.5,1.5].forEach(dz=>{
+        const r=box(2.6,.09,.4,0x334155,dx,1.25,dz,g,{metalness:.7});rotors.push(r);}));
+      sph(.4,0xffd9c2,.7,.45,0,g);
+      evtols.push({g,rotors,ph:i*1.7,r:44+(i%3)*17,h:40+(i%3)*9,sp:.1+(i%3)*.035});}
+    const drones=[];
+    for(let i=0;i<14;i++){const g=new THREE.Group();town.add(g);
+      box(1.15,.42,1.15,0xe2e8f0,0,0,0,g,{metalness:.7});
+      box(2.3,.08,.34,0x334155,0,.32,0,g);box(.34,.08,2.3,0x334155,0,.32,0,g);
+      sph(.2,0x22d3ee,0,-.32,0,g,{emissive:0x22d3ee,emissiveIntensity:2});
+      drones.push({g,ph:i*2.3,r:26+(i%5)*13,h:24+(i%4)*7,sp:.22+(i%4)*.06});}
+    /* ground hover pods + maglev vacuum tube train */
+    const pods=[];
+    for(let i=0;i<7;i++){const g=new THREE.Group();town.add(g);
+      sph(1.9,0xf1f5f9,0,1.15,0,g,{metalness:.75,roughness:.2}).scale.set(1.5,.62,.85);
+      sph(1.1,0x7dd3fc,.35,1.75,0,g,{transparent:true,opacity:.7,emissive:0x38bdf8,emissiveIntensity:.8});
+      sph(.38,0xffd9c2,.35,1.45,0,g);
+      const glowRing=new THREE.Mesh(new THREE.TorusGeometry(2.2,.16,8,30),
+        new THREE.MeshStandardMaterial({color:0x22d3ee,emissive:0x22d3ee,emissiveIntensity:1.8}));
+      glowRing.position.y=.32;glowRing.rotation.x=Math.PI/2;g.add(glowRing);
+      pods.push({g,ph:i*2.6,lane:CZ-52+(i%4)*30});}
+    const tube=eCyl(3.1,128,0xa5f3fc,CX,7.5,CZ+66,{transparent:true,opacity:.3,
+      emissive:0x67e8f9,emissiveIntensity:.65,metalness:.4});
+    tube.rotation.z=Math.PI/2;
+    for(let x=CX-60;x<=CX+60;x+=15)eCyl(.55,7.5,0x64748b,x,3.75,CZ+66,{metalness:.75});
+    const maglev=new THREE.Group();town.add(maglev);
+    for(let i=0;i<4;i++){const car=cyl(2.2,2.2,11,0xf8fafc,-18+i*12,0,0,maglev,{metalness:.8,roughness:.2});
+      car.rotation.z=Math.PI/2;
+      box(9,1.1,.3,0x38bdf8,-18+i*12,.7,2.15,maglev,{emissive:0x38bdf8,emissiveIntensity:1.2});}
+    maglev.position.set(CX,7.5,CZ+66);
+    const magSign=signPlane('磁浮真空管 MAGLEV','#083344','#a5f3fc',19,2.4);
+    magSign.position.set(CX,14.5,CZ+66);
+    /* sunken canal, stepped waterfall, solar water bus */
+    eBox(120,.5,13,0x0e7490,CX,.28,CZ+34,{roughness:.18,emissive:0x155e75,emissiveIntensity:.75});
+    eBox(122,1.6,1.4,0x94a3b8,CX,.8,CZ+27,{metalness:.6});
+    eBox(122,1.6,1.4,0x94a3b8,CX,.8,CZ+41,{metalness:.6});
+    const falls=[];
+    for(let sI=0;sI<4;sI++){const f=eBox(16,3.4-sI*.55,2.2,0xbae6fd,CX-46,3.6-sI*1.05,CZ+27.5+sI*2.6,
+      {transparent:true,opacity:.72,emissive:0x7dd3fc,emissiveIntensity:1});falls.push(f);}
+    eBox(18,8,4,0x475569,CX-46,4,CZ+24,{metalness:.6,roughness:.4});
+    const boat=new THREE.Group();town.add(boat);
+    box(11,1.5,4.4,0xf8fafc,0,.9,0,boat,{metalness:.6});
+    box(8.5,2,3.8,0x7dd3fc,0,2.6,0,boat,{transparent:true,opacity:.65,emissive:0x38bdf8,emissiveIntensity:.6});
+    box(9.5,.35,4.6,0x1d4ed8,0,3.9,0,boat,{metalness:.7,emissive:0x2563eb,emissiveIntensity:.8});
+    for(let i=0;i<5;i++)sph(.36,0xffd9c2,-3+i*1.6,2.5,.6,boat);
+    /* hologram cafe + three eco domes */
+    eCyl(9,2.4,0x243447,CX-8,1.2,CZ+52,{metalness:.7});
+    const holo=eSph(4.6,0x67e8f9,CX-8,9.5,CZ+52,{transparent:true,opacity:.4,
+      emissive:0x22d3ee,emissiveIntensity:1.7});
+    const cafeSign=signPlane('全息咖啡座 HOLO CAFÉ','#164e63','#cffafe',17,2.3);
+    cafeSign.position.set(CX-8,16.5,CZ+52);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+      eCyl(1.25,.22,0xf1f5f9,CX-8+Math.cos(a)*7,1.55,CZ+52+Math.sin(a)*7,{metalness:.6});
+      person(CX-8+Math.cos(a)*8.6,CZ+52+Math.sin(a)*8.6,cols[i%10],.94);}
+    const domes=[];
+    [[-56,-52],[6,-58],[54,38]].forEach(([dx,dz],di)=>{
+      const x=CX+dx,z=CZ+dz;
+      const d=eSph(12,0xa7f3d0,x,2,z,{transparent:true,opacity:.3,
+        emissive:0x34d399,emissiveIntensity:.55,metalness:.3});
+      d.scale.y=.72;domes.push(d);
+      eCyl(12.4,1.6,0x475569,x,.8,z,{metalness:.65});
+      for(let i=0;i<7;i++){const a=i*2.4;
+        eCyl(.34,4.6,0x7a4a21,x+Math.cos(a)*6.5,2.3,z+Math.sin(a)*6.5,{roughness:1});
+        eSph(2.3,0x2f9e4f,x+Math.cos(a)*6.5,6,z+Math.sin(a)*6.5,{roughness:.95});}
+      const s=signPlane('生態穹頂 '+(di+1),'#052e16','#bbf7d0',13,2.1);
+      s.position.set(x,13.5,z);});
+    /* autonomous citizens + robot testers */
+    const citizens=[];
+    for(let i=0;i<34;i++){
+      const p=person(CX-60+Math.random()*120,CZ-56+Math.random()*116,cols[i%10],
+        i%8===7?.68:.88+Math.random()*.3);
+      if(i%6===0){box(.72,.9,.5,0xcbd5e1,0,1.05,0,p.g,{metalness:.85,roughness:.25});
+        sph(.24,0x22d3ee,0,1.95,.3,p.g,{emissive:0x22d3ee,emissiveIntensity:2});} // robot tester
+      p.tx=p.g.position.x;p.tz=p.g.position.z;p.pauseT=Math.random()*3;
+      p.speed=1.5+Math.random()*2.6;citizens.push(p);}
+    wander(CX,CZ+46,110,16,20,'在未來城市水岸拍照散步');
+    venueSign('G7 未來科技城市',CX,CZ+80,0,'#172554','#a5f3fc');
+    CITY.updaters.push((dt,t)=>{
+      rings.forEach((r,i)=>{r.rotation.x+=dt*(.5+i*.23);r.rotation.y+=dt*(.38+i*.17);});
+      core.scale.setScalar(1+Math.sin(t*2.4)*.1);
+      fusion.forEach((r,i)=>{r.rotation.z+=dt*(.6+i*.22);
+        r.material.emissiveIntensity=1.9+Math.sin(t*3+i)*.7;});
+      evtols.forEach(v=>{const a=t*v.sp+v.ph;
+        v.g.position.set(CX+Math.cos(a)*v.r,v.h+Math.sin(t*1.7+v.ph)*1.6,CZ+Math.sin(a)*v.r*.72);
+        v.g.rotation.y=-a;v.rotors.forEach(r=>r.rotation.y+=dt*38);});
+      drones.forEach(d=>{const a=t*d.sp+d.ph;
+        d.g.position.set(CX+Math.cos(a)*d.r,d.h+Math.sin(t*2.6+d.ph)*1.2,CZ+Math.sin(a)*d.r*.75);
+        d.g.rotation.y=-a;});
+      pods.forEach(p=>{const f=((t*.05+p.ph)%2),dir=f<1?1:-1;
+        p.g.position.set(dir>0?CX-58+f*116:CX+58-(f-1)*116,.55+Math.sin(t*4+p.ph)*.14,p.lane);
+        p.g.rotation.y=dir>0?0:Math.PI;});
+      const mf=(t*.09)%2;
+      maglev.position.x=mf<1?CX-52+mf*104:CX+52-(mf-1)*104;
+      boat.position.set(CX+Math.sin(t*.16)*42,.55,CZ+34);
+      boat.rotation.y=Math.cos(t*.16)>0?0:Math.PI;
+      falls.forEach((f,i)=>{f.material.opacity=.58+Math.sin(t*5+i*1.4)*.2;});
+      holo.rotation.y+=dt*.8;holo.position.y=9.5+Math.sin(t*1.8)*.55;
+      citizens.forEach(p=>{const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
+        if(p.pauseT>0){p.pauseT-=dt;
+          p.armR.rotation.x=-2.1+Math.sin(t*3.2+p.ph)*.35;p.armL.rotation.x=-2.1;}
+        else if(d<.7){p.pauseT=1+Math.random()*4.5;
+          p.tx=CX-60+Math.random()*120;p.tz=CZ-56+Math.random()*116;}
+        else{p.g.position.x+=dx/d*dt*p.speed;p.g.position.z+=dz/d*dt*p.speed;
+          p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,6+p.speed*1.6,.5);}});
+      window.__futureCity={region:'G7',removed,quantumSphere:true,fusionTower:true,
+        forestTowers:towers.length,skyBridges:bridges.length,evtols:evtols.length,
+        drones:drones.length,hoverPods:pods.length,maglev:true,ecoDomes:domes.length,
+        citizens:citizens.length,center:[CX,CZ]};
+    });
+    const b=document.createElement('button');
+    b.textContent='G7 未來科技城市 · 南方全域';
+    b.style.cssText='display:block;width:100%;text-align:left;background:rgba(23,37,84,.55);'+
+      'color:#a5f3fc;border:0;border-bottom:1px solid rgba(103,232,249,.45);'+
+      'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
+    b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(CX+92,88,CZ+126),
+      tgt:new THREE.Vector3(CX,14,CZ)};});
+    listEl.insertBefore(b,listEl.firstChild);
+    [['G7 連廊漫遊',CX-38,42,CZ+30,CX+10,34,CZ+8],
+     ['G7 水景公園',CX+30,16,CZ+74,CX-20,5,CZ+34],
+     ['G7 跟隨市民',CX+12,7,CZ+58,CX-8,4,CZ+46]].forEach(([txt,px,py,pz,tx,ty,tz])=>{
+      const vb=document.createElement('button');vb.textContent=txt+' · 南方';
+      vb.style.cssText=b.style.cssText;
+      vb.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(px,py,pz),
+        tgt:new THREE.Vector3(tx,ty,tz)};});
+      listEl.insertBefore(vb,listEl.firstChild);});
+    window.__regionCodes.push({code:'G7',name:'未來科技城市',x:CX,z:CZ});
   })();
 
   /* ===== detail enrichment: flags, signs of life, random interactions ===== */
