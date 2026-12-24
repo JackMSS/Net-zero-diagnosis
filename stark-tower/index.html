@@ -12730,205 +12730,304 @@ addEventListener('resize',()=>{
       listEl.insertBefore(b,listEl.firstChild);});
   })();
 
-  /* ===== G7 Future Tech City (Jack 2026-12-24): old Starbase site +
-     all southern land rebuilt. Quantum AI sphere, fusion energy tower,
-     vertical-forest towers, sky bridges, eVTOL/drone lanes, hover pods,
-     maglev vacuum tube, canal waterfall, solar water bus, hologram
-     cafe, three eco domes, autonomous citizens. ===== */
-  (function futureCity(){
+  /* ===== G7 Monaco Monte Carlo F1 street circuit (Jack 2026-12-24):
+     Future Tech City towers removed (blocked the view). Low, open
+     harbour-to-casino street circuit: Sainte Devote climb, Casino
+     Square, Fairmont hairpin, tunnel, harbour chicane, swimming-pool
+     section, pit lane / Paddock Club, superyachts. Nothing tall. ===== */
+  (function monacoF1(){
     const CX=84,CZ=118;
     scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let removed=0;
     scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
-      if(wp.x>16&&wp.x<150&&wp.z>52&&wp.z<196&&wp.y<36){o.visible=false;removed++;}}});
-    eBox(150,.22,150,0x1b2a3d,CX,-.1,CZ,{roughness:.9});                // dark tech ground
-    for(let i=0;i<9;i++)eBox(140,.08,.5,0x22d3ee,CX,.06,CZ-64+i*16,
-      {emissive:0x22d3ee,emissiveIntensity:.8});                          // glowing grid streets
-    for(let i=0;i<9;i++)eBox(.5,.08,140,0x818cf8,CX-64+i*16,.06,CZ,
-      {emissive:0x818cf8,emissiveIntensity:.7});
-    /* quantum AI translucent sphere hall, ice-blue/violet fibre core */
-    const QS=eSph(17,0x7dd3fc,CX-38,19,CZ-34,{transparent:true,opacity:.34,
-      emissive:0x38bdf8,emissiveIntensity:.85,metalness:.3,roughness:.15});
-    const core=eSph(6.5,0xc084fc,CX-38,19,CZ-34,{transparent:true,opacity:.85,
-      emissive:0xa855f7,emissiveIntensity:2.2});
-    const rings=[];
-    for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(11.5+i*2.6,.34,10,48),
-      new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x22d3ee,emissiveIntensity:1.9,metalness:.6}));
-      r.position.set(CX-38,19,CZ-34);r.rotation.set(i*1.05,i*.7,0);town.add(r);rings.push(r);}
-    eCyl(13,3.2,0x243447,CX-38,1.6,CZ-34,{metalness:.7,roughness:.35});
-    const qSign=signPlane('量子 AI 館 QUANTUM AI','#1e1b4b','#a5f3fc',20,2.6);
-    qSign.position.set(CX-38,40,CZ-34);
-    /* energy concentrating tower: fusion rings + smart grid */
-    const EX=CX+34,EZ=CZ-38;
-    eCyl(5.5,58,0x334155,EX,29,EZ,{metalness:.8,roughness:.3});
-    const fusion=[];
-    for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(8.6-i*.7,.55,10,44),
-      new THREE.MeshStandardMaterial({color:0x60a5fa,emissive:0x2563eb,emissiveIntensity:2.3,metalness:.6}));
-      r.position.set(EX,12+i*10.5,EZ);r.rotation.x=Math.PI/2;town.add(r);fusion.push(r);}
-    eSph(4.2,0xbfdbfe,EX,63,EZ,{emissive:0x60a5fa,emissiveIntensity:2.8});
-    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
-      const beam=eBox(30,.32,.32,0x38bdf8,EX+Math.cos(a)*17,9,EZ+Math.sin(a)*17,
-        {emissive:0x38bdf8,emissiveIntensity:1.5});beam.rotation.y=-a;}
-    const eSign=signPlane('能源聚光塔 FUSION TOWER','#172554','#bfdbfe',20,2.6);
-    eSign.position.set(EX,70,EZ);
-    /* vertical-forest towers: wavy balconies, trees, vines, hydroponics */
-    const towers=[[-52,6,52],[-20,14,66],[14,8,58],[48,16,72],[-36,44,46],[28,48,54]];
-    towers.forEach(([dx,dz,h],ti)=>{
-      const x=CX+dx,z=CZ+dz;
-      eBox(15,h,15,ti%2?0xdbe7f3:0xc7d8ea,x,h/2,z,{metalness:.55,roughness:.3,
-        emissive:0x93c5fd,emissiveIntensity:.22});
-      for(let y=6;y<h;y+=7){
-        const wave=eBox(17.6,.8,17.6,0xf1f5f9,x+Math.sin(y*.5+ti)*1.1,y,z,{metalness:.5,roughness:.4});
-        for(let k=0;k<4;k++){const a=k*Math.PI/2+ti;
-          eSph(1.5,0x3f9e4d,x+Math.cos(a)*8.2,y+1.6,z+Math.sin(a)*8.2,{roughness:.95});
-          eCyl(.16,4.6,0x5d8a4a,x+Math.cos(a)*8.8,y-2.2,z+Math.sin(a)*8.8,{roughness:1});}
-        eBox(15.4,1.5,.3,0xa7f3d0,x,y+2.6,z+7.7,{emissive:0x34d399,emissiveIntensity:.75});}
-      eCyl(6.5,.9,0x475569,x,h+.6,z,{metalness:.7});                    // rooftop pad
-      eCyl(5.2,.25,0xfacc15,x,h+1.15,z,{emissive:0xfacc15,emissiveIntensity:.9});});
-    /* transparent sky bridges between towers */
-    const bridges=[];
-    [[-52,6,-20,14,34],[-20,14,14,8,40],[14,8,48,16,44],[-36,44,28,48,30],[-20,14,-36,44,28]]
-    .forEach(([x1,z1,x2,z2,y])=>{
-      const len=Math.hypot(x2-x1,z2-z1);
-      const b=eBox(len,2.6,3.6,0xa5f3fc,CX+(x1+x2)/2,y,CZ+(z1+z2)/2,
-        {transparent:true,opacity:.42,emissive:0x67e8f9,emissiveIntensity:.8,metalness:.4});
-      b.rotation.y=-Math.atan2(z2-z1,x2-x1);bridges.push(b);});
-    /* eVTOL + drones on aerial lanes, hive tower */
-    eCyl(7,44,0x475569,CX+56,22,CZ-6,{metalness:.75,roughness:.35});
-    for(let i=0;i<7;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(8.4,.4,8,36),
-      new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xf59e0b,emissiveIntensity:1.2,metalness:.6}));
-      r.position.set(CX+56,7+i*6,CZ-6);r.rotation.x=Math.PI/2;town.add(r);}
-    const hiveSign=signPlane('eVTOL 蜂巢塔','#422006','#fde68a',16,2.4);
-    hiveSign.position.set(CX+56,48,CZ-6);
-    const evtols=[];
-    for(let i=0;i<6;i++){const g=new THREE.Group();town.add(g);
-      box(4.6,1.5,2.2,0xf8fafc,0,0,0,g,{metalness:.7,roughness:.25});
-      sph(1.05,0x7dd3fc,.7,.75,0,g,{transparent:true,opacity:.75,emissive:0x38bdf8,emissiveIntensity:.8});
-      const rotors=[];
-      [-1.9,1.9].forEach(dx=>[-1.5,1.5].forEach(dz=>{
-        const r=box(2.6,.09,.4,0x334155,dx,1.25,dz,g,{metalness:.7});rotors.push(r);}));
-      sph(.4,0xffd9c2,.7,.45,0,g);
-      evtols.push({g,rotors,ph:i*1.7,r:44+(i%3)*17,h:40+(i%3)*9,sp:.1+(i%3)*.035});}
-    const drones=[];
-    for(let i=0;i<14;i++){const g=new THREE.Group();town.add(g);
-      box(1.15,.42,1.15,0xe2e8f0,0,0,0,g,{metalness:.7});
-      box(2.3,.08,.34,0x334155,0,.32,0,g);box(.34,.08,2.3,0x334155,0,.32,0,g);
-      sph(.2,0x22d3ee,0,-.32,0,g,{emissive:0x22d3ee,emissiveIntensity:2});
-      drones.push({g,ph:i*2.3,r:26+(i%5)*13,h:24+(i%4)*7,sp:.22+(i%4)*.06});}
-    /* ground hover pods + maglev vacuum tube train */
-    const pods=[];
-    for(let i=0;i<7;i++){const g=new THREE.Group();town.add(g);
-      sph(1.9,0xf1f5f9,0,1.15,0,g,{metalness:.75,roughness:.2}).scale.set(1.5,.62,.85);
-      sph(1.1,0x7dd3fc,.35,1.75,0,g,{transparent:true,opacity:.7,emissive:0x38bdf8,emissiveIntensity:.8});
-      sph(.38,0xffd9c2,.35,1.45,0,g);
-      const glowRing=new THREE.Mesh(new THREE.TorusGeometry(2.2,.16,8,30),
-        new THREE.MeshStandardMaterial({color:0x22d3ee,emissive:0x22d3ee,emissiveIntensity:1.8}));
-      glowRing.position.y=.32;glowRing.rotation.x=Math.PI/2;g.add(glowRing);
-      pods.push({g,ph:i*2.6,lane:CZ-52+(i%4)*30});}
-    const tube=eCyl(3.1,128,0xa5f3fc,CX,7.5,CZ+66,{transparent:true,opacity:.3,
-      emissive:0x67e8f9,emissiveIntensity:.65,metalness:.4});
-    tube.rotation.z=Math.PI/2;
-    for(let x=CX-60;x<=CX+60;x+=15)eCyl(.55,7.5,0x64748b,x,3.75,CZ+66,{metalness:.75});
-    const maglev=new THREE.Group();town.add(maglev);
-    for(let i=0;i<4;i++){const car=cyl(2.2,2.2,11,0xf8fafc,-18+i*12,0,0,maglev,{metalness:.8,roughness:.2});
-      car.rotation.z=Math.PI/2;
-      box(9,1.1,.3,0x38bdf8,-18+i*12,.7,2.15,maglev,{emissive:0x38bdf8,emissiveIntensity:1.2});}
-    maglev.position.set(CX,7.5,CZ+66);
-    const magSign=signPlane('磁浮真空管 MAGLEV','#083344','#a5f3fc',19,2.4);
-    magSign.position.set(CX,14.5,CZ+66);
-    /* sunken canal, stepped waterfall, solar water bus */
-    eBox(120,.5,13,0x0e7490,CX,.28,CZ+34,{roughness:.18,emissive:0x155e75,emissiveIntensity:.75});
-    eBox(122,1.6,1.4,0x94a3b8,CX,.8,CZ+27,{metalness:.6});
-    eBox(122,1.6,1.4,0x94a3b8,CX,.8,CZ+41,{metalness:.6});
-    const falls=[];
-    for(let sI=0;sI<4;sI++){const f=eBox(16,3.4-sI*.55,2.2,0xbae6fd,CX-46,3.6-sI*1.05,CZ+27.5+sI*2.6,
-      {transparent:true,opacity:.72,emissive:0x7dd3fc,emissiveIntensity:1});falls.push(f);}
-    eBox(18,8,4,0x475569,CX-46,4,CZ+24,{metalness:.6,roughness:.4});
-    const boat=new THREE.Group();town.add(boat);
-    box(11,1.5,4.4,0xf8fafc,0,.9,0,boat,{metalness:.6});
-    box(8.5,2,3.8,0x7dd3fc,0,2.6,0,boat,{transparent:true,opacity:.65,emissive:0x38bdf8,emissiveIntensity:.6});
-    box(9.5,.35,4.6,0x1d4ed8,0,3.9,0,boat,{metalness:.7,emissive:0x2563eb,emissiveIntensity:.8});
-    for(let i=0;i<5;i++)sph(.36,0xffd9c2,-3+i*1.6,2.5,.6,boat);
-    /* hologram cafe + three eco domes */
-    eCyl(9,2.4,0x243447,CX-8,1.2,CZ+52,{metalness:.7});
-    const holo=eSph(4.6,0x67e8f9,CX-8,9.5,CZ+52,{transparent:true,opacity:.4,
-      emissive:0x22d3ee,emissiveIntensity:1.7});
-    const cafeSign=signPlane('全息咖啡座 HOLO CAFÉ','#164e63','#cffafe',17,2.3);
-    cafeSign.position.set(CX-8,16.5,CZ+52);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
-      eCyl(1.25,.22,0xf1f5f9,CX-8+Math.cos(a)*7,1.55,CZ+52+Math.sin(a)*7,{metalness:.6});
-      person(CX-8+Math.cos(a)*8.6,CZ+52+Math.sin(a)*8.6,cols[i%10],.94);}
-    const domes=[];
-    [[-56,-52],[6,-58],[54,38]].forEach(([dx,dz],di)=>{
-      const x=CX+dx,z=CZ+dz;
-      const d=eSph(12,0xa7f3d0,x,2,z,{transparent:true,opacity:.3,
-        emissive:0x34d399,emissiveIntensity:.55,metalness:.3});
-      d.scale.y=.72;domes.push(d);
-      eCyl(12.4,1.6,0x475569,x,.8,z,{metalness:.65});
-      for(let i=0;i<7;i++){const a=i*2.4;
-        eCyl(.34,4.6,0x7a4a21,x+Math.cos(a)*6.5,2.3,z+Math.sin(a)*6.5,{roughness:1});
-        eSph(2.3,0x2f9e4f,x+Math.cos(a)*6.5,6,z+Math.sin(a)*6.5,{roughness:.95});}
-      const s=signPlane('生態穹頂 '+(di+1),'#052e16','#bbf7d0',13,2.1);
-      s.position.set(x,13.5,z);});
-    /* autonomous citizens + robot testers */
-    const citizens=[];
-    for(let i=0;i<34;i++){
-      const p=person(CX-60+Math.random()*120,CZ-56+Math.random()*116,cols[i%10],
-        i%8===7?.68:.88+Math.random()*.3);
-      if(i%6===0){box(.72,.9,.5,0xcbd5e1,0,1.05,0,p.g,{metalness:.85,roughness:.25});
-        sph(.24,0x22d3ee,0,1.95,.3,p.g,{emissive:0x22d3ee,emissiveIntensity:2});} // robot tester
-      p.tx=p.g.position.x;p.tz=p.g.position.z;p.pauseT=Math.random()*3;
-      p.speed=1.5+Math.random()*2.6;citizens.push(p);}
-    wander(CX,CZ+46,110,16,20,'在未來城市水岸拍照散步');
-    venueSign('G7 未來科技城市',CX,CZ+80,0,'#172554','#a5f3fc');
+      if(wp.x>16&&wp.x<150&&wp.z>52&&wp.z<196&&wp.y<40){o.visible=false;removed++;}}});
+    const palm=(x,z,y=0,s=1)=>{eCyl(.16*s,4.6*s,0x7a5a38,x,y+2.3*s,z,{roughness:1});
+      for(let k=0;k<5;k++){const fr=eBox(2.9*s,.14,.55*s,0x2e8b57,
+        x+Math.cos(k*1.26)*1.2*s,y+4.9*s,z+Math.sin(k*1.26)*1.2*s,{roughness:1});
+        fr.rotation.y=-k*1.26;fr.rotation.z=.35;}};
+    const lowBlock=(x,z,w,h,d,c,roofC)=>{eBox(w,h,d,c,x,h/2,z,{roughness:.85});
+      eBox(w+.7,.7,d+.7,roofC,x,h+.35,z,{roughness:.9});
+      for(let wy=2.2;wy<h-1;wy+=2.4)for(let wx=-w/2+1.6;wx<w/2-1;wx+=2.6)
+        eBox(1.15,1.35,.16,0x9fd4e8,x+wx,wy,z+d/2+.09,
+          {emissive:0x7fb8d8,emissiveIntensity:.45,metalness:.5,roughness:.25});};
+    /* low open ground: rock hill north, harbour quay + sea south */
+    eBox(150,.22,150,0x8a7f6a,CX,-.12,CZ,{roughness:1});
+    eBox(150,.3,36,0x6b5d4f,CX,2.0,CZ-57,{roughness:1});
+    eBox(150,.26,30,0xe8dcc0,CX,.02,CZ+58,{roughness:1});
+    eBox(150,.3,26,0x0b6e99,CX,.05,CZ+82,{roughness:.15,emissive:0x0e4d6e,emissiveIntensity:.7});
+    for(let i=0;i<26;i++)eBox(4.5,.07,.5,0xbfe9ff,CX-68+((i*37)%136),.24,CZ+74+((i*13)%16),
+      {emissive:0x9fd8f5,emissiveIntensity:.8});
+    for(let i=0;i<16;i++)palm(CX-66+i*8.8,CZ+66);
+    /* circuit centreline */
+    const PTS=[[-56,52,1],[-28,56,1],[2,56,1],[30,52,1.5],[52,40,3],[58,16,6],
+      [50,-10,8],[34,-32,11],[10,-48,12],[-16,-50,12],[-38,-38,11],[-29,-21,10],
+      [-44,-6,8],[-56,18,4],[-58,38,2]];
+    const curve=new THREE.CatmullRomCurve3(
+      PTS.map(([x,z,y])=>new THREE.Vector3(CX+x,y,CZ+z)),true,'catmullrom',.42);
+    const NSEG=190,roadPts=curve.getSpacedPoints(NSEG);
+    for(let i=0;i<NSEG;i++){
+      const a=roadPts[i],b=roadPts[(i+1)%NSEG];
+      const len=a.distanceTo(b)+.35,ang=-Math.atan2(b.z-a.z,b.x-a.x);
+      const nx=-(b.z-a.z),nz=(b.x-a.x),nl=Math.hypot(nx,nz)||1;
+      const seg=eBox(len,.32,7.4,0x2b2f36,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,{roughness:.92});
+      seg.rotation.y=ang;
+      seg.rotation.z=Math.atan2(b.y-a.y,Math.hypot(b.x-a.x,b.z-a.z));
+      if(i%2===0)[-3.95,3.95].forEach(sd=>{const kerb=eBox(len*.96,.4,.85,
+        (i/2)%2?0xd92323:0xf8fafc,(a.x+b.x)/2+nx/nl*sd,(a.y+b.y)/2+.06,
+        (a.z+b.z)/2+nz/nl*sd,{roughness:.8});kerb.rotation.y=ang;});
+      if(i%3===0)[-4.9,4.9].forEach(sd=>{const rail=eBox(len*1.05,.55,.22,0xc7d0d8,
+        (a.x+b.x)/2+nx/nl*sd,(a.y+b.y)/2+.75,(a.z+b.z)/2+nz/nl*sd,
+        {metalness:.85,roughness:.3});rail.rotation.y=ang;});
+      if(i%6===0)[-5.7,5.7].forEach(sd=>eCyl(.09,3.4,0x94a3b8,
+        (a.x+b.x)/2+nx/nl*sd,(a.y+b.y)/2+1.7,(a.z+b.z)/2+nz/nl*sd,{metalness:.7}));
+    }
+    /* start gantry, grid slots, hairpin brake marks */
+    [-5.4,5.4].forEach(sd=>eCyl(.22,6.4,0x334155,CX-42,4.2,CZ+54+sd,{metalness:.8}));
+    const gbar=eBox(.7,.7,12,0x1f2937,CX-42,7.3,CZ+54,{metalness:.7});
+    const gs=signPlane('MONACO GRAND PRIX','#111827','#facc15',14,2.1);
+    gs.position.set(CX-42,8.7,CZ+54);
+    for(let i=0;i<8;i++)eBox(3.4,.36,2.2,0xf8fafc,CX-52+i*5.2,1.06,CZ+53+(i%2)*3.4,{roughness:.7});
+    for(let i=0;i<9;i++){const bm=eBox(6.5,.36,.55,0x111111,CX-41+i*1.15,10.6,CZ-32+i*.85,
+      {roughness:1});bm.rotation.y=.62;}
+    /* Sainte Devote stone chapel + European boutiques on the climb */
+    (function chapel(){const x=CX+64,z=CZ+46;
+      eBox(7,5.5,6,0xd8c9a8,x,4.2,z,{roughness:.95});
+      const roof=eCyl(4.6,2.8,0x8a4b32,x,8.3,z,{roughness:.9});roof.scale.z=.78;
+      eBox(2.1,9,2.1,0xcbb894,x-3.4,5.9,z-1.6,{roughness:.95});
+      const spire=eCyl(.1,3.6,0x5b4632,x-3.4,12.2,z-1.6,{roughness:.9});
+      eBox(.18,1.7,.18,0xfacc15,x-3.4,14.6,z-1.6,{emissive:0xfacc15,emissiveIntensity:.8});
+      eBox(.95,.18,.18,0xfacc15,x-3.4,14.85,z-1.6,{emissive:0xfacc15,emissiveIntensity:.8});
+      eBox(1.7,3,0.2,0x4a3421,x,3.2,z+3.05,{roughness:1});
+      const s=signPlane('聖德沃特彎 SAINTE DÉVOTE','#3f2d1d','#fde68a',13,2);
+      s.position.set(x,7.4,z+5.4);})();
+    [[66,26,9,8,7,0xf3e5cf],[64,8,8,7,7,0xe8d8c8],[58,-24,9,8,7,0xf6ead2],
+     [-58,-30,8,7,7,0xead9c2],[-62,2,8,6.5,7,0xf3e5cf],[24,38,10,7,7,0xe9dcc4],
+     [-14,40,10,7,7,0xf6ead2]].forEach(([dx,dz,w,h,d,c],i)=>{
+      lowBlock(CX+dx,CZ+dz,w,h,d,c,i%2?0x9a5a40:0x7c4a34);
+      const aw=eBox(w*.8,.18,2.2,[0xb91c1c,0x14532d,0x1e3a8a][i%3],CX+dx,2.7,CZ+dz+d/2+1,
+        {roughness:.85});aw.rotation.x=.32;});
+    const bout=signPlane('歐式精品店 BOUTIQUES','#292524','#fde68a',13,2);
+    bout.position.set(CX+64,11.5,CZ+18);
+    /* Casino Square: neo-baroque casino, gold dome, fountain, arc drive */
+    (function casino(){const x=CX+8,z=CZ-62;
+      eBox(30,9,11,0xf3e7cf,x,15.5,z,{roughness:.85});
+      eBox(31.5,1,12.5,0xd9c39a,x,20.4,z,{roughness:.9});
+      for(let i=0;i<9;i++)eCyl(.42,7.6,0xe9dcc0,x-13+i*3.25,15,z+6.1,{roughness:.9});
+      const dome=eSph(5.6,0xd4af37,x,21.6,z,{metalness:.85,roughness:.28,
+        emissive:0x92600a,emissiveIntensity:.5});dome.scale.y=.78;
+      eCyl(.16,3.4,0xfacc15,x,27.4,z,{metalness:.8,emissive:0xfacc15,emissiveIntensity:.7});
+      [-11,11].forEach(dx=>{const d=eSph(3.1,0xb98a2e,x+dx,20.8,z,
+        {metalness:.8,roughness:.35});d.scale.y=.75;});
+      for(let i=0;i<7;i++)eBox(1.8,2.6,.2,0xffe9a8,x-12+i*4,16.6,z+5.6,
+        {emissive:0xffd76a,emissiveIntensity:1.1});
+      eCyl(6.4,1,0xcfd8dc,x,11.6,z+13,{roughness:.6});                 // fountain basin
+      eCyl(5.6,.5,0x38b6d8,x,12.15,z+13,{emissive:0x1d7fa8,emissiveIntensity:.8,roughness:.2});
+      eCyl(.5,3.4,0xe8eef2,x,13.6,z+13,{roughness:.5});
+      const jet=eCyl(.34,4.6,0xbfe9ff,x,16.6,z+13,{transparent:true,opacity:.75,
+        emissive:0x9fd8f5,emissiveIntensity:1.2});
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+        eBox(3.6,.3,1.7,0xe5d9bd,x+Math.cos(a)*10.5,11.35,z+13+Math.sin(a)*7.6,{roughness:1});}
+      const s=signPlane('蒙地卡羅賭場 CASINO','#3b2f12','#fde68a',17,2.3);
+      s.position.set(x,24.6,z+7);
+      palm(x-17,z+12,11);palm(x+17,z+12,11);
+      CITY.updaters.push((dt,t)=>{jet.scale.y=1+Math.sin(t*3.4)*.16;});})();
+    /* Fairmont hairpin hotel: low glass balconies overlooking the bend */
+    (function fairmont(){const x=CX-52,z=CZ-30;
+      lowBlock(x,z,17,11,10,0xe8e2d4,0x8a6a4a);
+      for(let f=0;f<4;f++){eBox(17.8,.32,2.4,0x9fd4e8,x,2.6+f*2.6,z+6,
+        {transparent:true,opacity:.55,emissive:0x7fb8d8,emissiveIntensity:.5,metalness:.5});
+        for(let i=0;i<6;i++){const p=person(x-7+i*2.8,z+6.1,cols[(i+f)%10],.92);
+          p.g.position.y=2.8+f*2.6;p.armR.rotation.x=-2.4;}}
+      const s=signPlane('費爾蒙髮夾彎 FAIRMONT HAIRPIN','#1c1917','#fde68a',16,2.1);
+      s.position.set(x,14.6,z+5);})();
+    /* tunnel on the east descent: rock cover, orange LED inside */
+    (function tunnel(){
+      const p0=curve.getPointAt(.335),p1=curve.getPointAt(.405);
+      for(let i=0;i<=10;i++){const f=i/10,p=p0.clone().lerp(p1,f);
+        const tan=curve.getTangentAt(.335+f*.07),ang=-Math.atan2(tan.z,tan.x);
+        const nx=-tan.z,nz=tan.x;
+        [-5.1,5.1].forEach(sd=>{const wall=eBox(3.4,6.4,1.1,0x7d7468,
+          p.x+nx*sd,p.y+3.2,p.z+nz*sd,{roughness:1});wall.rotation.y=ang;});
+        const top=eBox(3.4,1.2,11.6,0x8a7f70,p.x,p.y+6.9,p.z,{roughness:1});
+        top.rotation.y=ang;
+        const led=eBox(2.6,.28,.7,0xff8c1a,p.x,p.y+6.15,p.z,
+          {emissive:0xff7a00,emissiveIntensity:2.6});led.rotation.y=ang;
+        if(i%3===0)palm(p.x+nx*8,p.z+nz*8,p.y+6.8,.8);}
+      const s=signPlane('海濱隧道 TUNNEL','#431407','#fdba74',13,2);
+      const pe=curve.getPointAt(.415);s.position.set(pe.x,pe.y+9.4,pe.z);})();
+    /* Hercules harbour superyachts + champagne party */
+    const yachts=[];
+    for(let i=0;i<9;i++){const g=new THREE.Group();town.add(g);
+      const hx=CX-58+i*14.5,hz=CZ+76+(i%3)*5.5;
+      box(11,1.7,3.6,0xf8fafc,0,1,0,g,{metalness:.55,roughness:.3});
+      box(7.5,1.7,3,0xe2e8f0,-.6,2.6,0,g,{metalness:.5,roughness:.35});
+      box(4.6,1.4,2.5,0x334155,-1.2,4.1,0,g,{metalness:.6,roughness:.25});
+      box(6.8,.5,3.2,0x9fd4e8,-.6,3.6,0,g,{transparent:true,opacity:.6,
+        emissive:0x7fb8d8,emissiveIntensity:.5});
+      cyl(.09,.09,6.5,0x94a3b8,3.4,5,0,g,{metalness:.8});
+      for(let k=0;k<4;k++){const p=person(0,0,cols[(i+k)%10],.9);
+        town.remove(p.g);g.add(p.g);p.g.position.set(-3.4+k*1.9,3.45,1);
+        p.armR.rotation.x=-2.6+((i+k)%3)*.3;
+        cyl(.07,.1,.55,0xfde68a,.35,1.75,.25,p.g,{emissive:0xf59e0b,emissiveIntensity:.8});}
+      g.position.set(hx,.25,hz);g.rotation.y=(i%3-1)*.14;
+      yachts.push({g,ph:i*1.9,hz});}
+    const harb=signPlane('赫庫勒斯港 PORT HERCULE','#082f49','#bae6fd',16,2.1);
+    harb.position.set(CX+34,8.5,CZ+70);
+    /* swimming-pool section: Olympic pool + double-deck VIP grandstand */
+    (function pool(){const x=CX+16,z=CZ+40;
+      eBox(21,.7,10.5,0xe8eef2,x,.45,z,{roughness:.7});
+      eBox(19,.5,8.6,0x1d9fd8,x,.85,z,{roughness:.15,emissive:0x1479a8,emissiveIntensity:.85});
+      for(let i=0;i<6;i++)eBox(19,.14,.3,i%2?0xfacc15:0xdc2626,x,1.14,z-3.6+i*1.45,
+        {roughness:.7});
+      for(let dI=0;dI<2;dI++){eBox(22,.6,3.4,0x334155,x,2.2+dI*3.1,z-8.6-dI*2.2,{metalness:.6});
+        eBox(22,.35,3.8,0xf1f5f9,x,5.6+dI*3.1,z-9.4-dI*2.2,{roughness:.8});
+        for(let i=0;i<12;i++){const p=person(x-10+i*1.85,z-8.8-dI*2.2,cols[(i+dI*3)%10],.9);
+          p.g.position.y=2.55+dI*3.1;p.armR.rotation.x=-2.5;}}
+      const s=signPlane('泳池彎 SWIMMING POOL','#082f49','#bae6fd',15,2);
+      s.position.set(x,10.6,z-9);})();
+    /* pit lane: double-deck garages open, screens, tyre racks, Paddock Club */
+    const pitCrew=[],pitWheels=[];
+    (function pits(){const z=CZ+43;
+      eBox(76,.3,6,0x3a3f47,CX-14,.35,z+3,{roughness:.9});            // pit lane
+      for(let i=0;i<8;i++){const x=CX-46+i*9.4;
+        eBox(8.8,4.6,6,0xe8e2d4,x,2.3,z-3,{roughness:.85});
+        eBox(7.6,3.4,.3,0x111827,x,1.9,z+.05,{roughness:.6});          // open garage mouth
+        eBox(6.4,1.7,.22,0x38bdf8,x,3.1,z-.6,{emissive:0x0ea5e9,emissiveIntensity:1.3});
+        eBox(8.8,3.2,6,0xf3ead8,x,6.2,z-3,{roughness:.85});           // Paddock Club deck
+        eBox(8.2,1.5,.25,0x9fd4e8,x,6.5,z+.05,{transparent:true,opacity:.6,
+          emissive:0x7fb8d8,emissiveIntensity:.7});
+        for(let k=0;k<3;k++){const tyre=eCyl(.62,.5,0x17181c,x-3.4,0.65+k*1.05,z+1.6,
+          {roughness:1});}
+        const p=person(x+2.6,z+4.6,cols[i%10],.92);p.armR.rotation.x=-2.3;}
+      const s=signPlane('維修區 PIT LANE · PADDOCK CLUB','#111827','#facc15',19,2.2);
+      s.position.set(CX-14,10.2,z-2);
+      /* stationary car + 2-second pit-stop crew */
+      const pc=new THREE.Group();town.add(pc);pc.position.set(CX-8,1.05,z+3);
+      box(5.6,.55,1.9,0xdc2626,0,.35,0,pc,{metalness:.7,roughness:.25});
+      box(2.4,.8,1.5,0x991b1b,-.3,.95,0,pc,{metalness:.7,roughness:.3});
+      box(1.5,.16,2.5,0x111827,-2.9,.85,0,pc);box(1.1,.14,2.3,0x111827,2.95,.28,0,pc);
+      sph(.42,0xfacc15,-.3,1.35,0,pc,{metalness:.5});
+      [[1.9,1.05],[1.9,-1.05],[-1.9,1.05],[-1.9,-1.05]].forEach(([dx,dz],wi)=>{
+        const w=cyl(.62,.62,.5,0x17181c,dx,.05,dz,pc,{roughness:1});
+        w.rotation.x=Math.PI/2;pitWheels.push({w,dx,dz});
+        const p=person(CX-8+dx+(dx>0?1.1:-1.1),z+3+dz*1.7,0xdc2626,.95);
+        p.g.rotation.y=dz>0?Math.PI:0;pitCrew.push(p);});
+      const jack=person(CX-4.2,z+3,0x111827,.95);jack.armR.rotation.x=-1.2;pitCrew.push(jack);})();
+    /* marshals with flags + photographers around the circuit */
+    const marshals=[];
+    [.06,.2,.34,.47,.6,.74,.87].forEach((u,i)=>{const p=curve.getPointAt(u);
+      const tan=curve.getTangentAt(u),nx=-tan.z,nz=tan.x;
+      const post=eBox(2.6,2.2,2.2,0xf59e0b,p.x+nx*7.4,p.y+1.1,p.z+nz*7.4,{roughness:.85});
+      const m=person(p.x+nx*7.4,p.z+nz*7.4,0xf97316,.95);m.g.position.y=p.y+2.2;
+      const flag=box(1.5,.95,.07,i%2?0x22c55e:0xfacc15,.85,1.95,0,m.g,
+        {emissive:i%2?0x16a34a:0xf59e0b,emissiveIntensity:.7});
+      marshals.push({m,flag,ph:i*2.1});
+      const ph=person(p.x-nx*7.6,p.z-nz*7.6,0x334155,.92);
+      ph.g.position.y=p.y;ph.armR.rotation.x=-1.7;ph.armL.rotation.x=-1.7;
+      box(.62,.42,.8,0x111827,0,1.62,.5,ph.g,{metalness:.6});});
+    /* grandstand spectators (low, south-west) */
+    const fans=[];
+    for(let r=0;r<3;r++){eBox(26,.55,2,0x475569,CX-44,.6+r*1.15,CZ+34-r*2.1,{metalness:.5});
+      for(let i=0;i<13;i++){const p=person(CX-55+i*1.9,CZ+34-r*2.1,cols[(i+r*4)%10],.9);
+        p.g.position.y=.95+r*1.15;fans.push(p);}}
+    venueSign('G7 摩納哥蒙地卡羅 F1 賽道',CX-6,CZ+68,0,'#111827','#facc15');
+    /* F1 cars: chase pack, hairpin steering, exhaust backfire, tyre smoke */
+    const carCols=[0xdc2626,0x1d4ed8,0xf97316,0x111827,0x0ea5a4,0xfacc15,0xec4899,0xf8fafc];
+    const f1cars=[];
+    for(let i=0;i<8;i++){const g=new THREE.Group();town.add(g);const c=carCols[i];
+      box(5.8,.55,1.9,c,0,.42,0,g,{metalness:.75,roughness:.22});          // floor/body
+      box(2.6,.75,1.45,c,-.35,1,0,g,{metalness:.75,roughness:.25});        // engine cover
+      const nose=box(2.2,.34,.62,c,3.4,.5,0,g,{metalness:.75,roughness:.25});
+      nose.rotation.z=-.1;
+      box(1.15,.14,2.6,0x111827,4.35,.24,0,g,{metalness:.6});              // front wing
+      box(1.5,.16,2.5,0x111827,-3.05,1.05,0,g,{metalness:.6});             // rear wing
+      box(.18,1,1.7,c,-3.05,.55,0,g,{metalness:.7});
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(.78,.11,8,20),
+        new THREE.MeshStandardMaterial({color:0x111827,metalness:.8,roughness:.3}));
+      halo.position.set(.55,1.35,0);halo.rotation.x=Math.PI/2;halo.scale.set(1.25,1,.62);
+      g.add(halo);
+      sph(.44,cols[i%10],.45,1.28,0,g,{metalness:.55,roughness:.25});      // driver helmet
+      box(.7,.22,.5,0x111827,.78,1.32,0,g);                                // visor
+      const wheels=[];
+      [[2.15,1.12],[2.15,-1.12],[-2.05,1.12],[-2.05,-1.12]].forEach(([dx,dz],wi)=>{
+        const wg=new THREE.Group();wg.position.set(dx,.62,dz);g.add(wg);
+        const tyre=cyl(.62,.62,.52,0x17181c,0,0,0,wg,{roughness:1});
+        tyre.rotation.x=Math.PI/2;
+        const hub=cyl(.3,.3,.56,c,0,0,0,wg,{metalness:.8,roughness:.3});
+        hub.rotation.x=Math.PI/2;
+        wheels.push({wg,tyre,hub,front:wi<2});});
+      const flame=new THREE.Mesh(new THREE.ConeGeometry(.3,1.7,10),
+        new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0}));
+      flame.position.set(-3.9,.62,0);flame.rotation.z=Math.PI/2;g.add(flame);
+      const smoke=[];
+      [-1.12,1.12].forEach(dz=>{const sm=sph(.75,0xe5e7eb,-2.7,.55,dz,g,
+        {transparent:true,opacity:0,roughness:1});smoke.push(sm);});
+      f1cars.push({g,wheels,flame,smoke,u:i*.052,sp:.0215-i*.00055,ph:i*2.7});}
+    let pitCycle=0;
     CITY.updaters.push((dt,t)=>{
-      rings.forEach((r,i)=>{r.rotation.x+=dt*(.5+i*.23);r.rotation.y+=dt*(.38+i*.17);});
-      core.scale.setScalar(1+Math.sin(t*2.4)*.1);
-      fusion.forEach((r,i)=>{r.rotation.z+=dt*(.6+i*.22);
-        r.material.emissiveIntensity=1.9+Math.sin(t*3+i)*.7;});
-      evtols.forEach(v=>{const a=t*v.sp+v.ph;
-        v.g.position.set(CX+Math.cos(a)*v.r,v.h+Math.sin(t*1.7+v.ph)*1.6,CZ+Math.sin(a)*v.r*.72);
-        v.g.rotation.y=-a;v.rotors.forEach(r=>r.rotation.y+=dt*38);});
-      drones.forEach(d=>{const a=t*d.sp+d.ph;
-        d.g.position.set(CX+Math.cos(a)*d.r,d.h+Math.sin(t*2.6+d.ph)*1.2,CZ+Math.sin(a)*d.r*.75);
-        d.g.rotation.y=-a;});
-      pods.forEach(p=>{const f=((t*.05+p.ph)%2),dir=f<1?1:-1;
-        p.g.position.set(dir>0?CX-58+f*116:CX+58-(f-1)*116,.55+Math.sin(t*4+p.ph)*.14,p.lane);
-        p.g.rotation.y=dir>0?0:Math.PI;});
-      const mf=(t*.09)%2;
-      maglev.position.x=mf<1?CX-52+mf*104:CX+52-(mf-1)*104;
-      boat.position.set(CX+Math.sin(t*.16)*42,.55,CZ+34);
-      boat.rotation.y=Math.cos(t*.16)>0?0:Math.PI;
-      falls.forEach((f,i)=>{f.material.opacity=.58+Math.sin(t*5+i*1.4)*.2;});
-      holo.rotation.y+=dt*.8;holo.position.y=9.5+Math.sin(t*1.8)*.55;
-      citizens.forEach(p=>{const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
-        if(p.pauseT>0){p.pauseT-=dt;
-          p.armR.rotation.x=-2.1+Math.sin(t*3.2+p.ph)*.35;p.armL.rotation.x=-2.1;}
-        else if(d<.7){p.pauseT=1+Math.random()*4.5;
-          p.tx=CX-60+Math.random()*120;p.tz=CZ-56+Math.random()*116;}
-        else{p.g.position.x+=dx/d*dt*p.speed;p.g.position.z+=dz/d*dt*p.speed;
-          p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,6+p.speed*1.6,.5);}});
-      window.__futureCity={region:'G7',removed,quantumSphere:true,fusionTower:true,
-        forestTowers:towers.length,skyBridges:bridges.length,evtols:evtols.length,
-        drones:drones.length,hoverPods:pods.length,maglev:true,ecoDomes:domes.length,
-        citizens:citizens.length,center:[CX,CZ]};
+      f1cars.forEach((car,ci)=>{
+        const u=((car.u+t*car.sp)%1+1)%1;
+        const p=curve.getPointAt(u),tan=curve.getTangentAt(u);
+        const ahead=curve.getTangentAt((u+.012)%1);
+        const turn=Math.atan2(ahead.z,ahead.x)-Math.atan2(tan.z,tan.x);
+        const hairpin=(u>.585&&u<.685),tunnel=(u>.33&&u<.42);
+        car.g.position.set(p.x,p.y+.32,p.z);
+        car.g.rotation.y=-Math.atan2(tan.z,tan.x);
+        car.g.rotation.z=THREE.MathUtils.clamp(-turn*1.15,-.14,.14);
+        car.wheels.forEach(w=>{w.tyre.rotation.y+=dt*(hairpin?9:30);
+          w.hub.rotation.y+=dt*(hairpin?9:30);
+          if(w.front)w.wg.rotation.y=THREE.MathUtils.clamp(turn*7,-.62,.62);});
+        const backfire=(Math.sin(t*23+car.ph)>.86)||(hairpin&&Math.sin(t*17+car.ph)>.4);
+        car.flame.material.opacity=backfire?.95:0;
+        car.flame.scale.set(1+Math.sin(t*41+car.ph)*.35,1,1);
+        car.smoke.forEach((sm,si)=>{sm.material.opacity=hairpin?.5:0;
+          const s=1+Math.sin(t*9+car.ph+si)*.45;sm.scale.set(s,s*.7,s);});
+        if(ci===0)window.__monacoLead={u:+u.toFixed(3),hairpin,tunnel,
+          x:+p.x.toFixed(1),y:+p.y.toFixed(1),z:+p.z.toFixed(1)};});
+      yachts.forEach(y=>{y.g.position.y=.25+Math.sin(t*1.3+y.ph)*.14;
+        y.g.rotation.z=Math.sin(t*.9+y.ph)*.02;});
+      marshals.forEach(({m,flag,ph})=>{m.armR.rotation.x=-2.5+Math.sin(t*5.2+ph)*.6;
+        flag.rotation.y=Math.sin(t*5.2+ph)*.55;});
+      fans.forEach((p,i)=>{p.armR.rotation.x=-2.5+Math.sin(t*4.4+p.ph)*.55;
+        p.armL.rotation.x=-2.5+Math.cos(t*4.7+p.ph)*.55;
+        p.g.position.y+=Math.sin(t*4.4+p.ph)*dt*.35;});
+      /* 2-second pit stop loop: wheels off/on, crew crouch and lift */
+      pitCycle=(t%7);
+      const stop=pitCycle<2.1,off=pitCycle>.25&&pitCycle<1.55;
+      pitWheels.forEach(({w,dx,dz})=>{w.position.x=dx+(off?(dx>0?.85:-.85):0);
+        w.position.z=dz+(off?Math.sign(dz)*.8:0);});
+      pitCrew.forEach((p,i)=>{p.armR.rotation.x=stop?-1.9+Math.sin(t*16+i)*.5:-.4;
+        p.armL.rotation.x=stop?-1.9+Math.cos(t*16+i)*.5:-.4;
+        p.g.position.y=stop?Math.abs(Math.sin(t*8+i))*.1:0;});
+      window.__monacoF1={region:'G7',name:'摩納哥蒙地卡羅 F1 賽道',removed,
+        futureCityRemoved:true,towersRemoved:true,lowOpen:true,
+        circuit:'harbour-SainteDevote-casino-hairpin-tunnel-chicane-pool',
+        f1cars:f1cars.length,yachts:yachts.length,marshals:marshals.length,
+        fans:fans.length,pitStopSec:2,pitPhase:stop?'changing-tyres':'ready',
+        center:[CX,CZ]};
     });
-    const b=document.createElement('button');
-    b.textContent='G7 未來科技城市 · 南方全域';
-    b.style.cssText='display:block;width:100%;text-align:left;background:rgba(23,37,84,.55);'+
-      'color:#a5f3fc;border:0;border-bottom:1px solid rgba(103,232,249,.45);'+
-      'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
-    b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(CX+92,88,CZ+126),
-      tgt:new THREE.Vector3(CX,14,CZ)};});
-    listEl.insertBefore(b,listEl.firstChild);
-    [['G7 連廊漫遊',CX-38,42,CZ+30,CX+10,34,CZ+8],
-     ['G7 水景公園',CX+30,16,CZ+74,CX-20,5,CZ+34],
-     ['G7 跟隨市民',CX+12,7,CZ+58,CX-8,4,CZ+46]].forEach(([txt,px,py,pz,tx,ty,tz])=>{
-      const vb=document.createElement('button');vb.textContent=txt+' · 南方';
-      vb.style.cssText=b.style.cssText;
-      vb.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(px,py,pz),
+    /* region list: rename G7 in place + view buttons */
+    listEl.querySelectorAll('button').forEach(b=>{
+      if(b.textContent.startsWith('G7 ')){
+        b.textContent='G7 摩納哥蒙地卡羅 F1 賽道 · 南方低矮開闊';
+        b.onclick=()=>{camGoal={pos:new THREE.Vector3(CX+86,76,CZ+122),
+          tgt:new THREE.Vector3(CX,4,CZ)};};}});
+    const reg7=REGIONS.find(r=>r[0]==='G7');
+    if(reg7){reg7[1]='摩納哥蒙地卡羅 F1 賽道';reg7[2]='南方';reg7[3]=CX;reg7[4]=CZ;}
+    const gr=window.__regionCodes.find(r=>r.code==='G7');
+    if(gr){gr.name='摩納哥蒙地卡羅 F1 賽道';gr.dir='南方';gr.x=CX;gr.z=CZ;}
+    else window.__regionCodes.push({code:'G7',name:'摩納哥蒙地卡羅 F1 賽道',dir:'南方',x:CX,z:CZ});
+    [['G7 賭場廣場',CX+34,26,CZ-18,CX+8,14,CZ-56],
+     ['G7 費爾蒙髮夾彎',CX-18,20,CZ-2,CX-38,10,CZ-32],
+     ['G7 海濱隧道口',CX+82,16,CZ+34,CX+52,7,CZ+2],
+     ['G7 港口泳池彎',CX+44,18,CZ+86,CX+8,3,CZ+48]].forEach(([txt,px,py,pz,tx,ty,tz])=>{
+      const b=document.createElement('button');
+      b.textContent=txt+' · 南方';
+      b.style.cssText='display:block;width:100%;text-align:left;background:rgba(17,24,39,.6);'+
+        'color:#fde68a;border:0;border-bottom:1px solid rgba(250,204,21,.45);'+
+        'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
+      b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(px,py,pz),
         tgt:new THREE.Vector3(tx,ty,tz)};});
-      listEl.insertBefore(vb,listEl.firstChild);});
-    window.__regionCodes.push({code:'G7',name:'未來科技城市',x:CX,z:CZ});
+      listEl.insertBefore(b,listEl.firstChild);});
   })();
 
   /* ===== detail enrichment: flags, signs of life, random interactions ===== */
