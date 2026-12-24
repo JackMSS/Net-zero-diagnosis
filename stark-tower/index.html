@@ -12320,7 +12320,7 @@ addEventListener('resize',()=>{
   /* ===== G6 mega professional baseball stadium (Jack 2026-12-24):
      pool inside old G6 removed; farmers market H6 + skate plaza +
      convenience/fruit shops merged into one large stadium, expanded. */
-  (function megaBaseball(){
+  (function megaBaseball(){return; // replaced by Starbase (Jack 2026-12-24)
     const CX=96,CZ=112;
     scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let removed=0;
     scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
@@ -12497,6 +12497,192 @@ addEventListener('resize',()=>{
       b.textContent=txt+' · 東南';
       b.style.cssText='display:block;width:100%;text-align:left;background:rgba(20,83,45,.45);'+
         'color:#bbf7d0;border:0;border-bottom:1px solid rgba(74,222,128,.4);'+
+        'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
+      b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(px,py,pz),
+        tgt:new THREE.Vector3(tx,ty,tz)};});
+      listEl.insertBefore(b,listEl.firstChild);});
+  })();
+
+  /* ===== G6 SpaceX Starbase Boca Chica (Jack 2026-12-24): replaces
+     the southern mega baseball stadium entirely. Mechazilla tower +
+     Chopsticks holding Starship/Super Heavy, OLM, tank farm, Mega
+     Bays, Starfactory, Rocket Garden, beach/salt marsh/Gulf. ===== */
+  (function starbase(){
+    const CX=96,CZ=112;
+    scene.updateMatrixWorld(true);const wp=new THREE.Vector3();let removed=0;
+    scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.getWorldPosition(wp);
+      if(wp.x>30&&wp.x<168&&wp.z>48&&wp.z<186&&wp.y<34){o.visible=false;removed++;}}});
+    /* coastal wetland / dunes / beach / Gulf of Mexico (south) */
+    eBox(150,.22,140,0xcbb98f,CX,-.1,CZ,{roughness:1});                 // sand flat expansion
+    eBox(150,.26,26,0xe6d3a8,CX,.02,CZ+52,{roughness:1});               // beach
+    const gulf=eBox(150,.3,30,0x0e7490,CX,.06,CZ+76,{roughness:.18,emissive:0x155e75,emissiveIntensity:.6});
+    for(let i=0;i<22;i++){const d=eSph(2.2+(i%4),0xe0cda0,CX-66+((i*29)%132),-.4,CZ+40+((i*17)%18),
+      {roughness:1});d.scale.y=.3;}                                      // dunes
+    for(let i=0;i<26;i++){const x=CX-68+((i*23)%136),z=CZ-58+((i*31)%44);
+      eCyl(.09,2.6,0x5d8a4a,x,1.3,z,{roughness:1});
+      eSph(.5,0x7fae5a,x,2.8,z,{roughness:1});}                          // salt-marsh reeds
+    eBox(140,.18,9,0x39434f,CX,.12,CZ-6,{roughness:.95});               // Highway 4
+    for(let x=CX-66;x<=CX+66;x+=8)eBox(3.4,.06,.4,0xfacc15,x,.24,CZ-6,{emissive:0xfacc15,emissiveIntensity:.5});
+    /* --- Mechazilla launch integration tower 146m (scaled) + Chopsticks --- */
+    const TX=CX-34,TZ=CZ+26,TH=104;
+    const steel={metalness:.82,roughness:.32};
+    [[-4.6,-4.6],[4.6,-4.6],[-4.6,4.6],[4.6,4.6]].forEach(([dx,dz])=>
+      eBox(1.15,TH,1.15,0x8a97a8,TX+dx,TH/2,TZ+dz,steel));
+    for(let y=6;y<TH;y+=8.6){
+      eBox(10.4,.8,.8,0x6b7a8d,TX,y,TZ-4.6,steel);eBox(10.4,.8,.8,0x6b7a8d,TX,y,TZ+4.6,steel);
+      eBox(.8,.8,10.4,0x6b7a8d,TX-4.6,y,TZ,steel);eBox(.8,.8,10.4,0x6b7a8d,TX+4.6,y,TZ,steel);
+      const diag=eBox(.55,10.5,.55,0x7d8ca0,TX,y+4,TZ+4.6,steel);diag.rotation.z=.72;
+      const diag2=eBox(.55,10.5,.55,0x7d8ca0,TX,y+4,TZ-4.6,steel);diag2.rotation.z=-.72;}
+    eBox(12,3,12,0x475569,TX,TH+1.5,TZ,steel);
+    eCyl(.22,17,0xcbd5e1,TX,TH+11,TZ,{metalness:.85});                  // lightning rod
+    sph(.5,0xef4444,TX,TH+19.6,TZ,scene,{emissive:0xef4444,emissiveIntensity:2.6});
+    const towerSign=label('MECHAZILLA · 146m','#fca5a5',1.5);
+    towerSign.position.set(TX,TH*.72,TZ+9);scene.add(towerSign);
+    /* Starship + Super Heavy held by Chopsticks, mirror stainless */
+    const SX=TX+13.5,SZ=TZ;
+    const stainless={metalness:.95,roughness:.14,emissive:0x9fb3c8,emissiveIntensity:.22};
+    const booster=eCyl(4.4,52,0xd7e3ee,SX,32,SZ,stainless);
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2;                          // Raptor nozzle cluster
+      const noz=eCone(1.05,2.6,0x334155,SX+Math.cos(a)*2.7,4.6,SZ+Math.sin(a)*2.7,{metalness:.85});
+      noz.rotation.x=Math.PI;}
+    eCone(1.3,3,0x1f2937,SX,4.4,SZ,{metalness:.85}).rotation.x=Math.PI;
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;                         // grid fins
+      const fin=eBox(.5,5.5,4.6,0x475569,SX+Math.cos(a)*5.1,54,SZ+Math.sin(a)*5.1,steel);
+      fin.rotation.y=-a;}
+    const ship=eCyl(4.4,34,0xe2ecf5,SX,75,SZ,stainless);
+    const nose=eCone(4.4,15,0xe2ecf5,SX,99.5,SZ,stainless);
+    for(let i=0;i<7;i++)eBox(8.95,.5,8.95,0x111827,SX,61+i*4.4,SZ,{roughness:.55}); // black hex tile bands (leeward)
+    [-1,1].forEach(sd=>{const flap=eBox(.55,11,5.2,0x1f2937,SX+sd*5.2,88,SZ,{roughness:.5});
+      flap.rotation.z=sd*.28;
+      const flap2=eBox(.55,8,4.6,0x1f2937,SX+sd*5.1,63,SZ,{roughness:.5});flap2.rotation.z=sd*.22;});
+    for(let i=0;i<3;i++)eSph(.55,0x164e63,SX-2+i*2,93,SZ+4.25,{emissive:0x7dd3fc,emissiveIntensity:.9});
+    const shipSign=label('STARSHIP + SUPER HEAVY · 121m','#e2e8f0',1.6);
+    shipSign.position.set(SX+3,84,SZ+10);scene.add(shipSign);
+    /* Chopsticks arms (red/black) gripping the booster */
+    const chop=[];
+    [46,58].forEach(cy=>{[-1,1].forEach(sd=>{
+      const arm=eBox(15,1.7,1.7,sd>0?0xdc2626:0x111827,TX+6.5,cy,SZ+sd*4.9,{metalness:.7,roughness:.35});
+      const claw=eBox(2.2,3.4,1.4,0x111827,SX-3.6,cy,SZ+sd*4.9,{metalness:.7});
+      chop.push(arm);});});
+    eBox(4.5,15,11,0x334155,TX+5.4,52,TZ,steel);                        // chopstick carriage
+    /* OLM orbital launch mount: water-cooled steel plate, flame trench */
+    eCyl(9.5,5.5,0x475569,SX,2.75,SZ,{metalness:.8,roughness:.35});
+    eCyl(8.2,.7,0x9fd8ff,SX,5.8,SZ,{metalness:.6,emissive:0x38bdf8,emissiveIntensity:.55}); // water-cooled plate
+    eBox(22,2.2,7,0x2b3038,SX,1.1,SZ+13,{roughness:.9});                // flame trench
+    for(let i=0;i<6;i++)eBox(1.4,5.5,1.4,0x64748b,SX-7.5+i*3,2.75,SZ+8.6,steel);
+    const mist=[];
+    for(let i=0;i<16;i++){const m=sph(1.6+(i%4)*.7,0xeaf7ff,SX+(Math.random()-.5)*17,1.2,SZ+(Math.random()-.5)*17,
+      scene,{transparent:true,opacity:.34,emissive:0xbae6fd,emissiveIntensity:.4});
+      m.scale.y=.45;mist.push({m,ph:i*.8});}                             // cryo vapour ground fog
+    /* tank farm: vertical + horizontal cryo tanks, piping, cooling tower */
+    const tanks=[];
+    for(let i=0;i<8;i++){const x=CX+18+(i%4)*11,z=CZ+34+Math.floor(i/4)*13;
+      eCyl(4.2,15,0xe8eef4,x,7.5,z,{metalness:.75,roughness:.25});
+      const cap=eSph(4.2,0xd7e3ee,x,15,z,{metalness:.75});cap.scale.y=.55;
+      tanks.push([x,z]);}
+    for(let i=0;i<5;i++){const x=CX+20+i*12,z=CZ+58;
+      const h=eCyl(3.2,10,0xdfe9f2,x,3.6,z,{metalness:.75,roughness:.25});
+      h.rotation.z=Math.PI/2;eBox(1.2,2.4,4.4,0x64748b,x-3,1.2,z);eBox(1.2,2.4,4.4,0x64748b,x+3,1.2,z);}
+    tanks.forEach(([x,z])=>{const pipe=eCyl(.42,Math.abs(x-SX),0xcbd5e1,(x+SX)/2,1.1,z,{metalness:.85});
+      pipe.rotation.z=Math.PI/2;
+      eCyl(.75,1.6,0xdc2626,x,1.6,z-4.8,{metalness:.6});});              // valves
+    eCyl(6,13,0xb8c4d0,CX+62,6.5,CZ+30,{metalness:.5,roughness:.5});    // cooling tower
+    eCyl(4.6,2,0xeaf7ff,CX+62,13.8,CZ+30,{transparent:true,opacity:.5,emissive:0xbae6fd,emissiveIntensity:.5});
+    const tankSign=signPlane('儲槽農場 TANK FARM','#0b2a4a','#bae6fd',17,2.3);
+    tankSign.position.set(CX+36,18,CZ+40);
+    /* Highway 4 manufacturing: Mega Bay 1&2, Starfactory, Rocket Garden */
+    function megaBay(x,z,txt){
+      eBox(30,34,24,0xe8e8e8,x,17,z,{roughness:.55,metalness:.35});
+      for(let i=0;i<7;i++)eBox(30.5,2.4,24.5,i%2?0x111827:0xf8fafc,x,3+i*4.8,z,{roughness:.6});
+      eBox(17,22,.6,0x334155,x,11,z+12.3,{metalness:.6});                // sliding door
+      eBox(15,19,.4,0x9fd8ff,x,10.5,z+12.7,{transparent:true,opacity:.4,emissive:0xffc46b,emissiveIntensity:.7});
+      const seg=eCyl(4,15,0xd7e3ee,x,8,z+15.5,stainless);               // segment being hoisted
+      eBox(20,1,1,0xf59e0b,x,27,z+15.5,{metalness:.7});                 // bridge crane
+      [-1,1].forEach(sd=>eCyl(.09,11,0x334155,x+sd*3.4,21.5,z+15.5,{metalness:.7}));
+      const s=signPlane(txt,'#111827','#ffffff',17,2.4);s.position.set(x,37,z+8);}
+    megaBay(CX-46,CZ-34,'MEGA BAY 1');megaBay(CX-8,CZ-36,'MEGA BAY 2');
+    eBox(52,15,26,0xdfe5ec,CX+42,7.5,CZ-34,{roughness:.5,metalness:.4}); // Starfactory
+    eBox(53,1.2,27,0x2563eb,CX+42,15.6,CZ-34,{metalness:.5,emissive:0x2563eb,emissiveIntensity:.45});
+    const sfSign=signPlane('SPACEX STARFACTORY','#1d4ed8','#ffffff',26,3);
+    sfSign.position.set(CX+42,19,CZ-22);
+    for(let i=0;i<8;i++)eBox(5,7,.35,0x9fd8ff,CX+22+i*5.8,4.5,CZ-20.8,
+      {transparent:true,opacity:.6,emissive:0xffc46b,emissiveIntensity:.65});
+    // Rocket Garden: rings, nosecones, engines on display
+    for(let i=0;i<5;i++){const x=CX+14+i*11,z=CZ-14;
+      if(i%2){const ring=eCyl(4.3,6.5,0xd7e3ee,x,3.4,z,stainless);}
+      else{const nc=eCone(4.3,12,0xe2ecf5,x,6.2,z,stainless);}
+      eBox(9.6,.6,9.6,0x64748b,x,.3,z);}
+    const rgSign=signPlane('ROCKET GARDEN 火箭花園','#111827','#fde68a',18,2.3);
+    rgSign.position.set(CX+36,13.5,CZ-14);
+    // crawler crane + SPMT transporter carrying a segment (moving)
+    const crane=new THREE.Group();town.add(crane);
+    box(9,2.2,6,0xf59e0b,0,1.6,0,crane,{metalness:.55});
+    [-1,1].forEach(sd=>box(9.6,1.3,1.5,0x1f2937,0,.65,sd*2.6,crane));
+    const boom=box(.9,34,.9,0xf59e0b,3.4,17,0,crane,{metalness:.6});boom.rotation.z=-.42;
+    crane.position.set(CX-58,0,CZ+2);
+    const spmt=new THREE.Group();town.add(spmt);
+    box(15,1.1,5.4,0x334155,0,1.15,0,spmt,{metalness:.6});
+    for(let i=0;i<6;i++)[-1,1].forEach(sd=>{const w=cyl(.72,.72,.5,0x111827,-6+i*2.4,.72,sd*2.75,spmt);
+      w.rotation.x=Math.PI/2;});
+    const load=cyl(3.6,3.6,12,0xd7e3ee,0,5.4,0,spmt,stainless);load.rotation.z=Math.PI/2;
+    /* people: hi-vis engineers, golf carts, control tablets, tourists */
+    const crew=[];
+    for(let i=0;i<26;i++){
+      const p=person(CX-58+Math.random()*124,CZ-24+Math.random()*76,cols[i%10],.96);
+      box(.78,.85,.55,i%2?0xfacc15:0xfb923c,0,1.02,0,p.g,{emissive:i%2?0xfacc15:0xfb923c,emissiveIntensity:.35}); // hi-vis vest
+      sph(.44,i%3?0xf8fafc:0xfacc15,0,1.94,0,p.g);                       // hard hat
+      if(i%5===0)box(.62,.45,.1,0x111827,.55,1.25,.3,p.g);               // tablet
+      p.tx=p.g.position.x;p.tz=p.g.position.z;p.pauseT=Math.random()*3;crew.push(p);}
+    const carts=[];
+    for(let i=0;i<4;i++){const g=new THREE.Group();town.add(g);
+      box(3.4,.8,1.9,0xf8fafc,0,.75,0,g);box(3,.16,2,0x334155,0,2.15,0,g);
+      [-1.2,1.2].forEach(dx=>[-1,1].forEach(sd=>{const w=cyl(.42,.42,.3,0x111827,dx,.42,sd*.95,g);
+        w.rotation.x=Math.PI/2;}));
+      sph(.34,0xffd9c2,-.5,1.55,0,g);box(.6,.7,.45,0xfacc15,-.5,1.1,0,g);
+      carts.push({g,ph:i*2.1});}
+    for(let i=0;i<10;i++){const p=person(CX-52+i*5.2,CZ+62,cols[(i+2)%10],i%4===3?.7:.95);
+      p.g.rotation.y=Math.PI;p.armR.rotation.x=-2.2;p.armL.rotation.x=-2.2;
+      if(i%3===0){for(let l=0;l<3;l++){const leg=eCyl(.06,2.2,0x111827,
+        CX-52+i*5.2+Math.cos(l*2.1)*.6,1.1,CZ+60.4+Math.sin(l*2.1)*.6,{metalness:.6});
+        leg.rotation.z=Math.cos(l*2.1)*.35;}}}                            // tourist tripods
+    wander(CX,CZ+58,110,12,18,'在 Starbase 海灘觀景拍照');
+    venueSign('G6 SpaceX Starbase 星艦基地',CX,CZ+70,0,'#111827','#ffffff');
+    CITY.updaters.push((dt,t)=>{
+      mist.forEach(m=>{m.m.position.x+=Math.sin(t*.5+m.ph)*dt*1.6;
+        m.m.material.opacity=.26+Math.sin(t*1.3+m.ph)*.12;});
+      const f=(t*.016)%2,dir=f<1?1:-1;
+      spmt.position.set(dir>0?CX-58+f*112:CX+54-(f-1)*112,.15,CZ-6+(dir>0?2.4:-2.4));
+      spmt.rotation.y=dir>0?0:Math.PI;
+      carts.forEach(c=>{const a=t*.14+c.ph;
+        c.g.position.set(CX+Math.cos(a)*52,.15,CZ+14+Math.sin(a)*34);
+        c.g.rotation.y=-a;});
+      crew.forEach(p=>{const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
+        if(p.pauseT>0){p.pauseT-=dt;p.armR.rotation.x=-1.6+Math.sin(t*3+p.ph)*.4;}
+        else if(d<.6){p.pauseT=1+Math.random()*4;
+          p.tx=CX-58+Math.random()*124;p.tz=CZ-24+Math.random()*76;}
+        else{p.g.position.x+=dx/d*dt*2.1;p.g.position.z+=dz/d*dt*2.1;
+          p.g.rotation.y=Math.atan2(dx,dz);walkPose(p,t,7.2,.52);}});
+      window.__starbase={region:'G6',replaced:'mega baseball stadium',removed,
+        towerM:146,shipM:121,chopsticks:true,olm:true,tanks:13,
+        megaBays:2,starfactory:true,rocketGarden:true,crew:crew.length,
+        center:[CX,CZ],tower:[TX,TZ],ship:[SX,SZ]};
+    });
+    // region list: G6 renamed Starbase, view buttons
+    listEl.querySelectorAll('button').forEach(b=>{
+      if(b.textContent.startsWith('G6 ')){b.textContent='G6 SpaceX Starbase 星艦基地 · 南方海岸';
+        b.onclick=()=>{camGoal={pos:new THREE.Vector3(CX+96,92,CZ+128),tgt:new THREE.Vector3(CX,16,CZ)};};}
+      if(b.textContent.startsWith('H6 '))b.remove();});
+    const gi=window.__regionCodes.findIndex(r=>r.code==='H6');
+    if(gi>=0)window.__regionCodes.splice(gi,1);
+    const gr=window.__regionCodes.find(r=>r.code==='G6');
+    if(gr){gr.name='SpaceX Starbase 星艦基地';gr.x=CX;gr.z=CZ;}
+    [['G6 發射台仰望',SX+34,7,SZ+44,SX,52,SZ],
+     ['G6 工廠漫遊',CX+8,14,CZ+16,CX-24,12,CZ-34],
+     ['G6 全基地鳥瞰',CX+96,92,CZ+128,CX,16,CZ]].forEach(([txt,px,py,pz,tx,ty,tz])=>{
+      const b=document.createElement('button');
+      b.textContent=txt+' · 南方海岸';
+      b.style.cssText='display:block;width:100%;text-align:left;background:rgba(17,24,39,.6);'+
+        'color:#e2e8f0;border:0;border-bottom:1px solid rgba(148,163,184,.45);'+
         'padding:6px 7px;font-size:12.5px;cursor:pointer;border-radius:6px;font-weight:700';
       b.addEventListener('click',()=>{camGoal={pos:new THREE.Vector3(px,py,pz),
         tgt:new THREE.Vector3(tx,ty,tz)};});
