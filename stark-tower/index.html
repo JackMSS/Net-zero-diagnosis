@@ -13789,118 +13789,363 @@ addEventListener('resize',()=>{
       addVenue(x,z+14,'到'+name+'活動',3);
       newRegions.push(code);
     }
-    // F1 rain garden: pond, boardwalk, reeds, ducks, rain chain
-    (function rainGarden(){const x=-178,z=-14;pad(x,z,40,32,0x4d8f57);
-      path(x+24,z,10,5);
-      const pond=eCyl(9.5,.3,0x2e7fa8,x,.2,z,{roughness:.15,emissive:0x155e75,emissiveIntensity:.55});
-      pond.scale.z=.72;
-      for(let i=0;i<16;i++){const a=i/16*Math.PI*2;
-        eCyl(.07,2.1,0x65a30d,x+Math.cos(a)*9.8,1.05,z+Math.sin(a)*7.1,{roughness:1});
-        eSph(.3,0xa3b86b,x+Math.cos(a)*9.8,2.2,z+Math.sin(a)*7.1);}
-      for(let i=0;i<7;i++)eBox(2.2,.22,1.1,0x9a5a2e,x-8+i*2.7,.5,z+8.6,{roughness:.9});
-      const ducks=[];
-      for(let i=0;i<4;i++){const g=new THREE.Group();town.add(g);
-        const bd=new THREE.Mesh(_geo.sph,mat(0xf8fafc,{roughness:.8}));
-        bd.scale.set(.55,.42,.75);bd.position.y=.35;g.add(bd);
-        const hd=new THREE.Mesh(_geo.sph,mat(i?0xf8fafc:0x16a34a,{roughness:.8}));
-        hd.scale.setScalar(.3);hd.position.set(0,.78,.55);g.add(hd);
-        box(.34,.12,.4,0xf59e0b,0,.72,.88,g);ducks.push({g,ph:i*1.7});}
-      const watchers=[actor(x-4,z+10.5,0x06b6d4),actor(x+3,z+10.5,0xec4899,.72)];
-      watchers.forEach(w=>w.g.rotation.y=Math.PI);
-      wander(x,z+11,26,5,6,'在雨水花園散步');
-      newRegion('F1','雨水花園','西邊',x,z,'#164e63','#cffafe');
-      sys('F1 雨水花園',x,z,(dt,t)=>{ducks.forEach((d,i)=>{
-          const a=t*.22+d.ph;
-          d.g.position.set(x+Math.cos(a)*(5.5-i*.7),.32+Math.sin(t*2.4+d.ph)*.06,
-            z+Math.sin(a)*(3.9-i*.5));
-          d.g.rotation.y=-a;});
-        watchers.forEach((w,i)=>w.armR.rotation.x=-2.2+Math.sin(t*3.4+i*2)*.4);});
-    })();
-    // G1 community garden + greenhouse
-    (function greenhouse(){const x=-178,z=44;pad(x,z,40,32,0x5b8c3e);path(x+24,z,10,5);
-      eBox(20,5.4,13,0xbae6fd,x-6,2.7,z-4,
-        {transparent:true,opacity:.42,emissive:0x7dd3fc,emissiveIntensity:.35,roughness:.12});
-      const roof=eBox(21,.24,14.4,0xe0f2fe,x-6,5.9,z-4,
-        {transparent:true,opacity:.55,roughness:.12});roof.rotation.z=.1;
-      for(let i=0;i<6;i++)eBox(.22,5.6,.22,0x64748b,x-15+i*3.6,2.8,z+2.6,{metalness:.6});
-      sign('溫室 GREENHOUSE',x-6,4.6,z+3,13,'#14532d','#dcfce7');
-      for(let r=0;r<4;r++){eBox(15,.4,2.4,0x6b4226,x+10,.3,z-9+r*5.4,{roughness:1});
-        for(let i=0;i<7;i++)eSph(.55,[0x84cc16,0xef4444,0xf59e0b,0x22c55e][r],
-          x+4+i*2.1,.92,z-9+r*5.4,{roughness:.95});}
-      const gardeners=[];
-      for(let i=0;i<5;i++){const p=actor(x+5+i*3,z-6+(i%3)*5.4,cols[i*2%10]);
-        p.g.rotation.y=Math.PI;gardeners.push(p);}
-      const spray=eCone(1.3,4.2,0xbae6fd,x+10,1.7,z-1,
-        {transparent:true,opacity:.36,emissive:0x7dd3fc,emissiveIntensity:.6,depthWrite:false});
-      spray.rotation.x=Math.PI;
-      wander(x,z+11,30,6,7,'在社區農園種菜');
-      newRegion('G1','社區農園與溫室','西邊',x,z,'#365314','#ecfccb');
-      sys('G1 社區農園溫室',x,z,(dt,t)=>{
-        gardeners.forEach((p,i)=>{p.g.rotation.x=.42+Math.sin(t*1.7+i*1.9)*.16;
-          p.armR.rotation.x=-1.5+Math.sin(t*3.1+i)*.55;
-          p.armL.rotation.x=-1.1+Math.cos(t*2.7+i)*.4;});
-        spray.position.x=x+10+Math.sin(t*.55)*6.5;
-        spray.scale.set(1+Math.sin(t*8)*.14,1,1);});
-    })();
-    // H1 pet agility park
-    (function petPark(){const x=-178,z=96;pad(x,z,40,32,0x57a047);path(x+24,z,10,5);
-      for(let i=0;i<8;i++){eBox(.16,1.3,.16,0x94a3b8,x-18+i*5.2,.65,z-14,{metalness:.5});
-        eBox(.16,1.3,.16,0x94a3b8,x-18+i*5.2,.65,z+14,{metalness:.5});}
-      eBox(37,.12,.12,0xcbd5e1,x,1.3,z-14);eBox(37,.12,.12,0xcbd5e1,x,1.3,z+14);
-      const hoop=eMesh(_geo.torus,0xf97316,x-9,1.7,z-5,1.7,1.7,1.7,
-        {emissive:0xea580c,emissiveIntensity:.5});hoop.scale.z=.14;
-      eBox(6,.35,1.7,0x2563eb,x+2,.75,z+3).rotation.z=.3;
-      eBox(6,.35,1.7,0xdc2626,x+9,1.15,z+3);
-      for(let i=0;i<6;i++)eCyl(.13,1.5,i%2?0xf8fafc:0x2563eb,x-13+i*2.3,.75,z+8);
-      const tunnel=eCyl(1.05,5.5,0xfacc15,x+11,1.05,z-8,{roughness:.7});
-      tunnel.rotation.z=Math.PI/2;
-      const dogs=[];
-      for(let i=0;i<4;i++){const g=new THREE.Group();town.add(g);
-        const c=[0xb08954,0xf8fafc,0x334155,0xd6a35c][i];
-        box(.62,.55,1.25,c,0,.62,0,g,{roughness:.9});
-        const hd=new THREE.Mesh(_geo.sph,mat(c,{roughness:.9}));
-        hd.scale.setScalar(.36);hd.position.set(0,.95,.78);g.add(hd);
-        box(.3,.22,.42,0x9a3412,0,.85,1.12,g);
-        [[-.22,.42],[.22,.42],[-.22,-.42],[.22,-.42]].forEach(([lx,lz])=>
-          cyl(.09,.09,.55,c,lx,.28,lz,g));
-        const tail=cyl(.06,.08,.7,c,0,.95,-.78,g);tail.rotation.x=-.8;
-        dogs.push({g,tail,ph:i*1.9});}
-      const owners=[];
-      for(let i=0;i<4;i++)owners.push(actor(x-12+i*8,z+11,cols[i*2%10]));
-      wander(x,z+11,30,5,6,'帶寵物來公園');
-      newRegion('H1','寵物敏捷公園','西邊',x,z,'#713f12','#fef9c3');
-      const course=[[-15,-5],[-9,-5],[2,3],[9,3],[11,-8],[0,8],[-13,8]];
-      sys('H1 寵物敏捷公園',x,z,(dt,t)=>{dogs.forEach((d,i)=>{
-          const f=((t*.055+i*.27)%1)*course.length;
-          const a=course[Math.floor(f)%course.length],b=course[(Math.floor(f)+1)%course.length];
-          const u=f%1;
-          d.g.position.set(x+a[0]+(b[0]-a[0])*u,
-            Math.abs(Math.sin(t*6+d.ph))*.34,z+a[1]+(b[1]-a[1])*u);
-          d.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
-          d.tail.rotation.z=Math.sin(t*9+d.ph)*.55;});
-        owners.forEach((o,i)=>{o.armR.rotation.x=-2.6+Math.sin(t*4.6+i)*.5;});});
-    })();
-    // I1 observatory SW corner (low dome, no centre blockage)
-    (function observatory(){const x=-178,z=150;pad(x,z,40,32,0x3d6b4f);path(x+24,z,10,5);
-      eCyl(7.5,6,0xe8e2d4,x,3,z-3,{roughness:.7});
-      const dome=eSph(7.6,0xcbd5e1,x,6.1,z-3,{metalness:.55,roughness:.3});
-      dome.scale.y=.72;
-      const slit=eBox(2.6,.5,10,0x1e293b,x,10.6,z-5.5);slit.rotation.x=.5;
-      const scope=eCyl(.85,8.5,0x334155,x,8.6,z-6.5,{metalness:.7,roughness:.3});
-      scope.rotation.x=.72;
-      eCyl(1.05,1.1,0x0ea5e9,x,11.6,z-9.6,{metalness:.6,emissive:0x38bdf8,emissiveIntensity:.7})
-        .rotation.x=.72;
-      sign('天文台 OBSERVATORY',x,4.8,z+5,15,'#1e1b4b','#e0e7ff');
-      for(let i=0;i<5;i++){const tx=x-14+i*7;
-        eCyl(.09,2.2,0x475569,tx,1.1,z+10,{metalness:.6});
-        const sc=eCyl(.34,2.8,0x1f2937,tx,2.7,z+10.8,{metalness:.6});sc.rotation.x=.8;
-        const kid=actor(tx+1.4,z+11.4,cols[i*2%10],i%2?.72:1);
-        kid.g.rotation.y=Math.PI;kid.armR.rotation.x=-2.5;}
-      wander(x,z+12,30,5,6,'在天文台觀星');
-      newRegion('I1','西南天文台','西南角',x,z,'#1e1b4b','#e0e7ff');
-      sys('I1 西南天文台',x,z,(dt,t)=>{
-        scope.rotation.x=.72+Math.sin(t*.11)*.14;
-        dome.rotation.y=Math.sin(t*.07)*.5;});
+    // F1/G1/H1/I1 west strip REMOVED (rain garden/greenhouse/pet park/
+    // observatory) -> NEW YORK TIMES SQUARE (Jack 2026-12-28): bowtie
+    // Broadway x 7th Ave, urban canyon along the west boundary, towers
+    // hard against the west edge so the town centre stays unobstructed.
+    (function timesSquare(){
+      const CX=-178;
+      pad(CX,68,46,208,0x2a2f38);                       // plaza stone base
+      // pedestrian plaza slab joints (east side)
+      for(let z=-28;z<=164;z+=8)eBox(13,.06,.22,0x454e5e,-163.5,.2,z);
+      for(let x=-169;x<=-158;x+=3.6)eBox(.22,.06,196,0x454e5e,x,.2,68);
+      // 7th Avenue (N-S) + Broadway diagonal crossing = bowtie
+      eBox(12,.22,208,0x171c24,-175,.14,68,{roughness:.55});            // wet asphalt
+      const bway=eBox(11,.24,224,0x1b212c,CX,.16,68,{roughness:.55});
+      bway.rotation.y=.30;
+      for(let z=-26;z<=162;z+=6){                                       // 7th Ave dashes
+        eBox(.3,.06,2.6,0xfacc15,-175,.3,z,{emissive:0xfacc15,emissiveIntensity:.5});
+        eBox(.3,.06,2.6,0xf8fafc,-180.6,.3,z+3,{emissive:0xe5e7eb,emissiveIntensity:.35});
+        eBox(.3,.06,2.6,0xf8fafc,-169.4,.3,z+3,{emissive:0xe5e7eb,emissiveIntensity:.35});}
+      for(let s=-104;s<=104;s+=6){                                      // Broadway dashes
+        const bx=CX+Math.sin(.30)*s,bz=68+Math.cos(.30)*s;
+        const d=eBox(.3,.06,2.6,0xfacc15,bx,.32,bz,
+          {emissive:0xfacc15,emissiveIntensity:.5});d.rotation.y=.30;}
+      [-8,68,140].forEach(cz=>{                                         // crosswalks
+        for(let i=0;i<7;i++)eBox(1.15,.06,3.6,0xf8fafc,-180.4+i*1.8,.3,cz,
+          {emissive:0xe5e7eb,emissiveIntensity:.4});});
+      // wet-road neon reflection streaks
+      const streaks=[];
+      [[-186,30,0xec4899],[-164,58,0x38bdf8],[-186,96,0xfacc15],
+       [-164,122,0xa855f7],[-186,140,0x22c55e]].forEach(([x,z,c])=>{
+        const s=eBox(3.2,.05,15,c,x,.34,z,{transparent:true,opacity:.3,
+          emissive:c,emissiveIntensity:1.1,depthWrite:false});
+        s.material=s.material.clone();streaks.push(s);});
+
+      const ads=[];      // {mesh,texts,bg,fg,idx} cycling LED billboards
+      const glows=[];    // cloned emissive materials, hue-cycling
+      function adSign(texts,x,y,z,w,h,bg,fg,ry){
+        const bk=eBox(w+.5,h+.5,.3,0x0b0f16,x-Math.sin(ry)*.2,y,
+          z-Math.cos(ry)*.2,{metalness:.5,roughness:.4});
+        bk.rotation.y=ry;
+        const m=signPlane(texts[0],bg,fg,w,h);
+        m.position.set(x,y,z);m.rotation.y=ry;
+        ads.push({mesh:m,texts,bg,fg,idx:0,w,h});return m;}
+      function glowPanel(w,h,d,c,x,y,z,ry=0){
+        const m=eBox(w,h,d,c,x,y,z,{emissive:c,emissiveIntensity:1.5,roughness:.3});
+        m.material=m.material.clone();m.rotation.y=ry;glows.push(m.material);return m;}
+      function tower(x,z,w,d,h,c,strip){
+        eBox(w,h,d,c,x,h/2,z,{roughness:.6,metalness:.25});
+        eBox(w+.7,.8,d+.7,0x1f2937,x,h+.4,z,{metalness:.5});            // parapet
+        for(let i=0;i<4;i++)                                            // lit window strips
+          eBox(.5,h*.82,.18,strip,x-w/2+1.4+i*(w-2.8)/3,h*.46,z+d/2+.1,
+            {emissive:strip,emissiveIntensity:.55});
+        for(let i=0;i<3;i++)
+          eBox(.18,h*.82,.5,strip,x+w/2+.1,h*.46,z-d/2+1.6+i*(d-3.2)/2,
+            {emissive:strip,emissiveIntensity:.55});
+        eBox(w*.4,2.2,d*.4,0x334155,x,h+1.8,z,{metalness:.5});}         // rooftop plant
+
+      /* west-edge skyscraper canyon (tall, against boundary) */
+      tower(-193,-16,13,26,44,0x3b4252,0x9fd8ff);
+      tower(-193,16,13,30,56,0x2e3444,0xffe9a8);
+      tower(-193,50,13,28,40,0x454b5c,0x9fd8ff);
+      tower(-193,116,13,30,52,0x333a4a,0xffd7f0);
+      tower(-193,146,13,24,38,0x3b4252,0x9fd8ff);
+      /* east-side lower blocks (theatre row, no centre blockage) */
+      tower(-160.5,6,9,26,20,0x5c4a3a,0xffe9a8);
+      tower(-160.5,128,9,26,22,0x4a4238,0x9fd8ff);
+
+      /* NASDAQ cylindrical curved mega-screen (west, z=84) */
+      eCyl(6.4,30,0x27324a,-191,15,84,{metalness:.4,roughness:.45});
+      const nasdaq=new THREE.Mesh(
+        new THREE.CylinderGeometry(6.65,6.65,22,20,1,true,-.4,2.2),
+        new THREE.MeshStandardMaterial({color:0x0ea5e9,emissive:0x0284c7,
+          emissiveIntensity:1.15,roughness:.25,side:THREE.DoubleSide}));
+      nasdaq.position.set(-191,16,84);town.add(nasdaq);
+      glows.push(nasdaq.material);
+      adSign(['NASDAQ','DOW +1.24%','S&P 500 ▲','TIMES SQ'],-184.2,26,84,13,4.4,
+        '#082f49','#7dd3fc',Math.PI/2);
+      /* Marriott Marquis wide banner + American Eagle wall (east) */
+      adSign(['MARRIOTT MARQUIS','TIMES SQUARE NYC','★ BROADWAY ★'],
+        -165.4,17,104,17,5,'#450a0a','#fda4af',-Math.PI/2);
+      glowPanel(.4,11,15,0x2563eb,-165.6,10,104);
+      adSign(['AMERICAN EAGLE','AE • NYC','NEW DROP'],-165.6,13,30,14,4.6,
+        '#172554','#bfdbfe',-Math.PI/2);
+      /* west billboard stack */
+      adSign(['TIMES SQUARE','NEW YORK CITY','★ 42ND ST ★'],-186.2,30,16,15,6,
+        '#500724','#fbcfe8',Math.PI/2);
+      adSign(['BROADWAY','THE LION KING','WICKED'], -186.2,24,50,14,5.4,
+        '#052e16','#86efac',Math.PI/2);
+      adSign(['NYC ★ NYC','I ♥ NEW YORK','TIMES SQUARE'],-186.2,27,116,15,5.6,
+        '#3b0764','#e9d5ff',Math.PI/2);
+      adSign(['2027','HAPPY NEW YEAR','BALL DROP'],-186.2,22,146,13,5,
+        '#451a03','#fde68a',Math.PI/2);
+      glowPanel(.4,8,20,0xec4899,-186.3,16,16);
+      glowPanel(.4,7,18,0x06b6d4,-186.3,13,50);
+      glowPanel(.4,8,20,0xf59e0b,-186.3,15,116);
+      glowPanel(.4,6,14,0x22c55e,-165.7,7,30);
+
+      /* One Times Square: narrow wedge, screens floor-to-roof, ball tower */
+      const ots=eBox(11,46,17,0x2b303c,-178,23,154,{roughness:.5,metalness:.3});
+      ots.rotation.y=.30;
+      [[34,'ONE TIMES SQ'],[27,'TIMES SQUARE'],[20,'★ 2027 ★'],[13,'NEW YORK'],
+       [6.5,'BROADWAY']].forEach(([y,tx],i)=>{
+        adSign([tx,'TIMES SQUARE','★ NYC ★'],-178,y,145.2,10.5,5.6,
+          ['#7f1d1d','#082f49','#500724','#052e16','#451a03'][i],
+          ['#fecaca','#7dd3fc','#fbcfe8','#86efac','#fde68a'][i],Math.PI);});
+      adSign(['ONE TIMES SQUARE','BALL DROP ★'],-172.2,30,154,13,5,
+        '#111827','#ffd76a',Math.PI/2);
+      eCyl(.22,9,0x94a3b8,-178,50.5,154,{metalness:.8,roughness:.3});   // ball pole
+      const ball=eSph(1.9,0xfde68a,-178,54,154,
+        {emissive:0xf59e0b,emissiveIntensity:2.2,metalness:.6,roughness:.2});
+      ball.material=ball.material.clone();
+      const ballRing=eMesh(_geo.torus,0xffd76a,-178,54,154,2.6,2.6,2.6,
+        {emissive:0xf59e0b,emissiveIntensity:1.6});
+      ballRing.rotation.x=Math.PI/2;
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2;                     // ball crystals
+        eSph(.3,cols[i%10],-178+Math.cos(a)*1.75,54+Math.sin(a)*1.2,
+          154+Math.sin(a)*1.75,{emissive:cols[i%10],emissiveIntensity:1.8});}
+
+      /* TKTS red stairs + Duffy Square (north end) */
+      for(let i=0;i<9;i++)
+        eBox(13,.85,2.1,0xdc2626,-183,.45+i*.85,-2-i*2.05,
+          {emissive:0xb91c1c,emissiveIntensity:.55,roughness:.35});
+      eBox(13,1.1,3,0x991b1b,-183,8.2,-20.5,{emissive:0xdc2626,emissiveIntensity:.7});
+      adSign(['TKTS','BROADWAY TICKETS','半價票亭'], -183,3.4,1.2,11,3.4,
+        '#7f1d1d','#fecaca',0);
+      sign('達菲廣場 DUFFY SQUARE',-170,5.5,-12,15,'#7f1d1d','#fecaca',-Math.PI/2);
+      const stairFans=[];
+      for(let i=0;i<16;i++){const r=i%4;
+        const p=actor(-187.5+(i%4)*3.1,-3.5-r*4.1,cols[i%10],i%6===5?.72:1);
+        p.g.position.y=1.15+r*1.7;p.g.rotation.y=0;
+        p.legL.rotation.x=-1.35;p.legR.rotation.x=-1.35;stairFans.push(p);}
+      [[-168,-16],[-168,-6]].forEach(([x,z],i)=>{                       // bronze statues
+        eBox(1.8,2.2,1.8,0x57534e,x,1.1,z,{roughness:.8});
+        const st=actor(x,z,0x8a6d3b);st.g.position.y=2.2;
+        st.g.rotation.y=-Math.PI/2;st.armR.rotation.x=i?-2.9:-1.4;});
+
+      /* Broadway theatres: brick, bulb marquees, musical posters */
+      const shows=[['THE LION KING 獅子王','#451a03','#fde68a',44],
+        ['WICKED 魔法壞女巫','#052e16','#86efac',62],
+        ['HAMILTON 漢密爾頓','#172554','#bfdbfe',80],
+        ['CHICAGO 芝加哥','#450a0a','#fda4af',122]];
+      const marqueeBulbs=[];
+      shows.forEach(([name,bg,fg,z])=>{
+        eBox(8,13,15,0x7c4a3a,-160.5,6.5,z,{roughness:.85});            // brick theatre
+        eBox(8.6,.7,15.6,0x57534e,-160.5,13.3,z);
+        const mq=eBox(4.6,.5,11,0x7f1d1d,-166,5.6,z,
+          {emissive:0x991b1b,emissiveIntensity:.8});
+        adSign([name,'★ BROADWAY ★','NOW PLAYING'],-166,8.6,z,10.5,3.6,bg,fg,
+          -Math.PI/2);
+        for(let i=0;i<9;i++){const b=eSph(.21,0xffe9a8,-168.2,5.35,z-4.8+i*1.2,
+          {emissive:0xffc46b,emissiveIntensity:2});
+          b.material=b.material.clone();marqueeBulbs.push(b.material);}
+        for(let i=0;i<4;i++)eBox(.16,3.4,1.7,cols[(i+z)%10],-164.4,2.4,z-5.4+i*3.6,
+          {emissive:cols[(i+z)%10],emissiveIntensity:.4});               // poster cases
+        queueAt(-166.8,z+5.6,4,-Math.PI/2,1,1.6);                       // theatre queue
+      });
+
+      /* street furniture: hot-dog/pretzel carts, newsstand, steam, subway */
+      const steamPuffs=[];
+      [[-166,18,'HOT DOGS 熱狗'],[-166,92,'PRETZELS 蝴蝶餅'],[-188,64,'HOT DOGS 熱狗']]
+      .forEach(([x,z,label])=>{
+        const cart=new THREE.Group();cart.position.set(x,0,z);town.add(cart);
+        box(3.4,1.6,2,0xc0c8d4,0,1.05,0,cart,{metalness:.75,roughness:.3});
+        box(3.8,.16,2.4,0xfacc15,0,2.7,0,cart,{emissive:0xf59e0b,emissiveIntensity:.4});
+        [-1.6,1.6].forEach(dx=>cyl(.06,.06,1.7,0x475569,dx,1.9,.9,cart,{metalness:.7}));
+        sign(label,x,3.6,z+1.3,9,'#713f12','#fef9c3');
+        const vendor=actor(x,z-1.8,0xf8fafc);vendor.g.rotation.y=0;
+        vendor.armR.rotation.x=-1.6;
+        queueAt(x+1.2,z+3.4,4,Math.PI,1,1.55);
+        for(let i=0;i<3;i++){const s=eCone(.5,1.8,0xf8fafc,x-.8+i*.8,2.6,z,
+          {transparent:true,opacity:.4,depthWrite:false});
+          s.material=s.material.clone();steamPuffs.push({s,ph:i*1.3+x});}});
+      eBox(4.5,2.8,3,0x14532d,-166,1.4,136,{roughness:.7});             // newsstand
+      sign('報刊亭 NEWS',-166,3.6,137.8,9,'#052e16','#86efac');
+      for(let i=0;i<6;i++)eBox(.9,1.15,.1,cols[i%10],-167.8+i*.75,1.5,137.6,
+        {emissive:cols[i%10],emissiveIntensity:.35});
+      [[-168,40],[-188,104]].forEach(([x,z])=>{                         // steam chimneys
+        for(let i=0;i<4;i++)eCyl(.85,1.05,i%2?0xf8fafc:0xf97316,x,.55+i*1.05,z,
+          {roughness:.6});
+        for(let i=0;i<3;i++){const s=eCone(1.1,4.6,0xf8fafc,x,6.2+i*1.6,z,
+          {transparent:true,opacity:.34,depthWrite:false});
+          s.material=s.material.clone();steamPuffs.push({s,ph:i*2.1+z,big:true});}});
+      [[-166,52],[-166,112]].forEach(([x,z])=>{                         // subway entrances
+        eBox(3.4,.3,6,0x1f2937,x,.18,z);
+        for(let i=0;i<5;i++)eBox(3,.14,.5,0x475569,x,.34,z-2.4+i*1.2,{metalness:.6});
+        [-1.9,1.9].forEach(dx=>{eCyl(.09,3.1,0x166534,x+dx,1.55,z-3.4,{metalness:.6});
+          eSph(.42,0x22c55e,x+dx,3.35,z-3.4,{emissive:0x22c55e,emissiveIntensity:1.7});});
+        sign('地鐵 SUBWAY',x,4.4,z-3.4,9,'#052e16','#86efac');});
+      for(let i=0;i<7;i++){const x=i%2?-167.5:-187.5,z=2+i*21;          // hydrants
+        eCyl(.3,.85,0xfacc15,x,.45,z,{emissive:0xf59e0b,emissiveIntensity:.35});
+        eSph(.3,0xfacc15,x,.95,z);}
+      for(let i=0;i<8;i++){const x=-163.5,z=8+i*19;                     // plaza tables
+        eCyl(.95,.14,0xcbd5e1,x,.95,z,{metalness:.7,roughness:.3});
+        eCyl(.09,.95,0x475569,x,.48,z,{metalness:.7});
+        if(i%2===0){const p=actor(x+1.5,z,cols[i%10]);p.g.position.y=.45;
+          p.g.rotation.y=-Math.PI/2;p.legL.rotation.x=-1.4;p.legR.rotation.x=-1.4;
+          p.armR.rotation.x=-1.1;}}
+
+      /* traffic: yellow cabs, double-decker, NYPD, truck on 7th Ave loop */
+      const traffic=[];
+      function cab(color){const g=vehicle(color,4.9,2.1,1.15,.9);
+        box(1.1,.34,.6,0x111827,0,2.62,.2,g,{emissive:0xfacc15,emissiveIntensity:.9});
+        signPlane;return g;}
+      for(let i=0;i<5;i++)traffic.push({g:cab(0xfacc15),s:i*74,speed:10.5});
+      const busG=vehicle(0xdc2626,9.5,2.6,2.1,.6,true);                // double-decker
+      box(2.66,1.5,6.4,0xb91c1c,0,4.1,-.6,busG);
+      for(let i=0;i<5;i++)box(.1,.8,1.05,0x9fd8ff,1.36,4.25,-3.2+i*1.35,busG,
+        {emissive:0x7dd3fc,emissiveIntensity:.6});
+      traffic.push({g:busG,s:180,speed:7.5});
+      const nypd=vehicle(0xf8fafc,5.1,2.15,1.15,.9);
+      box(2.2,.5,2.4,0x1e40af,0,1.25,-.4,nypd);
+      const nypdBeacon=beacon(nypd,0x2563eb,2.7);
+      traffic.push({g:nypd,s:268,speed:9});
+      const truckG=vehicle(0xe2e8f0,8.2,2.5,1.6,.9,true);
+      traffic.push({g:truckG,s:330,speed:7});
+      const LOOP=392;                                                   // rect perimeter
+      function loopPos(s){s=((s%LOOP)+LOOP)%LOOP;
+        if(s<188)return[-178.2,-24+s,0];                                // northbound lane
+        if(s<196)return[-178.2+(s-188)*.8,164,Math.PI/2];
+        if(s<384)return[-171.8,164-(s-196),Math.PI];                    // southbound
+        return[-171.8-(s-384)*.8,-24,-Math.PI/2];}
+      const lightHeads=[];
+      [[-180.8,62],[-169.2,74]].forEach(([x,z])=>{
+        eCyl(.11,5.6,0x334155,x,2.8,z,{metalness:.6});
+        eBox(.62,1.7,.62,0x111827,x,6.1,z);
+        [0xef4444,0xfacc15,0x22c55e].forEach((c,i)=>{
+          const lamp=eSph(.21,c,x+(x<-175? .36:-.36),6.65-i*.55,z,
+            {emissive:c,emissiveIntensity:.25});
+          lamp.material=lamp.material.clone();lightHeads.push({m:lamp.material,i});});});
+      /* delivery bikes */
+      const bikes=[];
+      for(let i=0;i<3;i++){const g=new THREE.Group();town.add(g);
+        box(.14,.14,1.9,0x111827,0,.85,0,g,{metalness:.5});
+        box(.8,.8,.8,0x16a34a,0,1.3,-.7,g,{emissive:0x16a34a,emissiveIntensity:.4});
+        [[-.85],[.85]].forEach(([wz])=>{
+          const wm=new THREE.Mesh(_geo.torus,mat(0x1f2937,{roughness:.8}));
+          wm.scale.set(.52,.52,.16);wm.position.set(0,.52,wz);wm.rotation.y=Math.PI/2;g.add(wm);});
+        const rider=actor(0,0,cols[i*3%10]);rider.g.position.y=.8;
+        rider.legL.rotation.x=-1.2;rider.legR.rotation.x=-1.2;
+        rider.armL.rotation.x=-1.2;rider.armR.rotation.x=-1.2;
+        bikes.push({g,rider,s:i*130+40,speed:13});}
+
+      /* high-density pedestrians + performers + costumed photo characters */
+      const walkers=[];
+      for(let i=0;i<14;i++){const p=actor(0,0,cols[i%10],i%7===6?.72:1);
+        const lane=-164.5-(i%3)*1.8;
+        walkers.push({p,run:walkRoute(p,[[lane,-18+i*3],[lane,150-i*4],
+          [lane-3.6,150-i*4],[lane-3.6,-18+i*3]],2.1+(i%4)*.45,
+          {0:2+(i%3),2:2},i%4)});}
+      for(let i=0;i<8;i++){const p=actor(0,0,cols[(i*3)%10]);
+        walkers.push({p,run:walkRoute(p,[[-188,10+i*16],[-166,16+i*16],
+          [-166,24+i*16],[-188,18+i*16]],1.9+(i%3)*.4,{1:3,3:3},i%4)});}
+      const selfies=[];
+      for(let i=0;i<7;i++){const p=actor(-166.5,6+i*20,cols[i%10]);
+        p.g.rotation.y=-Math.PI/2+ (i%2?.5:-.4);
+        box(.34,.5,.08,0x111827,.55,2.15,.3,p.g,{emissive:0x9fd8ff,emissiveIntensity:.8});
+        selfies.push(p);}
+      const characters=[];
+      [[-167,34,0xef4444],[-167,74,0x2563eb],[-167,118,0xfacc15]].forEach(([x,z,c],i)=>{
+        const p=actor(x,z,c,1.12);p.g.rotation.y=-Math.PI/2;
+        const head=eSph(.62,c,x,2.55,z,{roughness:.7});                 // mascot head
+        eSph(.16,0x111827,x-.5,2.7,z-.25);eSph(.16,0x111827,x-.5,2.7,z+.25);
+        if(i===1)eBox(.14,1.7,1.15,0xdc2626,x+.55,1.25,z,{roughness:.8}); // hero cape
+        queueAt(x-2.6,z+3.2,3,Math.PI/2,i%2?.72:1,1.5);                 // photo queue
+        characters.push({p,head});});
+      const performer=actor(-167,96,0xa855f7);performer.g.rotation.y=-Math.PI/2;
+      const crowdCircle=[];
+      for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+        const p=actor(-167+Math.cos(a)*4.2,96+Math.sin(a)*4.2,cols[i%10]);
+        p.g.rotation.y=Math.atan2(-Math.cos(a),-Math.sin(a));crowdCircle.push(p);}
+      /* mounted NYPD patrol */
+      const horse=new THREE.Group();town.add(horse);
+      box(.95,1.05,2.5,0x6b4226,0,1.55,0,horse,{roughness:.9});
+      const hHead=box(.5,.62,1.15,0x7a4a28,0,2.35,1.55,horse,{roughness:.9});
+      hHead.rotation.x=.5;
+      [[-.34,.95],[.34,.95],[-.34,-.95],[.34,-.95]].forEach(([lx,lz])=>
+        cyl(.13,.11,1.25,0x5c3a20,lx,.62,lz,horse));
+      const officer=actor(0,0,0x1e3a8a);officer.g.position.y=2.05;
+      officer.legL.rotation.x=-.9;officer.legR.rotation.x=-.9;
+      const horseRun=route(horse,[[-166,140],[-166,4],[-170,4],[-170,140]],3.4,
+        {0:5,2:5});
+      const neon=new THREE.PointLight(0xec4899,900,150,1.6);
+      neon.position.set(-176,26,68);scene.add(neon);
+      const neon2=new THREE.PointLight(0x38bdf8,700,130,1.6);
+      neon2.position.set(-176,22,10);scene.add(neon2);
+
+      wander(-166,68,10,150,10,'在時代廣場逛街拍照');
+      newRegion('F1','紐約時代廣場·達菲廣場紅色階梯','西邊',CX,-14,'#7f1d1d','#fecaca');
+      newRegion('G1','紐約時代廣場·百老匯劇院區','西邊',CX,44,'#451a03','#fde68a');
+      newRegion('H1','紐約時代廣場·巨型螢幕峽谷','西邊',CX,96,'#082f49','#7dd3fc');
+      newRegion('I1','紐約時代廣場·One Times Square 水晶球','西南',CX,150,'#3b0764','#e9d5ff');
+      let adTimer=0;
+      sys('紐約時代廣場',CX,68,(dt,t)=>{
+        const night=(CITY.period==='夜晚'||CITY.period==='黃昏');
+        const lightPhase=(t%14)<8?2:((t%14)<10?1:0);                    // green/yellow/red
+        lightHeads.forEach(({m,i})=>{m.emissiveIntensity=(i===lightPhase)?3.2:.22;});
+        traffic.forEach(v=>{
+          const[px,pz]=loopPos(v.s);
+          const nearCross=Math.abs(pz-68)<13&&Math.abs(px+175)<5;
+          const stop=lightPhase===0&&nearCross&&
+            ((px<-175&&pz<68)||(px>-175&&pz>68));
+          v.s+=v.speed*dt*(stop?.06:lightPhase===1&&nearCross?.45:1);
+          const[x,z,ry]=loopPos(v.s);
+          v.g.position.set(x,0,z);v.g.rotation.y=ry;});
+        nypdBeacon.material.emissiveIntensity=(Math.sin(t*10)>0)?3.4:.3;
+        bikes.forEach(b=>{b.s+=b.speed*dt;
+          const[x,z,ry]=loopPos(b.s+3);
+          b.g.position.set(x+2.6,0,z);b.g.rotation.y=ry;
+          b.rider.g.position.set(x+2.6,.8,z);b.rider.g.rotation.y=ry;
+          b.rider.legL.rotation.x=Math.sin(t*9+b.s)*.8;
+          b.rider.legR.rotation.x=-Math.sin(t*9+b.s)*.8;});
+        walkers.forEach(w=>w.run(dt,t));
+        stairFans.forEach((p,i)=>{p.armR.rotation.x=-2.3+Math.sin(t*2.6+p.ph)*.5;
+          p.armL.rotation.x=-.7+Math.cos(t*1.8+p.ph)*.3;});
+        selfies.forEach((p,i)=>{p.armR.rotation.x=-2.75+Math.sin(t*1.6+i)*.16;
+          p.g.rotation.y=-Math.PI/2+Math.sin(t*.5+i*1.7)*.45;});
+        characters.forEach(({p,head},i)=>{
+          p.armL.rotation.x=-2.7+Math.sin(t*3.4+i*2)*.55;
+          p.armR.rotation.x=-2.7+Math.cos(t*3.1+i)*.55;
+          p.g.position.y=Math.abs(Math.sin(t*3.4+i))*.14;
+          head.position.y=2.55+Math.abs(Math.sin(t*3.4+i))*.14;});
+        performer.armL.rotation.x=-2.9+Math.sin(t*4.6)*.6;
+        performer.armR.rotation.x=-2.9+Math.cos(t*4.2)*.6;
+        performer.g.rotation.y=-Math.PI/2+Math.sin(t*1.4)*.8;
+        crowdCircle.forEach((p,i)=>{p.armR.rotation.x=-2.4+Math.sin(t*4.8+p.ph)*.5;
+          p.armL.rotation.x=-2.4+Math.cos(t*4.5+p.ph)*.5;});
+        horseRun(dt,t);
+        officer.g.position.set(horse.position.x,2.05,horse.position.z);
+        officer.g.rotation.y=horse.rotation.y;
+        officer.armR.rotation.x=-1.2+Math.sin(t*2.2)*.3;
+        steamPuffs.forEach(({s,ph,big})=>{
+          const f=.75+Math.abs(Math.sin(t*1.7+ph))*.6;
+          s.scale.set(f,f*(big?1.25:1),f);
+          s.material.opacity=(big?.2:.26)+Math.abs(Math.sin(t*1.3+ph))*.22;});
+        adTimer+=dt;
+        if(adTimer>3.2){adTimer=0;                                      // rotate LED ads
+          ads.forEach(a=>{a.idx=(a.idx+1)%a.texts.length;
+            const old=a.mesh.material.map;
+            const s2=signPlane(a.texts[a.idx],a.bg,a.fg,a.w,a.h);
+            a.mesh.material.map=s2.material.map;a.mesh.material.needsUpdate=true;
+            town.remove(s2);if(old)old.dispose();});}
+        glows.forEach((m,i)=>{                                          // neon hue cycle
+          m.emissive.setHSL((t*.045+i*.13)%1,.85,night?.62:.5);
+          m.emissiveIntensity=night?1.9:1.15;});
+        streaks.forEach((s,i)=>{s.material.opacity=
+          (night?.42:.16)+Math.abs(Math.sin(t*2.4+i*1.6))*.3;});
+        marqueeBulbs.forEach((m,i)=>{m.emissiveIntensity=
+          ((Math.floor(t*3)+i)%2)?2.6:.5;});                            // chasing bulbs
+        const drop=(Math.sin(t*.14)+1)/2;                               // ball drop cycle
+        ball.position.y=54-drop*5.5;ballRing.position.y=ball.position.y;
+        ball.material.emissiveIntensity=1.8+Math.sin(t*6)*.7;
+        neon.intensity=night?1500:420;neon2.intensity=night?1100:320;
+      });
+      window.__timesSquare={regionCodes:['F1','G1','H1','I1'],
+        removed:['F1 雨水花園','G1 社區農園與溫室','H1 寵物敏捷公園','I1 西南天文台'],
+        bowtie:true,oneTimesSquare:true,tktsRedStairs:true,nasdaqCurved:true,
+        theatres:shows.length,taxis:5,doubleDecker:true,nypd:true,
+        mountedPolice:true,ballDrop:true,ads:ads.length};
     })();
     // I2 climbing wall + camp
     (function climbCamp(){const x=-128,z=158;pad(x,z,42,32,0x6f9a52);path(x,z-20,6,10);
