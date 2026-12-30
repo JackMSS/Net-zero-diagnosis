@@ -14206,7 +14206,7 @@ addEventListener('resize',()=>{
           (night?.42:.16)+Math.abs(Math.sin(t*2.4+i*1.6))*.3;});
         marqueeBulbs.forEach((m,i)=>{m.emissiveIntensity=
           ((Math.floor(t*3)+i)%2)?2.6:.5;});                            // chasing bulbs
-        const drop=(Math.sin(t*.14)+1)/2;                               // ball drop cycle
+        const drop=window.__nyeBallDrop!=null?window.__nyeBallDrop:(Math.sin(t*.14)+1)/2; // NYE-synced ball drop
         ball.position.y=54-drop*5.5;ballRing.position.y=ball.position.y;
         ball.material.emissiveIntensity=1.8+Math.sin(t*6)*.7;
         neon.intensity=night?1500:420;neon2.intensity=night?1100:320;
@@ -16528,6 +16528,375 @@ addEventListener('resize',()=>{
         gogoroSwap:true,greenZebra:true,littleGreenMan:true,
         bubbleTeaTourists:tourists.length,rainbowLights:true,
         expansion:'NW x-570..-334 z-296..-100',nothingRemoved:true};
+    })();
+
+
+    /* ---------- NEW YEAR'S EVE (Jack 2026-12-30): countdown timer,
+       Times Square ball drop synced to the big screens, town-wide
+       timed multi-site fireworks at night, Taipei 101 facade countdown
+       + light show + fireworks ring, residents gathering and cheering.
+       90s cycle: gathering 0-25, countdown 25-35 (10..1, ball drops),
+       celebration 35-65 (fireworks/confetti), afterglow 65-90.
+       ?nye=countdown|midnight starts at that phase; ?view=ts|101|plaza|
+       panorama frames a camera; HUD button re-triggers the countdown. */
+    (function newYearEve(){
+      const CYCLE=90;
+      let phaseOffset=18;                       // load: 7s gathering, then countdown
+      const qs=location.search||'';
+      if(qs.includes('nye=countdown'))phaseOffset=26;
+      if(qs.includes('nye=midnight'))phaseOffset=35.6;
+      if(qs.includes('nye='))window.__dayShift=.62;   // force night for the show
+      const views={ts:[[-102,54,50],[-178,32,150]],
+        '101':[[-338,72,-118],[-428,52,-222]],
+        plaza:[[40,25,90],[0,19,28]],
+        panorama:[[205,165,285],[-70,0,-50]]};
+      for(const k in views)if(qs.includes('view='+k)){
+        camera.position.set(...views[k][0]);controls.target.set(...views[k][1]);}
+
+      /* --- countdown screens (canvas, redrawn once per second) --- */
+      const screens=[];
+      function makeScreen(x,y,z,w,h,ry,title){
+        const cv=document.createElement('canvas');cv.width=640;cv.height=400;
+        const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+        const frame=eBox(w+.7,h+.7,.35,0x0b0f16,x-Math.sin(ry)*.25,y,
+          z-Math.cos(ry)*.25,{metalness:.55,roughness:.35});
+        frame.rotation.y=ry;
+        const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+          new THREE.MeshBasicMaterial({map:tex}));
+        m.position.set(x,y,z);m.rotation.y=ry;town.add(m);
+        const s={cv,tex,title,last:''};screens.push(s);return s;
+      }
+      makeScreen(-180.7,40.6,145.4,13,7.6,Math.PI+.3,'TIMES SQUARE');
+      makeScreen(-172.1,21,152.2,12.5,7,Math.PI/2+.3,'ONE TIMES SQUARE');
+      makeScreen(-428,57,-210.8,15.5,25,0,'TAIPEI 101');
+      makeScreen(-418.6,57,-222,13,22,Math.PI/2,'TAIPEI 101');
+      makeScreen(0,25,36,23,11.5,0,'STARK TOWN 跨年晚會');
+      [-9.5,9.5].forEach(dx=>eCyl(.32,19.5,0x334155,dx,9.75,35.4,{metalness:.65}));
+      function drawScreens(main,sub,flash){
+        const key=main+'|'+sub+'|'+(flash?1:0);
+        screens.forEach(s=>{
+          if(s.last===key)return;s.last=key;
+          const g=s.cv.getContext('2d');
+          const grad=g.createLinearGradient(0,0,0,400);
+          grad.addColorStop(0,flash?'#7c2d12':'#1e1b4b');
+          grad.addColorStop(.55,flash?'#b45309':'#6d28d9');
+          grad.addColorStop(1,flash?'#dc2626':'#0ea5e9');
+          g.fillStyle=grad;g.fillRect(0,0,640,400);
+          for(let i=0;i<46;i++){g.fillStyle='rgba(255,255,255,'+(.25+((i*37)%10)/16)+')';
+            g.beginPath();g.arc((i*149)%640,(i*83)%400,2.4,0,7);g.fill();}
+          g.strokeStyle='#ffd76a';g.lineWidth=10;g.strokeRect(8,8,624,384);
+          g.textAlign='center';g.textBaseline='middle';
+          g.fillStyle='#ffe9a8';g.font='bold 44px "PingFang TC","Microsoft JhengHei",sans-serif';
+          g.fillText(s.title,320,52);
+          g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=16;
+          g.fillStyle='#ffffff';
+          g.font='900 '+(main.length>4?104:196)+'px "PingFang TC","Microsoft JhengHei",sans-serif';
+          g.fillText(main,320,208);
+          g.shadowBlur=8;g.fillStyle='#ffd76a';
+          g.font='bold 47px "PingFang TC","Microsoft JhengHei",sans-serif';
+          g.fillText(sub,320,340);
+          s.tex.needsUpdate=true;
+        });
+      }
+
+      /* --- Taipei 101 segment light rings + spire beacon (light show) --- */
+      const ringMats=[];
+      for(let i=0;i<8;i++){
+        const w=21-i*1.35+1.5,y=13.5+i*9.2;
+        const m=new THREE.MeshStandardMaterial({color:0x111827,
+          emissive:0xffd76a,emissiveIntensity:.6,roughness:.3,metalness:.4});
+        ringMats.push(m);
+        [[0,w/2,w,.55],[0,-w/2,w,.55],[w/2,0,.55,w],[-w/2,0,.55,w]]
+        .forEach(([dx,dz,bw,bd])=>{
+          const b=new THREE.Mesh(_geo.box,m);
+          b.scale.set(bw,.85,bd);b.position.set(-428+dx,y+4.55,-222+dz);town.add(b);});
+      }
+      const spireBeacon=eSph(1.25,0xfff2c4,-428,112.6,-222,
+        {emissive:0xffd76a,emissiveIntensity:2.6});
+      spireBeacon.material=spireBeacon.material.clone();
+      /* --- Times Square ball halo ring (descends with the crystal ball) --- */
+      const ballHalo=new THREE.Mesh(_geo.torus,
+        new THREE.MeshStandardMaterial({color:0xffd76a,emissive:0xf59e0b,
+          emissiveIntensity:2.2,roughness:.25,metalness:.5}));
+      ballHalo.scale.set(3.3,3.3,3.3);ballHalo.rotation.x=Math.PI/2;
+      ballHalo.position.set(-178,55.6,154);town.add(ballHalo);
+      const ballLight=new THREE.PointLight(0xffd76a,0,95,1.7);
+      ballLight.position.set(-178,52,150);scene.add(ballLight);
+      const tower101Light=new THREE.PointLight(0x38bdf8,0,190,1.6);
+      tower101Light.position.set(-428,70,-196);scene.add(tower101Light);
+
+      /* --- searchlight beams at the three party sites --- */
+      const beams=[];
+      [[-186,146],[-170,146],[-442,-198],[-414,-198],[-14,44],[14,44]]
+      .forEach(([x,z],i)=>{
+        const c=[0xec4899,0x38bdf8,0xfacc15,0xa855f7,0x22c55e,0xf97316][i];
+        const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,7.5,74,12,1,true),
+          new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,
+            blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+        beam.position.set(x,37,z);town.add(beam);
+        eCyl(.8,1.5,0x1f2937,x,.75,z,{metalness:.6});
+        beams.push({beam,ph:i*1.35});
+      });
+
+      /* --- gathering crowds with party hats / glow sticks / phones --- */
+      const crowd=[];
+      function partyCrowd(cx,cz,n,ry,spreadX,spreadZ){
+        for(let i=0;i<n;i++){
+          const x=cx+((i*37)%11-5)/5*spreadX+Math.sin(i*12.9)*1.1;
+          const z=cz+((i*53)%9-4)/4*spreadZ+Math.cos(i*7.7)*1.1;
+          const p=actor(x,z,cols[i%10],i%6===5?.72:1);
+          p.g.rotation.y=ry+Math.sin(i*3.1)*.24;
+          if(i%3===0){const hat=eCone(.34,.85,cols[(i+3)%10],x,2.62*(i%6===5?.72:1),z,
+            {emissive:cols[(i+3)%10],emissiveIntensity:.55});hat.name='nyeHat';}
+          if(i%2===0)box(.09,.95,.09,cols[(i+5)%10],.58,2.35,.18,p.g,
+            {emissive:cols[(i+5)%10],emissiveIntensity:2.1});      // glow stick
+          else box(.3,.46,.07,0x111827,-.45,2.05,.32,p.g,
+            {emissive:0x9fd8ff,emissiveIntensity:.9});              // phone
+          crowd.push(p);
+        }
+      }
+      partyCrowd(-177,128,22,0,10,9);          // Times Square, facing the ball
+      partyCrowd(-428,-190,20,Math.PI,15,5);   // Xiangti Ave, facing Taipei 101
+      partyCrowd(0,54,14,Math.PI,13,5);        // Stark plaza, facing the screen
+      partyCrowd(215,-296,5,Math.PI,12,4);     // Dubai lake boardwalk
+      partyCrowd(150,84,5,Math.PI,9,4);        // Universal CityWalk
+      sign('跨年倒數派對 NEW YEAR PARTY',-177,6.2,116,17,'#500724','#fbcfe8');
+      sign('101跨年煙火 TAIPEI 101 FIREWORKS',-428,7,-182,19,'#0b3b36','#a7f3d0');
+
+      /* --- fireworks: pooled shells + burst particles, multi-site --- */
+      const SITES=[[-178,142,'時代廣場'],[-428,-222,'台北101'],[0,44,'史塔克廣場'],
+        [215,-318,'杜拜'],[150,66,'環球影城'],[-272,12,'曼哈頓'],
+        [246,158,'Starbase'],[84,118,'摩納哥'],[0,-138,'大巨蛋'],[-128,-64,'MSG Sphere']];
+      const MAXP=7000;
+      const pPos=new Float32Array(MAXP*3),pCol=new Float32Array(MAXP*3);
+      const pVel=new Float32Array(MAXP*3),pLife=new Float32Array(MAXP),
+        pMax=new Float32Array(MAXP),pBase=new Float32Array(MAXP*3);
+      for(let i=0;i<MAXP;i++)pPos[i*3+1]=-60;
+      const pGeo=new THREE.BufferGeometry();
+      pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+      pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+      const sparkCv=document.createElement('canvas');sparkCv.width=sparkCv.height=64;
+      const sg=sparkCv.getContext('2d');
+      const sgrad=sg.createRadialGradient(32,32,1,32,32,30);
+      sgrad.addColorStop(0,'rgba(255,255,255,1)');
+      sgrad.addColorStop(.4,'rgba(255,255,255,.75)');
+      sgrad.addColorStop(1,'rgba(255,255,255,0)');
+      sg.fillStyle=sgrad;sg.fillRect(0,0,64,64);
+      const points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:1.35,
+        map:new THREE.CanvasTexture(sparkCv),
+        vertexColors:true,transparent:true,opacity:.96,depthWrite:false,
+        blending:THREE.AdditiveBlending,sizeAttenuation:true}));
+      points.frustumCulled=false;town.add(points);
+      let pCursor=0,launched=0,bursts=0;
+      const PALETTE=[[1,.78,.25],[1,.32,.55],[.35,.8,1],[.45,1,.55],
+        [.78,.5,1],[1,.55,.2],[.55,.95,1],[1,1,1]];
+      function spawnP(x,y,z,vx,vy,vz,life,rgb,bright){
+        const i=pCursor;pCursor=(pCursor+1)%MAXP;
+        pPos[i*3]=x;pPos[i*3+1]=y;pPos[i*3+2]=z;
+        pVel[i*3]=vx;pVel[i*3+1]=vy;pVel[i*3+2]=vz;
+        pLife[i]=life;pMax[i]=life;
+        pBase[i*3]=rgb[0]*bright;pBase[i*3+1]=rgb[1]*bright;pBase[i*3+2]=rgb[2]*bright;
+      }
+      const shells=[];
+      function launch(site,ring){
+        const[x,z]=site;
+        const a=Math.random()*Math.PI*2,rad=ring?26+Math.random()*10:Math.random()*13;
+        shells.push({x:x+Math.cos(a)*rad,y:2,z:z+Math.sin(a)*rad,
+          vy:34+Math.random()*13,targetY:(ring?62:52)+Math.random()*34,
+          rgb:PALETTE[Math.floor(Math.random()*PALETTE.length)],ring:!!ring});
+        launched++;
+      }
+      function burst(sh){
+        bursts++;
+        const n=sh.ring?150:115,speed=13+Math.random()*7;
+        for(let i=0;i<n;i++){
+          const th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+          const sp=speed*(.35+Math.random()*.75);
+          spawnP(sh.x,sh.y,sh.z,
+            Math.sin(ph)*Math.cos(th)*sp,Math.cos(ph)*sp*.92,
+            Math.sin(ph)*Math.sin(th)*sp,
+            1.5+Math.random()*1.5,sh.rgb,.95);
+        }
+        for(let i=0;i<14;i++)                       // bright core flash
+          spawnP(sh.x,sh.y,sh.z,(Math.random()-.5)*7,(Math.random()-.5)*7,
+            (Math.random()-.5)*7,.55,[1,1,1],1.2);
+      }
+      /* confetti over the three party sites */
+      const MAXC=900,cPos=new Float32Array(MAXC*3),cCol=new Float32Array(MAXC*3),
+        cVel=new Float32Array(MAXC*3);
+      const confettiSites=[[-177,128],[-428,-192],[0,52]];
+      for(let i=0;i<MAXC;i++){
+        const s=confettiSites[i%3];
+        cPos[i*3]=s[0]+(Math.random()-.5)*30;cPos[i*3+1]=Math.random()*34;
+        cPos[i*3+2]=s[1]+(Math.random()-.5)*18;
+        cVel[i*3]=(Math.random()-.5)*2.4;cVel[i*3+1]=-2.2-Math.random()*2.6;
+        cVel[i*3+2]=(Math.random()-.5)*2.4;
+        const c=new THREE.Color(cols[i%10]);
+        cCol[i*3]=c.r;cCol[i*3+1]=c.g;cCol[i*3+2]=c.b;
+      }
+      const cGeo=new THREE.BufferGeometry();
+      cGeo.setAttribute('position',new THREE.BufferAttribute(cPos,3));
+      cGeo.setAttribute('color',new THREE.BufferAttribute(cCol,3));
+      const confetti=new THREE.Points(cGeo,new THREE.PointsMaterial({size:.85,
+        vertexColors:true,transparent:true,opacity:0,depthWrite:false}));
+      confetti.frustumCulled=false;town.add(confetti);
+
+      /* --- HUD banner + trigger button --- */
+      const hud=document.createElement('div');
+      hud.id='nyeHud';
+      hud.style.cssText='position:fixed;left:50%;top:86px;transform:translateX(-50%);'+
+        'z-index:26;pointer-events:none;background:rgba(40,6,50,.82);color:#ffd76a;'+
+        'border:1.5px solid rgba(255,215,106,.85);border-radius:14px;padding:8px 18px;'+
+        'font-size:19px;font-weight:900;letter-spacing:.06em;text-align:center;'+
+        'box-shadow:0 4px 22px rgba(0,0,0,.5);white-space:nowrap';
+      document.body.appendChild(hud);
+      const btn=document.createElement('button');
+      btn.textContent='🎆 跨年倒數秀';
+      btn.style.cssText='position:fixed;right:10px;bottom:62px;z-index:27;'+
+        'background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:none;'+
+        'border-radius:11px;padding:10px 14px;font-size:14px;font-weight:900;cursor:pointer;'+
+        'box-shadow:0 4px 16px rgba(0,0,0,.45)';
+      document.body.appendChild(btn);
+      let elapsed=0;
+      btn.addEventListener('click',()=>{phaseOffset=24.2-elapsed;});
+      window.__nyeTrigger=mode=>{phaseOffset=(mode==='midnight'?35.6:24.2)-elapsed;};
+      window.__nyeLaunch=(n=12,siteIdx=-1,ring=false)=>{
+        for(let i=0;i<n;i++)launch(siteIdx>=0?SITES[siteIdx]:
+          SITES[Math.floor(Math.random()*SITES.length)],ring);} ;
+      window.__nyeBurst=(n=8,siteIdx=-1,ring=false)=>{
+        for(let i=0;i<n;i++){const site=siteIdx>=0?SITES[siteIdx]:
+          SITES[Math.floor(Math.random()*SITES.length)];
+          const a=Math.random()*Math.PI*2,rad=ring?26+Math.random()*10:Math.random()*13;
+          burst({x:site[0]+Math.cos(a)*rad,y:(ring?64:54)+Math.random()*30,
+            z:site[1]+Math.sin(a)*rad,ring,
+            rgb:PALETTE[Math.floor(Math.random()*PALETTE.length)]});}};
+
+      const state={cycleSeconds:CYCLE,phase:'gathering',countdown:null,
+        celebrating:false,ballDrop:0,sites:SITES.map(s=>s[2]),crowd:crowd.length,
+        screens:screens.length,timesSquareBallDrop:true,taipei101LightShow:true,
+        taipei101FireworksRing:true,multiSiteFireworks:true};
+      window.__newYearEve=state;
+      let launchTimer=0,ringTimer=0,hudLast='';
+      CITY.updaters.push((dt,t)=>{
+        elapsed=t;
+        const phase=((t+phaseOffset)%CYCLE+CYCLE)%CYCLE;
+        const night=CITY.period==='夜晚'||CITY.period==='黃昏';
+        let mode,count=null;
+        if(phase<25)mode='gathering';
+        else if(phase<35){mode='countdown';count=Math.max(1,Math.ceil(35-phase));}
+        else if(phase<65)mode='celebration';
+        else mode='afterglow';
+        const celebrating=mode==='celebration';
+        /* screens + HUD */
+        if(mode==='countdown'){
+          drawScreens(String(count),'跨年倒數 COUNTDOWN',count<=3);
+          hud.textContent='🎆 跨年倒數 '+count+' 秒';
+        }else if(celebrating){
+          drawScreens('2027','🎉 新年快樂 HAPPY NEW YEAR',Math.floor(t*2)%2===0);
+          hud.textContent='🎉 2027 新年快樂！全鎮煙火秀';
+        }else if(mode==='gathering'){
+          drawScreens('跨年派對','倒數 '+Math.ceil(35-phase)+' 秒 · NEW YEAR PARTY',false);
+          hud.textContent='🎆 跨年倒數派對 · '+Math.ceil(35-phase)+' 秒後倒數';
+        }else{
+          drawScreens('2027','新年快樂 · HAPPY NEW YEAR',false);
+          hud.textContent='🎇 2027 新年快樂 · 夜間煙火定時施放';
+        }
+        if(hud.textContent!==hudLast){hudLast=hud.textContent;
+          hud.style.transform='translateX(-50%) scale('+
+            (mode==='countdown'?1.14:1)+')';}
+        /* crystal ball drop: descends through the 10s countdown */
+        const drop=mode==='countdown'?(phase-25)/10:
+          (celebrating||mode==='afterglow')?1:0;
+        window.__nyeBallDrop=drop;
+        ballHalo.position.y=55.6-drop*6.8;
+        ballHalo.rotation.z=t*1.6;
+        ballHalo.material.emissiveIntensity=celebrating?3.4:2+Math.sin(t*7)*.7;
+        ballLight.intensity=mode==='countdown'?900:celebrating?1600:260;
+        tower101Light.intensity=celebrating?2400:mode==='countdown'?1300:420;
+        spireBeacon.material.emissiveIntensity=
+          celebrating?3.6+Math.sin(t*11)*1.6:2.2+Math.sin(t*4)*.8;
+        /* 101 light show: rainbow chase up the eight bamboo segments */
+        const rainbow=[0xdc2626,0xf97316,0xfacc15,0x22c55e,0x38bdf8,0x2563eb,0xa855f7,0xec4899];
+        ringMats.forEach((m,i)=>{
+          if(celebrating||mode==='countdown'){
+            m.emissive.setHex(rainbow[(Math.floor(t*6)+i)%8]);
+            m.emissiveIntensity=2.6;
+          }else{m.emissive.setHex(0xffd76a);m.emissiveIntensity=night?1.15:.55;}
+        });
+        /* searchlights sweep during countdown + celebration */
+        const beamOn=(mode==='countdown'||celebrating)?(night?.34:.16):0;
+        beams.forEach(({beam,ph})=>{
+          beam.material.opacity+=(beamOn-beam.material.opacity)*Math.min(1,dt*2.4);
+          beam.rotation.z=Math.sin(t*.75+ph)*.46;
+          beam.rotation.x=Math.cos(t*.62+ph)*.4;
+        });
+        /* crowd: chant bounce in countdown, arms-up cheer at midnight */
+        const energy=celebrating?1:mode==='countdown'?.72:mode==='gathering'?.42:.3;
+        crowd.forEach((p,i)=>{
+          p.g.position.y=Math.abs(Math.sin(t*(3.4+energy*3.4)+p.ph))*(.05+energy*.24);
+          p.armL.rotation.x=-2.85+Math.sin(t*(4.4+energy*3.6)+p.ph)*(.35+energy*.5);
+          p.armR.rotation.x=-2.85+Math.cos(t*(4.1+energy*3.6)+p.ph)*(.35+energy*.5);
+          p.g.rotation.y+=Math.sin(t*1.7+p.ph)*dt*.12;
+        });
+        /* fireworks scheduling: midnight barrage + timed night shows */
+        launchTimer-=dt;ringTimer-=dt;
+        if(celebrating&&launchTimer<=0){
+          launchTimer=night?.34:.85;
+          launch(SITES[Math.floor(Math.random()*SITES.length)],false);
+          if(night&&Math.random()<.55)
+            launch(SITES[Math.floor(Math.random()*SITES.length)],false);
+        }
+        if(celebrating&&ringTimer<=0){          // 101 fireworks ring volley
+          ringTimer=2.6;
+          for(let i=0;i<6;i++)launch(SITES[1],true);
+          launch(SITES[0],true);                  // Times Square salute
+        }
+        if(!celebrating&&night&&mode==='afterglow'&&launchTimer<=0){
+          launchTimer=3.6;                        // timed night mini-show
+          launch(SITES[Math.floor(Math.random()*SITES.length)],false);
+        }
+        /* shells rise with spark trails, then burst */
+        for(let i=shells.length-1;i>=0;i--){
+          const sh=shells[i];
+          sh.y+=sh.vy*dt;sh.vy-=9.5*dt;
+          spawnP(sh.x,sh.y,sh.z,(Math.random()-.5)*2.4,-3.5,(Math.random()-.5)*2.4,
+            .5,[1,.85,.45],1.15);
+          if(sh.y>=sh.targetY||sh.vy<7){burst(sh);shells.splice(i,1);}
+        }
+        /* burst particles: gravity + drag + fade */
+        for(let i=0;i<MAXP;i++){
+          if(pLife[i]<=0)continue;
+          pLife[i]-=dt;
+          if(pLife[i]<=0){pPos[i*3+1]=-60;pCol[i*3]=pCol[i*3+1]=pCol[i*3+2]=0;continue;}
+          pVel[i*3+1]-=7.2*dt;
+          const drag=Math.max(0,1-1.15*dt);
+          pVel[i*3]*=drag;pVel[i*3+2]*=drag;
+          pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;
+          pPos[i*3+2]+=pVel[i*3+2]*dt;
+          const f=Math.min(1,pLife[i]/pMax[i]*1.7);
+          pCol[i*3]=pBase[i*3]*f;pCol[i*3+1]=pBase[i*3+1]*f;pCol[i*3+2]=pBase[i*3+2]*f;
+        }
+        pGeo.attributes.position.needsUpdate=true;
+        pGeo.attributes.color.needsUpdate=true;
+        /* confetti rains during celebration */
+        confetti.material.opacity+=(((celebrating)?.95:0)-confetti.material.opacity)*
+          Math.min(1,dt*1.8);
+        if(confetti.material.opacity>.02){
+          for(let i=0;i<MAXC;i++){
+            cPos[i*3]+=cVel[i*3]*dt+Math.sin(t*3+i)*dt*1.6;
+            cPos[i*3+1]+=cVel[i*3+1]*dt;
+            cPos[i*3+2]+=cVel[i*3+2]*dt;
+            if(cPos[i*3+1]<.3){const s=confettiSites[i%3];
+              cPos[i*3]=s[0]+(Math.random()-.5)*30;cPos[i*3+1]=30+Math.random()*8;
+              cPos[i*3+2]=s[1]+(Math.random()-.5)*18;}
+          }
+          cGeo.attributes.position.needsUpdate=true;
+        }
+        state.phase=mode;state.countdown=count;state.celebrating=celebrating;
+        state.ballDrop=+drop.toFixed(3);state.night=night;
+        state.fireworksLaunched=launched;state.bursts=bursts;
+        state.activeShells=shells.length;
+      });
     })();
 
     /* ---------- spatial update throttle: far systems at reduced rate ---------- */
